@@ -67,6 +67,50 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
     public int InstallationRemainingCount => InstallationItems.Count(row => row.State is InstallationQueueItemState.Queued or InstallationQueueItemState.Running);
     public int InstallationTotalCount => InstallationItems.Count;
 
+    public bool CanPauseAllDownloads => IsInstalling && InstallationItems.Any(row => row.CanPauseDownload);
+    public bool CanResumeAllDownloads => IsInstalling && InstallationItems.Any(row => row.CanResumeDownload);
+
+    /// <summary>How many packages download at once and their combined speed, empty when none does.</summary>
+    public string DownloadSummary
+    {
+        get
+        {
+            var downloading = InstallationItems.Where(row => row.IsDownloading).ToArray();
+            if (downloading.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            var speed = downloading.Sum(row => row.BytesPerSecond ?? 0);
+            return speed > 0
+                ? UiText.Plural(
+                    "Installation.Downloads.SummaryRate",
+                    downloading.Length,
+                    UiUnits.Bytes((long)Math.Round(speed))).Resolve(Text)
+                : UiText.Plural("Installation.Downloads.Summary", downloading.Length).Resolve(Text);
+        }
+    }
+
+    public bool HasDownloadSummary => DownloadSummary.Length > 0;
+
+    /// <summary>Pauses one queued download; the slot goes to the next package in the queue.</summary>
+    public bool PauseDownload(InstallationRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return IsInstalling && _installationSession?.PauseDownload(row.ApplicationId) == true;
+    }
+
+    /// <summary>Resumes a paused download; winget starts the file again from the beginning.</summary>
+    public bool ResumeDownload(InstallationRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return IsInstalling && _installationSession?.ResumeDownload(row.ApplicationId) == true;
+    }
+
+    public int PauseAllDownloads() => IsInstalling ? _installationSession?.PauseAllDownloads() ?? 0 : 0;
+
+    public int ResumeAllDownloads() => IsInstalling ? _installationSession?.ResumeAllDownloads() ?? 0 : 0;
+
     public void SetIsInstalling(bool value) => IsInstalling = value;
     public void SetStatus(UiText value) => SetText(ref _installationStatus, value, nameof(InstallationStatus));
     public void SetCurrentName(UiText value) => SetText(ref _currentInstallationName, value, nameof(CurrentInstallationName));
@@ -116,7 +160,8 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
             _softwareStateResolver);
         _installationOrchestrator = new InstallationOrchestrator(
             [new WinGetProvider()],
-            verifier);
+            verifier,
+            downloadRetryPolicy: DownloadRetryPolicy.Default);
         _installationSession = _installationOrchestrator.CreateSession(selections);
         _installationSession.ProgressChanged += InstallationSession_OnProgressChanged;
 
@@ -217,6 +262,15 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
         OnPropertyChanged(nameof(InstallationFailedCount));
         OnPropertyChanged(nameof(InstallationRemainingCount));
         OnPropertyChanged(nameof(InstallationTotalCount));
+        RaiseDownloadControls();
+    }
+
+    private void RaiseDownloadControls()
+    {
+        OnPropertyChanged(nameof(CanPauseAllDownloads));
+        OnPropertyChanged(nameof(CanResumeAllDownloads));
+        OnPropertyChanged(nameof(DownloadSummary));
+        OnPropertyChanged(nameof(HasDownloadSummary));
     }
 
     protected override void OnLanguageChanged()
@@ -290,10 +344,20 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
             "session.completed" => UiText.Key("Installation.Status.QueueCompleted"),
             "session.cancelled" => UiText.Key("Installation.Status.QueueCancelled"),
             "session.cancellation-requested" => UiText.Key("Installation.Status.CancellationRequested"),
+            "item.download-paused" => UiText.Key("Installation.Status.DownloadPaused", RowName(progress.Item)),
+            "item.download-resumed" => UiText.Key("Installation.Status.DownloadResumed", RowName(progress.Item)),
+            "item.download-retry-scheduled" => UiText.Key("Installation.Status.DownloadRetryScheduled", RowName(progress.Item)),
             _ => UiText.Raw(progress.Message)
         });
         RaiseSummary();
     }
+
+    private string RowName(InstallationItemSnapshot? item) =>
+        item is null
+            ? string.Empty
+            : InstallationItems.FirstOrDefault(row =>
+                string.Equals(row.ApplicationId, item.ApplicationId, StringComparison.OrdinalIgnoreCase))?.Name
+              ?? item.ApplicationId;
 
     /// <summary>
     /// Names the package and phase in the header and tells each ready row which earlier package it
@@ -334,11 +398,13 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
         var now = _timeProvider.GetUtcNow();
         foreach (var row in InstallationItems)
         {
-            if (row.IsActive)
+            if (row.IsActive || row.IsRetryScheduled)
             {
                 row.Tick(now);
             }
         }
+
+        RaiseDownloadControls();
     }
 
     private void DisposeSession()

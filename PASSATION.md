@@ -337,3 +337,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-04 13:24 — Gestionnaire de téléchargement dans l'installation
+
+- **Branche** : `feat/download-manager` (non poussée). Ajoute aux téléchargements de l'étape Installation : file avec pause/reprise par ligne et « tout mettre en pause / tout reprendre », relance automatique après coupure réseau (`DownloadRetryPolicy.Default` 5/15/45 s, statuts transitoires seulement), vitesse et temps restant (`DownloadRateEstimator`).
+- **Limites winget assumées** : pas de reprise HTTP Range (une reprise ou une relance repart de zéro, et l'UI le dit), pas de limite de débit, pas de cache entre deux lancements. Documenté dans `docs/architecture/installation-orchestrator.md` (section Download manager).
+- **Suites** : Application 70, Catalogue 26, Desktop 153, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes ; `dotnet format --verify-no-changes` propre.
+- **À vérifier en réel** : pause et reprise sur un vrai téléchargement winget (annulation du processus, la ligne passe « En pause », la reprise relance) ; affichage de la vitesse.
+- **Prochaine étape possible** : cache inter-lancements des installateurs vérifiés ; téléchargeur HTTP propre avec Range et limite de débit, sous ADR (règle « pas d'URL d'installateur arbitraire »).

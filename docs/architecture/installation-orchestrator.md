@@ -153,9 +153,18 @@ A provider result becomes final `Succeeded` only after installed state is verifi
 
 ## Retry policy
 
-There is no implicit retry.
+Installer execution is never retried implicitly.
 
-Transient preparation/provider failures such as network failure, source unavailability, timeout or provider unavailability can be marked retryable. Retry remains explicit.
+Package **downloads** may be retried automatically through `DownloadRetryPolicy`, injected into the orchestrator:
+
+- `DownloadRetryPolicy.None` (orchestrator default) keeps the historical behaviour: a transient failure is reported at once;
+- the desktop app uses `DownloadRetryPolicy.Default`: 3 retries after 5 s, 15 s and 45 s;
+- only `NetworkFailure`, `TimedOut` and `SourceUnavailable` are retried; every other status fails at once;
+- a policy holds at most 10 retries, each delay between 0 and 10 minutes;
+- during the backoff the item releases its preparation slot and reports `DownloadRetryCount`, `DownloadRetryLimit` and `NextDownloadRetryAtUtc`; the event `item.download-retry-scheduled` is emitted;
+- an explicit user retry starts with a fresh retry budget.
+
+Once the automatic budget is spent, transient failures stay marked retryable and the retry remains explicit.
 
 A prepared package may be retained for an explicit retry when the installer failed after preparation. Before any retry, installed-state verification runs again to prevent duplicate side effects.
 
@@ -192,6 +201,26 @@ Verified / Failed / Cancelled
 
 No fake percentage is required when a provider cannot expose trustworthy byte totals.
 
+## Download manager
+
+The download phase behaves like a small download manager:
+
+- **Queue**: downloads run in parallel within the 1–3 preparation slots; installs stay sequential in queue order.
+- **Pause / resume**: `InstallationSession.PauseDownload`, `ResumeDownload`, `PauseAllDownloads` and `ResumeAllDownloads`. Only items in the download phase (`Waiting`, `Resolving`, `Downloading`, retry backoff) can be paused. A pause cancels the in-flight provider attempt through a linked token, gives the preparation slot back, and sets activity `Paused`; a paused item blocks the installs queued after it. Cancelling the session while paused cancels the item. Events: `item.download-paused`, `item.download-resumed`.
+- **Recovery after a connection drop**: automatic retry with backoff (see Retry policy).
+- **Speed and time left**: the desktop computes them from successive byte counts (`DownloadRateEstimator`, 6 s sliding window, nothing shown under 1 s of data or beyond one day). A byte count that goes backwards (restart) resets the estimate.
+
+Known limits of the WinGet transport, stated in the UI and here:
+
+- no HTTP `Range` resume: a resume or a retry restarts the file from zero;
+- no bandwidth limit;
+- no download cache across runs.
+
+Follow-ups, not implemented:
+
+- a cross-run cache of verified prepared installers (keyed by package identity, version and SHA-256);
+- an AgenStart-owned HTTP downloader with `Range` resume and a bandwidth limit, which requires an ADR because it touches the "no arbitrary installer URLs" rule (URLs would have to come from the WinGet manifest and the SHA-256 check stays mandatory).
+
 ## Security properties
 
 The pipeline preserves the existing trust boundary:
@@ -222,4 +251,6 @@ Installation and Windows provider tests cover:
 - no security-bypass arguments;
 - prepared installer SHA-256 verification and tamper rejection;
 - Store preparation fallback;
-- existing retry, cancellation and post-install verification behavior.
+- existing retry, cancellation and post-install verification behavior;
+- automatic download retry and its limits, pause/resume, slot release while paused (`DownloadManagerTests`);
+- speed, time-left and paused wording (`DownloadProgressDisplayTests`).
