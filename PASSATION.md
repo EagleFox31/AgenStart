@@ -353,3 +353,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - **Preuves** : Desktop 158 tests verts (5 nouveaux dans `DownloadSpeedGraphTests`) ; `dotnet format --verify-no-changes` propre ; vue rendue avec de faux téléchargements (harnais hors dépôt, sans winget), en palette claire et sombre.
 - **À vérifier en réel** : rendu pendant un vrai téléchargement winget (le graphe se remplit à 1 point par seconde).
 - **Prochaine étape** : push et PR sur accord de l'utilisateur.
+
+## 2026-12-04 14:20 — Étude critique du gestionnaire de téléchargement
+- **Branche** : `feat/download-manager`, toujours non poussée ; aucun code modifié par cette étude.
+- **Constat principal** : la progression vient du polling de la taille du fichier (`WinGetPreparedPackage.cs`), la taille totale n'est connue qu'à la fin (`WinGetProvider.cs`, `BytesRequired = BytesDownloaded`), d'où une barre souvent indéterminée et un temps restant impossible.
+- **Pistes priorisées** : 1) API COM `Microsoft.Management.Deployment` (vrais BytesRequired) ; 2) diagnostic `network.downloader` (Delivery Optimization / wininet) ; 3) temps restant lissé et arrondi ; 4) animation infinie du point d'état à rendre conforme WCAG 2.2.2 ; 5) cache vérifié entre lancements ; 6) téléchargeur HTTP propre (Range, segments) sous ADR seulement.
+- **Non vérifié** : défaut réel de `network.downloader`, signature exacte de `DownloadPackageAsync` (source non officielle).
+- **Prochaine étape** : choix de l'utilisateur sur la première piste ; push et PR toujours sur accord.
