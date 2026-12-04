@@ -345,3 +345,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - **Suites** : Application 70, Catalogue 26, Desktop 153, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes ; `dotnet format --verify-no-changes` propre.
 - **À vérifier en réel** : pause et reprise sur un vrai téléchargement winget (annulation du processus, la ligne passe « En pause », la reprise relance) ; affichage de la vitesse.
 - **Prochaine étape possible** : cache inter-lancements des installateurs vérifiés ; téléchargeur HTTP propre avec Range et limite de débit, sous ADR (règle « pas d'URL d'installateur arbitraire »).
+
+## 2026-12-04 14:10 — Gestionnaire de téléchargement : passe visuelle
+
+- **Branche** : `feat/download-manager` (worktree `vigilant-bose-8ede27`), deux commits locaux, **non poussés**, pas de PR.
+- **Fait** : en-tête « Débit total » avec gros chiffre et graphe ; par ligne : graphe de vitesse (`SpeedSparkline`, historique borné `SpeedHistory`), point d'état animé, fond coloré selon l'état (téléchargement, pause, relance), barre plus épaisse et animée, couleur avertissement en pause ; boutons pause et reprise en icônes avec infobulle et nom accessible.
+- **Preuves** : Desktop 158 tests verts (5 nouveaux dans `DownloadSpeedGraphTests`) ; `dotnet format --verify-no-changes` propre ; vue rendue avec de faux téléchargements (harnais hors dépôt, sans winget), en palette claire et sombre.
+- **À vérifier en réel** : rendu pendant un vrai téléchargement winget (le graphe se remplit à 1 point par seconde).
+- **Prochaine étape** : push et PR sur accord de l'utilisateur.

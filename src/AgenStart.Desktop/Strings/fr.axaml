@@ -83,6 +83,8 @@
   <x:String x:Key="Installation.Downloads.Summary.Other">{0} téléchargements en cours</x:String>
   <x:String x:Key="Installation.Downloads.SummaryRate.One">{0} téléchargement en cours · {1}/s</x:String>
   <x:String x:Key="Installation.Downloads.SummaryRate.Other">{0} téléchargements en cours · {1}/s au total</x:String>
+  <x:String x:Key="Installation.Downloads.Speed">{0}/s</x:String>
+  <x:String x:Key="Installation.Downloads.SpeedCaption">Débit total</x:String>
   <x:String x:Key="Installation.Item.AlreadyInstalled">Déjà installé</x:String>
   <x:String x:Key="Installation.Item.Cancelled">Annulé</x:String>
   <x:String x:Key="Installation.Item.DownloadedRate">{0} · {1}/s</x:String>

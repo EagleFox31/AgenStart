@@ -56,6 +56,7 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     private DateTimeOffset? _phaseStartedAt;
     private UiText _elapsed = UiText.Empty;
     private readonly DownloadRateEstimator _rate = new();
+    private readonly SpeedHistory _speedHistory = new();
     private DateTimeOffset _now = DateTimeOffset.UtcNow;
     private bool _canPauseDownload;
     private bool _canResumeDownload;
@@ -146,6 +147,8 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     public bool IsInstalling => Activity == InstallationItemActivity.Installing;
     public bool HasFailure => State == InstallationQueueItemState.Failed;
     public bool IsPaused => Activity == InstallationItemActivity.Paused;
+    public bool IsSucceeded => State == InstallationQueueItemState.Succeeded;
+    public bool IsCancelled => State == InstallationQueueItemState.Cancelled;
 
     /// <summary>A failed download waits for its automatic retry; the status counts down to it.</summary>
     public bool IsRetryScheduled => _nextRetryAt is not null;
@@ -167,6 +170,11 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
 
     public bool ShowDownloadDetail => IsDownloading || IsPaused;
 
+    /// <summary>Recent speeds, oldest first, for the row's speed graph; frozen while paused.</summary>
+    public IReadOnlyList<double> SpeedSamples => _speedHistory.Samples;
+
+    public bool ShowSpeedGraph => (IsDownloading || IsPaused) && SpeedSamples.Count >= 2;
+
     public string DownloadDetail => Activity switch
     {
         InstallationItemActivity.Downloading => FormatDownloadDetail(
@@ -181,12 +189,14 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     /// <summary>The row is in a phase that still moves; a ready row only shows its elapsed wait.</summary>
     public bool IsActive => InstallationQueueStatus.IsActive(State, Activity);
 
-    public bool ShowProgress => IsActive && Activity != InstallationItemActivity.Ready;
+    /// <summary>A paused download keeps its bar, frozen where it stopped.</summary>
+    public bool ShowProgress => (IsActive && Activity != InstallationItemActivity.Ready) || IsPaused;
 
-    public bool HasKnownSize => IsDownloading &&
+    public bool HasKnownSize => (IsDownloading || IsPaused) &&
         InstallationQueueStatus.DownloadPercent(BytesDownloaded, BytesRequired) is not null;
 
-    public bool IsProgressIndeterminate => !HasKnownSize;
+    /// <summary>A paused bar never animates: nothing moves until the user resumes.</summary>
+    public bool IsProgressIndeterminate => !HasKnownSize && !IsPaused;
 
     /// <summary>0 to 100 while the download size is known; the bar is indeterminate otherwise.</summary>
     public double ProgressPercent => HasKnownSize
@@ -221,6 +231,11 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         {
             OnPropertyChanged(nameof(BytesPerSecond));
             OnPropertyChanged(nameof(DownloadDetail));
+            if (BytesPerSecond is { } speed && _speedHistory.Push(speed))
+            {
+                OnPropertyChanged(nameof(SpeedSamples));
+                OnPropertyChanged(nameof(ShowSpeedGraph));
+            }
         }
 
         if (IsRetryScheduled)
@@ -251,6 +266,12 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
             _rate.Reset();
         }
 
+        if (snapshot.Activity is not (InstallationItemActivity.Downloading or InstallationItemActivity.Paused) &&
+            _speedHistory.Clear())
+        {
+            OnPropertyChanged(nameof(SpeedSamples));
+        }
+
         _nextRetryAt = snapshot.IsDownloadRetryScheduled ? snapshot.NextDownloadRetryAtUtc : null;
         _retryCount = snapshot.DownloadRetryCount;
         _retryLimit = snapshot.DownloadRetryLimit;
@@ -268,7 +289,10 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         OnPropertyChanged(nameof(IsInstalling));
         OnPropertyChanged(nameof(HasFailure));
         OnPropertyChanged(nameof(IsPaused));
+        OnPropertyChanged(nameof(IsSucceeded));
+        OnPropertyChanged(nameof(IsCancelled));
         OnPropertyChanged(nameof(IsRetryScheduled));
+        OnPropertyChanged(nameof(ShowSpeedGraph));
         OnPropertyChanged(nameof(ShowDownloadDetail));
         OnPropertyChanged(nameof(DownloadDetail));
         OnPropertyChanged(nameof(IsActive));

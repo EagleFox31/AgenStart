@@ -13,10 +13,19 @@
 
     <Border Classes="hero" Padding="24,20">
       <StackPanel Spacing="10">
-        <TextBlock Classes="eyebrow" Text="{DynamicResource Install.CurrentTask}" />
-        <TextBlock Text="{Binding CurrentInstallationName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
+          <StackPanel Spacing="10" VerticalAlignment="Center">
+            <TextBlock Classes="eyebrow" Text="{DynamicResource Install.CurrentTask}" />
+            <TextBlock Text="{Binding CurrentInstallationName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding DownloadSummary}" IsVisible="{Binding HasDownloadSummary}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" IsVisible="{Binding HasTotalSpeed}">
+            <TextBlock Classes="eyebrow" Text="{DynamicResource Installation.Downloads.SpeedCaption}" HorizontalAlignment="Right" />
+            <TextBlock Classes="speedFigure" Text="{Binding TotalSpeed}" />
+            <views:SpeedSparkline Width="200" Height="48" Margin="0,4,0,0" Values="{Binding TotalSpeedSamples}" IsVisible="{Binding ShowTotalSpeedGraph}" />
+          </StackPanel>
+        </Grid>
         <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsInstalling}" />
-        <TextBlock Text="{Binding DownloadSummary}" IsVisible="{Binding HasDownloadSummary}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" />
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
           <Button Classes="secondary" Content="{DynamicResource Install.CancelInstallation}" IsEnabled="{Binding IsInstalling}" Click="CancelButton_OnClick" />
           <Button Classes="secondary" Content="{DynamicResource Install.PauseAllDownloads}" IsVisible="{Binding CanPauseAllDownloads}" Click="PauseAllButton_OnClick" />
@@ -38,22 +47,42 @@
         <ItemsControl ItemsSource="{Binding InstallationItems}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:InstallationRowViewModel">
-              <Border Classes="row" Padding="14,10">
+              <Border Classes="row downloadRow" Padding="14,10"
+                      Classes.downloading="{Binding IsDownloading}"
+                      Classes.paused="{Binding IsPaused}"
+                      Classes.retrying="{Binding IsRetryScheduled}"
+                      Classes.active="{Binding IsActive}"
+                      Classes.done="{Binding IsSucceeded}"
+                      Classes.failed="{Binding HasFailure}">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="14">
                   <views:AppRowLogoView VerticalAlignment="Center" />
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Classes="rowTitle" Text="{Binding Name}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <Ellipse Classes="stateDot" />
+                      <TextBlock Classes="rowTitle" Text="{Binding Name}" />
+                    </StackPanel>
                     <TextBlock Text="{Binding Message}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
-                    <ProgressBar IsVisible="{Binding ShowProgress}" IsIndeterminate="{Binding IsProgressIndeterminate}" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" Margin="0,6,0,0" />
-                    <TextBlock Text="{Binding DownloadDetail}" IsVisible="{Binding ShowDownloadDetail}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12" Margin="0,4,0,0" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0" IsVisible="{Binding ShowProgress}">
+                      <StackPanel VerticalAlignment="Center">
+                        <ProgressBar Classes="downloadBar" IsIndeterminate="{Binding IsProgressIndeterminate}" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" />
+                        <TextBlock Text="{Binding DownloadDetail}" IsVisible="{Binding ShowDownloadDetail}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12" Margin="0,4,0,0" />
+                      </StackPanel>
+                      <views:SpeedSparkline Grid.Column="1" Width="96" Height="30" VerticalAlignment="Center" Values="{Binding SpeedSamples}" IsVisible="{Binding ShowSpeedGraph}" />
+                    </Grid>
                   </StackPanel>
                   <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <TextBlock Text="{Binding Status}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="13" HorizontalAlignment="Right" />
+                    <TextBlock Classes="rowStatus" Text="{Binding Status}" />
                     <TextBlock Text="{Binding Elapsed}" IsVisible="{Binding IsActive}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12" HorizontalAlignment="Right" Margin="0,2,0,0" />
                   </StackPanel>
                   <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <Button Classes="plain" Content="{DynamicResource Install.PauseDownload}" IsVisible="{Binding CanPauseDownload}" Click="PauseButton_OnClick" />
-                    <Button Classes="plain" Content="{DynamicResource Install.ResumeDownload}" IsVisible="{Binding CanResumeDownload}" Click="ResumeButton_OnClick" />
+                    <Button Classes="plain iconButton" IsVisible="{Binding CanPauseDownload}" Click="PauseButton_OnClick"
+                            ToolTip.Tip="{DynamicResource Install.PauseDownload}" AutomationProperties.Name="{DynamicResource Install.PauseDownload}">
+                      <TextBlock Classes="glyph" Text="&#xE769;" />
+                    </Button>
+                    <Button Classes="plain iconButton" IsVisible="{Binding CanResumeDownload}" Click="ResumeButton_OnClick"
+                            ToolTip.Tip="{DynamicResource Install.ResumeDownload}" AutomationProperties.Name="{DynamicResource Install.ResumeDownload}">
+                      <TextBlock Classes="glyph" Text="&#xE768;" />
+                    </Button>
                     <Button Classes="plain" Content="{DynamicResource Install.Retry}" IsVisible="{Binding CanRetry}" Click="RetryButton_OnClick" />
                   </StackPanel>
                 </Grid>

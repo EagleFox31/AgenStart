@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="using:AgenStart.Desktop.Views">
   <!-- Component styles for the grouped, light AgenStart look.
        Colours, fonts, radii, shadows and density come from the active palette in
        Styles/Palettes/, swapped at runtime by ThemeService: always use DynamicResource. -->
@@ -376,6 +377,14 @@
     <Setter Property="MinHeight" Value="4" />
     <Setter Property="CornerRadius" Value="2" />
     <Setter Property="Background" Value="{DynamicResource AgenFillBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource AgenAccentBrush}" />
+    <!-- Byte counts arrive in steps: the bar glides between them instead of jumping. -->
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Value" Duration="0:0:0.6" Easing="CubicEaseOut" />
+        <BrushTransition Property="Foreground" Duration="0:0:0.3" />
+      </Transitions>
+    </Setter>
   </Style>
 
   <Style Selector="ComboBox">
@@ -435,5 +444,115 @@
 
   <Style Selector="Border.statusBadge.danger TextBlock">
     <Setter Property="Foreground" Value="{DynamicResource AgenBadgeDangerBrush}" />
+  </Style>
+
+  <!-- ───── Download manager ───── -->
+
+  <!-- Each queue row tints itself by state; colours change smoothly. -->
+  <Style Selector="Border.downloadRow">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.3" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Border.downloadRow.downloading">
+    <Setter Property="Background" Value="{DynamicResource AgenSoftTealBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.paused, Border.downloadRow.retrying">
+    <Setter Property="Background" Value="{DynamicResource AgenSoftWarningBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow ProgressBar.downloadBar">
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.paused ProgressBar.downloadBar">
+    <Setter Property="Foreground" Value="{DynamicResource AgenWarningBrush}" />
+  </Style>
+
+  <Style Selector="views|SpeedSparkline">
+    <Setter Property="Stroke" Value="{DynamicResource AgenAccentBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.paused views|SpeedSparkline">
+    <Setter Property="Stroke" Value="{DynamicResource AgenWarningBrush}" />
+  </Style>
+
+  <!-- State dot before the package name; it breathes while the package moves. -->
+  <Style Selector="Ellipse.stateDot">
+    <Setter Property="Width" Value="8" />
+    <Setter Property="Height" Value="8" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Fill" Value="{DynamicResource AgenSeparatorBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.active Ellipse.stateDot">
+    <Setter Property="Fill" Value="{DynamicResource AgenAccentBrush}" />
+    <Style.Animations>
+      <Animation Duration="0:0:1.2" IterationCount="INFINITE" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%">
+          <Setter Property="Opacity" Value="1" />
+        </KeyFrame>
+        <KeyFrame Cue="100%">
+          <Setter Property="Opacity" Value="0.25" />
+        </KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <Style Selector="Border.downloadRow.paused Ellipse.stateDot, Border.downloadRow.retrying Ellipse.stateDot">
+    <Setter Property="Fill" Value="{DynamicResource AgenWarningBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.done Ellipse.stateDot">
+    <Setter Property="Fill" Value="{DynamicResource AgenSuccessBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.failed Ellipse.stateDot">
+    <Setter Property="Fill" Value="{DynamicResource AgenDangerBrush}" />
+  </Style>
+
+  <Style Selector="TextBlock.rowStatus">
+    <Setter Property="Foreground" Value="{DynamicResource AgenMutedBrush}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.paused TextBlock.rowStatus, Border.downloadRow.retrying TextBlock.rowStatus">
+    <Setter Property="Foreground" Value="{DynamicResource AgenWarningBrush}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.done TextBlock.rowStatus">
+    <Setter Property="Foreground" Value="{DynamicResource AgenSuccessBrush}" />
+  </Style>
+
+  <Style Selector="Border.downloadRow.failed TextBlock.rowStatus">
+    <Setter Property="Foreground" Value="{DynamicResource AgenDangerBrush}" />
+  </Style>
+
+  <!-- Round icon button (pause, resume); its label is the tooltip and the accessible name. -->
+  <Style Selector="Button.iconButton">
+    <Setter Property="Width" Value="32" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="16" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+
+  <Style Selector="Button.iconButton TextBlock.glyph">
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+
+  <Style Selector="TextBlock.speedFigure">
+    <Setter Property="FontSize" Value="26" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Foreground" Value="{DynamicResource AgenHeroTextBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
   </Style>
 </Styles>

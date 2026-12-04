@@ -22,6 +22,7 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
     private UiText _currentInstallationName = UiText.Key("Installation.Current.Waiting");
     private readonly TimeProvider _timeProvider;
     private ITimer? _elapsedTimer;
+    private readonly SpeedHistory _totalSpeed = new();
 
     public InstallationViewModel(
         ISessionState session,
@@ -92,6 +93,25 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
     }
 
     public bool HasDownloadSummary => DownloadSummary.Length > 0;
+
+    /// <summary>Combined speed of every running download, oldest first, for the hero graph.</summary>
+    public IReadOnlyList<double> TotalSpeedSamples => _totalSpeed.Samples;
+
+    public bool ShowTotalSpeedGraph => HasDownloadSummary && TotalSpeedSamples.Count >= 2;
+
+    /// <summary>Combined speed as a large figure, such as "4.2 MB/s"; empty until one is measured.</summary>
+    public string TotalSpeed
+    {
+        get
+        {
+            var speed = InstallationItems.Where(row => row.IsDownloading).Sum(row => row.BytesPerSecond ?? 0);
+            return speed > 0
+                ? Text.Format("Installation.Downloads.Speed", UiUnits.Bytes((long)Math.Round(speed)).Resolve(Text))
+                : string.Empty;
+        }
+    }
+
+    public bool HasTotalSpeed => TotalSpeed.Length > 0;
 
     /// <summary>Pauses one queued download; the slot goes to the next package in the queue.</summary>
     public bool PauseDownload(InstallationRowViewModel row)
@@ -271,6 +291,9 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
         OnPropertyChanged(nameof(CanResumeAllDownloads));
         OnPropertyChanged(nameof(DownloadSummary));
         OnPropertyChanged(nameof(HasDownloadSummary));
+        OnPropertyChanged(nameof(TotalSpeed));
+        OnPropertyChanged(nameof(HasTotalSpeed));
+        OnPropertyChanged(nameof(ShowTotalSpeedGraph));
     }
 
     protected override void OnLanguageChanged()
@@ -387,6 +410,22 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
             TimeSpan.FromSeconds(1));
     }
 
+    /// <summary>
+    /// Adds the combined speed to the hero graph while something downloads; keeps it while every
+    /// download is paused, and clears it once no download is left.
+    /// </summary>
+    private void RecordTotalSpeed()
+    {
+        var downloading = InstallationItems.Where(row => row.IsDownloading).ToArray();
+        var changed = downloading.Length > 0
+            ? _totalSpeed.Push(downloading.Sum(row => row.BytesPerSecond ?? 0))
+            : !InstallationItems.Any(row => row.IsPaused) && _totalSpeed.Clear();
+        if (changed)
+        {
+            OnPropertyChanged(nameof(TotalSpeedSamples));
+        }
+    }
+
     private void StopElapsedTimer()
     {
         _elapsedTimer?.Dispose();
@@ -404,6 +443,7 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
             }
         }
 
+        RecordTotalSpeed();
         RaiseDownloadControls();
     }
 
