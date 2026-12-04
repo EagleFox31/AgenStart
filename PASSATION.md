@@ -360,3 +360,9 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - **Pistes priorisées** : 1) API COM `Microsoft.Management.Deployment` (vrais BytesRequired) ; 2) diagnostic `network.downloader` (Delivery Optimization / wininet) ; 3) temps restant lissé et arrondi ; 4) animation infinie du point d'état à rendre conforme WCAG 2.2.2 ; 5) cache vérifié entre lancements ; 6) téléchargeur HTTP propre (Range, segments) sous ADR seulement.
 - **Non vérifié** : défaut réel de `network.downloader`, signature exacte de `DownloadPackageAsync` (source non officielle).
 - **Prochaine étape** : choix de l'utilisateur sur la première piste ; push et PR toujours sur accord.
+
+## 2026-12-04 14:36 — Correction de l'étude, lancement de l'API COM WinGet
+- **Correction** : l'entrée précédente se trompait. La taille totale est déjà connue en direct : `WinGetProgressParser` lit « X MB / Y MB » sur la sortie de winget. Le seul vrai trou : un pourcentage seul (« 42% ») est perdu en route (le `Fraction` de `PackagePreparationProgress` ne va pas jusqu'à l'instantané), donc la barre devient indéterminée.
+- **Décision de l'utilisateur** : migrer quand même le téléchargement vers l'API COM `Microsoft.Management.Deployment`, en connaissant le coût (TFM Windows, activation COM, contre-raisons de l'ADR-0004).
+- **Réutilisation** : NuGet `Microsoft.WindowsPackageManager.ComInterop` (stable 1.29.380, winget local 1.30.310). Implémentation de référence : `microsoft/winget-cli` `src/PowerShell/Microsoft.WinGet.Client.Engine` (`PackageManagerWrapper`, `DownloadCommand`, `ManagementDeploymentFactory`).
+- **Prochaine étape** : conception par l'architecte, puis un adaptateur COM avec repli sur la CLI, un nouvel ADR et des tests sans téléchargement réel. Branche `feat/download-manager`, non poussée.
