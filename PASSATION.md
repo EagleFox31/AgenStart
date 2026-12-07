@@ -366,3 +366,15 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - **Décision de l'utilisateur** : migrer quand même le téléchargement vers l'API COM `Microsoft.Management.Deployment`, en connaissant le coût (TFM Windows, activation COM, contre-raisons de l'ADR-0004).
 - **Réutilisation** : NuGet `Microsoft.WindowsPackageManager.ComInterop` (stable 1.29.380, winget local 1.30.310). Implémentation de référence : `microsoft/winget-cli` `src/PowerShell/Microsoft.WinGet.Client.Engine` (`PackageManagerWrapper`, `DownloadCommand`, `ManagementDeploymentFactory`).
 - **Prochaine étape** : conception par l'architecte, puis un adaptateur COM avec repli sur la CLI, un nouvel ADR et des tests sans téléchargement réel. Branche `feat/download-manager`, non poussée.
+
+## 2026-12-07 14:58 — Téléchargement WinGet par l'API COM, avec repli sur la CLI
+- **Fait** : ADR-0008. Le Desktop télécharge via `DownloadPackageAsync` (progression typée : file d'attente, octets, taille totale). Le repli sur `winget download` ne se fait que pour une panne COM : absente, contrat trop ancien, session élevée, catalogue injoignable ou serveur perdu. Il repart d'un dossier vidé. Les trois premiers cas coupent COM pour tout le processus.
+- **Code** :
+  - adaptateur `src/AgenStart.Platform.Windows.WinGetCom` (TFM Windows, NuGet ComInterop 1.29.380, activation hors processus par CLSID) ;
+  - contrat `IWinGetComClient`, `WinGetComOutcomeMapper` et `WinGetProviderOptions` dans Platform.Windows ;
+  - `WinGetProviderFactory` dans le Desktop ;
+  - variable `AGENSTART_WINGET_DOWNLOAD_BACKEND=auto|com|cli`.
+- **Preuves** : 856 tests verts (Platform.Windows 211, Desktop 166, Uninstall 359, Application 70, Catalogue 26, Recommendations 24). `dotnet format` est propre. Aucun test ne touche le vrai WinGet (faux `IWinGetComClient`).
+- **Non vérifié** : le vrai téléchargement COM. Test manuel à faire : `AGENSTART_WINGET_DOWNLOAD_BACKEND=com` sur un petit paquet.
+- **Attention** : le disque C: est plein (~0,8 Go libre). Les anciennes sorties `bin/obj` en `net10.0` du Desktop ont été supprimées pour pouvoir compiler.
+- **Prochaine étape** : test manuel COM, puis push et PR sur accord. Branche `feat/download-manager`, non poussée.

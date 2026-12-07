@@ -102,6 +102,8 @@ For the public `winget` source, `WinGetProvider` may use `winget download` with:
 
 The Microsoft Store source is deliberately excluded from direct preparation in this version because its account/licensing flow remains owned by WinGet.
 
+**Download backend (ADR-0008).** The Desktop downloads through the WinGet COM API (`DownloadPackageAsync`, typed progress) with the same constraints: exact ID, trusted source, AgenStart-owned directory, approved agreements only, no hash bypass. The CLI above is the fallback when COM is unusable (missing, too old, elevated, catalog connection failed, server gone); package failures are never retried through the CLI. `AGENSTART_WINGET_DOWNLOAD_BACKEND=auto|com|cli` overrides the choice. Both backends leave the same files, so the steps below are shared.
+
 After WinGet downloads a package, AgenStart:
 
 1. reads the WinGet-emitted merged manifest;

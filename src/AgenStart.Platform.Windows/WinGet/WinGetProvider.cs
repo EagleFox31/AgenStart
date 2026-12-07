@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using AgenStart.PackageManagement;
+using AgenStart.Platform.Windows.WinGet.Com;
 
 namespace AgenStart.Platform.Windows.WinGet;
 
@@ -21,6 +22,9 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
     private readonly IWinGetExecutableLocator _locator;
     private readonly IWinGetProcessRunner _runner;
     private readonly string _preparationRoot;
+    private readonly WinGetProviderOptions _options;
+    private readonly TimeSpan _downloadTimeout;
+    private int _comDisabled;
     private readonly ConcurrentDictionary<string, WinGetPreparedPackage> _preparedPackages =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -33,10 +37,22 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
         IWinGetExecutableLocator locator,
         IWinGetProcessRunner runner,
         string? preparationRoot = null)
+        : this(locator, runner, new WinGetProviderOptions(PreparationRoot: preparationRoot))
+    {
+    }
+
+    public WinGetProvider(
+        IWinGetExecutableLocator locator,
+        IWinGetProcessRunner runner,
+        WinGetProviderOptions options)
     {
         _locator = locator ?? throw new ArgumentNullException(nameof(locator));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
-        _preparationRoot = ResolvePreparationRoot(preparationRoot);
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
+        _options = options;
+        _downloadTimeout = options.DownloadTimeout ?? DownloadTimeout;
+        _preparationRoot = ResolvePreparationRoot(options.PreparationRoot);
     }
 
     public string ProviderId => PackageProviderIds.WinGet;
@@ -202,39 +218,15 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
                 Message: exception.Message);
         }
 
-        var executable = _locator.Resolve();
-        if (!executable.Found || string.IsNullOrWhiteSpace(executable.Path))
+        var downloadFailure = UsesCom()
+            ? await DownloadWithComOrFallbackAsync(request, command, preparationDirectory, progress, cancellationToken)
+                .ConfigureAwait(false)
+            : await DownloadWithCliAsync(request, command, preparationDirectory, progress, cancellationToken)
+                .ConfigureAwait(false);
+        if (downloadFailure is not null)
         {
             TryDeleteDirectory(preparationDirectory);
-            return new PackagePreparationResult(
-                PackagePreparationStatus.ProviderUnavailable,
-                request.ApplicationId,
-                request.Package,
-                DiagnosticCode: executable.DiagnosticCode,
-                Message: executable.Message);
-        }
-
-        progress?.Report(new PackagePreparationProgress(
-            BytesDownloaded: 0,
-            Message: $"Downloading {request.ApplicationId} through WinGet."));
-
-        var processResult = await _runner.RunAsync(
-            executable.Path,
-            command.Arguments,
-            DownloadTimeout,
-            progress is null ? null : CreateDownloadProgressSink(request.ApplicationId, progress),
-            cancellationToken).ConfigureAwait(false);
-        var normalized = WinGetResultNormalizer.Normalize(processResult);
-
-        if (normalized.Status != PackageOperationStatus.Succeeded)
-        {
-            TryDeleteDirectory(preparationDirectory);
-            return new PackagePreparationResult(
-                ToPreparationStatus(normalized.Status),
-                request.ApplicationId,
-                request.Package,
-                DiagnosticCode: normalized.DiagnosticCode,
-                Message: MessageFor(normalized.Status));
+            return downloadFailure;
         }
 
         var inspection = WinGetPreparedPackageInspector.Inspect(
@@ -280,6 +272,213 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
             inspection.DiagnosticCode,
             inspection.Message);
     }
+
+    private bool UsesCom() => _options.DownloadBackend switch
+    {
+        WinGetDownloadBackend.Com => true,
+        WinGetDownloadBackend.ComWithCliFallback => Volatile.Read(ref _comDisabled) == 0,
+        _ => false
+    };
+
+    /// <summary>Downloads through <c>winget download</c>; returns the failure, or null once the files are there.</summary>
+    private async Task<PackagePreparationResult?> DownloadWithCliAsync(
+        PackageInstallRequest request,
+        WinGetCommand command,
+        string preparationDirectory,
+        IProgress<PackagePreparationProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var executable = _locator.Resolve();
+        if (!executable.Found || string.IsNullOrWhiteSpace(executable.Path))
+        {
+            return new PackagePreparationResult(
+                PackagePreparationStatus.ProviderUnavailable,
+                request.ApplicationId,
+                request.Package,
+                DiagnosticCode: executable.DiagnosticCode,
+                Message: executable.Message);
+        }
+
+        progress?.Report(new PackagePreparationProgress(
+            BytesDownloaded: 0,
+            Message: $"Downloading {request.ApplicationId} through WinGet."));
+
+        var processResult = await _runner.RunAsync(
+            executable.Path,
+            command.Arguments,
+            _downloadTimeout,
+            progress is null ? null : CreateDownloadProgressSink(request.ApplicationId, progress),
+            cancellationToken).ConfigureAwait(false);
+
+        return FailureFrom(request, WinGetResultNormalizer.Normalize(processResult));
+    }
+
+    /// <summary>
+    /// Downloads through the WinGet COM API. When COM cannot be used at all (missing, too old, elevated,
+    /// server gone) the CLI takes over on an emptied directory, unless the backend is COM only.
+    /// </summary>
+    private async Task<PackagePreparationResult?> DownloadWithComOrFallbackAsync(
+        PackageInstallRequest request,
+        WinGetCommand command,
+        string preparationDirectory,
+        IProgress<PackagePreparationProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var outcome = await DownloadWithComAsync(request, preparationDirectory, progress, cancellationToken)
+            .ConfigureAwait(false);
+        if (!WinGetComOutcomeMapper.IsFallbackEligible(outcome))
+        {
+            return FailureFrom(request, WinGetComOutcomeMapper.Map(outcome));
+        }
+
+        var fallbackCode = WinGetComOutcomeMapper.FallbackDiagnosticCode(outcome);
+        if (_options.DownloadBackend == WinGetDownloadBackend.Com)
+        {
+            return new PackagePreparationResult(
+                PackagePreparationStatus.ProviderUnavailable,
+                request.ApplicationId,
+                request.Package,
+                DiagnosticCode: fallbackCode,
+                Message: "The WinGet COM API is not usable in this session.");
+        }
+
+        if (WinGetComOutcomeMapper.DisablesComForProcess(outcome.Status))
+        {
+            Interlocked.Exchange(ref _comDisabled, 1);
+        }
+
+        _options.OnDownloadFallback?.Invoke(fallbackCode);
+
+        // The CLI must start from an empty directory: the inspector trusts whatever it finds there.
+        TryDeleteDirectory(preparationDirectory);
+        try
+        {
+            Directory.CreateDirectory(preparationDirectory);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new PackagePreparationResult(
+                PackagePreparationStatus.Failed,
+                request.ApplicationId,
+                request.Package,
+                DiagnosticCode: "winget.preparation-directory-unavailable",
+                Message: "AgenStart could not create its local package preparation directory.");
+        }
+
+        return await DownloadWithCliAsync(request, command, preparationDirectory, progress, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    private async Task<WinGetComDownloadOutcome> DownloadWithComAsync(
+        PackageInstallRequest request,
+        string preparationDirectory,
+        IProgress<PackagePreparationProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        var client = _options.ComClient!;
+        var probe = client.Probe();
+        if (!probe.Available)
+        {
+            return new WinGetComDownloadOutcome(WinGetComStage.Activation, probe.Status);
+        }
+
+        progress?.Report(new PackagePreparationProgress(
+            BytesDownloaded: 0,
+            Message: $"Downloading {request.ApplicationId} through WinGet."));
+
+        using var timeout = new CancellationTokenSource(_downloadTimeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeout.Token);
+        var comRequest = new WinGetComDownloadRequest(
+            request.Package.PackageId,
+            request.Package.Source,
+            preparationDirectory,
+            request.Package.ScopePreference,
+            request.AcceptPackageAgreements,
+            request.AcceptSourceAgreements);
+
+        WinGetComDownloadOutcome outcome;
+        try
+        {
+            outcome = await client.DownloadAsync(
+                comRequest,
+                progress is null ? IgnoreComProgress : CreateComProgressSink(request.ApplicationId, progress),
+                linked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (linked.IsCancellationRequested)
+        {
+            outcome = new WinGetComDownloadOutcome(WinGetComStage.Download, WinGetComStatus.Cancelled);
+        }
+
+        // Only our own deadline makes a timeout; the caller's token is a cancellation.
+        if (outcome.Status == WinGetComStatus.Cancelled &&
+            timeout.IsCancellationRequested &&
+            !cancellationToken.IsCancellationRequested)
+        {
+            return outcome with { Status = WinGetComStatus.TimedOut };
+        }
+
+        return outcome;
+    }
+
+    private static Action<WinGetComProgress> CreateComProgressSink(
+        string applicationId,
+        IProgress<PackagePreparationProgress> progress)
+    {
+        var throttle = new WinGetProgressThrottle(DownloadProgressInterval);
+        var startedAt = Stopwatch.GetTimestamp();
+        var queuedReported = 0;
+
+        return report =>
+        {
+            switch (report.State)
+            {
+                case WinGetComProgressState.Queued:
+                    // WinGet runs a few downloads at once; the others wait their turn on its side.
+                    if (Interlocked.Exchange(ref queuedReported, 1) == 0)
+                    {
+                        progress.Report(new PackagePreparationProgress(
+                            Message: $"Waiting for WinGet to start downloading {applicationId}."));
+                    }
+
+                    return;
+                case WinGetComProgressState.Downloading:
+                    var sample = new WinGetDownloadProgress(
+                        ToBytes(report.BytesDownloaded),
+                        report.BytesRequired == 0 ? null : ToBytes(report.BytesRequired),
+                        Math.Clamp(report.Fraction, 0, 1));
+                    if (!throttle.TryAccept(sample, Stopwatch.GetElapsedTime(startedAt)))
+                    {
+                        return;
+                    }
+
+                    progress.Report(new PackagePreparationProgress(
+                        BytesDownloaded: sample.BytesDownloaded,
+                        BytesRequired: sample.BytesRequired,
+                        Fraction: sample.Fraction,
+                        Message: $"Downloading {applicationId} through WinGet."));
+                    return;
+                default:
+                    // Finished: the provider reports completion itself once the files are inspected.
+                    return;
+            }
+        };
+    }
+
+    private static void IgnoreComProgress(WinGetComProgress report)
+    {
+    }
+
+    private static long ToBytes(ulong value) => value > long.MaxValue ? long.MaxValue : (long)value;
+
+    private static PackagePreparationResult? FailureFrom(PackageInstallRequest request, NormalizedWinGetResult normalized) =>
+        normalized.Status == PackageOperationStatus.Succeeded
+            ? null
+            : new PackagePreparationResult(
+                ToPreparationStatus(normalized.Status),
+                request.ApplicationId,
+                request.Package,
+                DiagnosticCode: normalized.DiagnosticCode,
+                Message: MessageFor(normalized.Status));
 
     /// <summary>
     /// Turns WinGet's redrawn progress lines into throttled preparation progress so the download

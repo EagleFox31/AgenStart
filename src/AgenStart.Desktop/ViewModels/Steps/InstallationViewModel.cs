@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using AgenStart.Application.Installation;
 using AgenStart.Catalogue;
 using AgenStart.Desktop.Services;
-using AgenStart.Platform.Windows.WinGet;
 using AgenStart.SoftwareInventory;
 
 namespace AgenStart.Desktop.ViewModels.Steps;
@@ -179,7 +178,7 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
             _session.Catalogue.DetectionTargets,
             _softwareStateResolver);
         _installationOrchestrator = new InstallationOrchestrator(
-            [new WinGetProvider()],
+            [WinGetProviderFactory.CreateForInstallation()],
             verifier,
             downloadRetryPolicy: DownloadRetryPolicy.Default);
         _installationSession = _installationOrchestrator.CreateSession(selections);
