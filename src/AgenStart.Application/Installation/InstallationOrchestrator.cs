@@ -9,6 +9,7 @@ public sealed class InstallationOrchestrator
     private readonly IInstallationVerifier _verifier;
     private readonly TimeProvider _timeProvider;
     private readonly int _preparationConcurrency;
+    private readonly DownloadRetryPolicy _downloadRetryPolicy;
     private readonly ConcurrentDictionary<string, PackagePreparationResult> _preparations =
         new(StringComparer.OrdinalIgnoreCase);
 
@@ -16,7 +17,8 @@ public sealed class InstallationOrchestrator
         IEnumerable<IPackageProvider> providers,
         IInstallationVerifier verifier,
         TimeProvider? timeProvider = null,
-        int preparationConcurrency = 3)
+        int preparationConcurrency = 3,
+        DownloadRetryPolicy? downloadRetryPolicy = null)
     {
         ArgumentNullException.ThrowIfNull(providers);
         _verifier = verifier ?? throw new ArgumentNullException(nameof(verifier));
@@ -29,6 +31,7 @@ public sealed class InstallationOrchestrator
         }
 
         _preparationConcurrency = preparationConcurrency;
+        _downloadRetryPolicy = downloadRetryPolicy ?? DownloadRetryPolicy.None;
 
         var providerMap = new Dictionary<string, IPackageProvider>(StringComparer.OrdinalIgnoreCase);
         foreach (var provider in providers)
@@ -51,6 +54,8 @@ public sealed class InstallationOrchestrator
     }
 
     public int PreparationConcurrency => _preparationConcurrency;
+
+    public DownloadRetryPolicy DownloadRetryPolicy => _downloadRetryPolicy;
 
     public InstallationSession CreateSession(IReadOnlyList<InstallationSelection> selections) =>
         new(selections, _timeProvider);
@@ -215,13 +220,42 @@ public sealed class InstallationOrchestrator
         ConcurrentDictionary<string, Task<PackageProviderAvailability>> availabilityTasks,
         CancellationToken cancellationToken)
     {
+        // A paused item gives its download slot back, so the next queued download can start.
+        var holdsGate = false;
         try
         {
-            await preparationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            await WaitWhilePausedAsync().ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             return true;
+        }
+
+        async Task WaitWhilePausedAsync()
+        {
+            while (true)
+            {
+                if (session.IsDownloadPauseRequested(item))
+                {
+                    if (holdsGate)
+                    {
+                        preparationGate.Release();
+                        holdsGate = false;
+                    }
+
+                    await session.WaitForDownloadResumeAsync(item, cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
+                if (holdsGate)
+                {
+                    return;
+                }
+
+                // A pause can arrive while this item waits for a slot: check again once it has one.
+                await preparationGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+                holdsGate = true;
+            }
         }
 
         try
@@ -298,13 +332,65 @@ public sealed class InstallationOrchestrator
                 return false;
             }
 
-            session.MarkDownloading(item);
             var request = CreateInstallRequest(item.Selection);
             var progress = new CallbackProgress<PackagePreparationProgress>(value =>
                 session.UpdateDownloadProgress(item, value));
-            var preparation = await preparable
-                .PrepareAsync(request, progress, cancellationToken)
-                .ConfigureAwait(false);
+            var retry = 0;
+            PackagePreparationResult preparation;
+            while (true)
+            {
+                await WaitWhilePausedAsync().ConfigureAwait(false);
+                var attempt = session.BeginDownloadAttempt(item, cancellationToken);
+                if (attempt is null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    preparation = await preparable
+                        .PrepareAsync(request, progress, attempt.Token)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (
+                    !cancellationToken.IsCancellationRequested &&
+                    session.IsDownloadPauseRequested(item))
+                {
+                    continue;
+                }
+                finally
+                {
+                    session.EndDownloadAttempt(item, attempt);
+                }
+
+                if (!preparation.IsReady &&
+                    !cancellationToken.IsCancellationRequested &&
+                    session.IsDownloadPauseRequested(item))
+                {
+                    // Stopped by a pause: the provider discarded the partial download.
+                    continue;
+                }
+
+                if (preparation.IsReady ||
+                    !DownloadRetryPolicy.IsTransient(preparation.Status) ||
+                    _downloadRetryPolicy.DelayBeforeRetry(retry + 1) is not { } delay)
+                {
+                    break;
+                }
+
+                retry++;
+                session.MarkDownloadRetryScheduled(
+                    item,
+                    retry,
+                    _downloadRetryPolicy.MaxRetries,
+                    delay,
+                    preparation.DiagnosticCode ?? preparation.Status.ToString());
+
+                // The backoff does not hold a download slot: other queued downloads go on meanwhile.
+                preparationGate.Release();
+                holdsGate = false;
+                await Task.Delay(delay, _timeProvider, cancellationToken).ConfigureAwait(false);
+            }
 
             if (preparation.Status == PackagePreparationStatus.Cancelled)
             {
@@ -359,7 +445,10 @@ public sealed class InstallationOrchestrator
         }
         finally
         {
-            preparationGate.Release();
+            if (holdsGate)
+            {
+                preparationGate.Release();
+            }
         }
     }
 

@@ -337,3 +337,50 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-04 13:24 — Gestionnaire de téléchargement dans l'installation
+
+- **Branche** : `feat/download-manager` (non poussée). Ajoute aux téléchargements de l'étape Installation : file avec pause/reprise par ligne et « tout mettre en pause / tout reprendre », relance automatique après coupure réseau (`DownloadRetryPolicy.Default` 5/15/45 s, statuts transitoires seulement), vitesse et temps restant (`DownloadRateEstimator`).
+- **Limites winget assumées** : pas de reprise HTTP Range (une reprise ou une relance repart de zéro, et l'UI le dit), pas de limite de débit, pas de cache entre deux lancements. Documenté dans `docs/architecture/installation-orchestrator.md` (section Download manager).
+- **Suites** : Application 70, Catalogue 26, Desktop 153, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes ; `dotnet format --verify-no-changes` propre.
+- **À vérifier en réel** : pause et reprise sur un vrai téléchargement winget (annulation du processus, la ligne passe « En pause », la reprise relance) ; affichage de la vitesse.
+- **Prochaine étape possible** : cache inter-lancements des installateurs vérifiés ; téléchargeur HTTP propre avec Range et limite de débit, sous ADR (règle « pas d'URL d'installateur arbitraire »).
+
+## 2026-12-04 14:10 — Gestionnaire de téléchargement : passe visuelle
+
+- **Branche** : `feat/download-manager` (worktree `vigilant-bose-8ede27`), deux commits locaux, **non poussés**, pas de PR.
+- **Fait** : en-tête « Débit total » avec gros chiffre et graphe ; par ligne : graphe de vitesse (`SpeedSparkline`, historique borné `SpeedHistory`), point d'état animé, fond coloré selon l'état (téléchargement, pause, relance), barre plus épaisse et animée, couleur avertissement en pause ; boutons pause et reprise en icônes avec infobulle et nom accessible.
+- **Preuves** : Desktop 158 tests verts (5 nouveaux dans `DownloadSpeedGraphTests`) ; `dotnet format --verify-no-changes` propre ; vue rendue avec de faux téléchargements (harnais hors dépôt, sans winget), en palette claire et sombre.
+- **À vérifier en réel** : rendu pendant un vrai téléchargement winget (le graphe se remplit à 1 point par seconde).
+- **Prochaine étape** : push et PR sur accord de l'utilisateur.
+
+## 2026-12-04 14:20 — Étude critique du gestionnaire de téléchargement
+- **Branche** : `feat/download-manager`, toujours non poussée ; aucun code modifié par cette étude.
+- **Constat principal** : la progression vient du polling de la taille du fichier (`WinGetPreparedPackage.cs`), la taille totale n'est connue qu'à la fin (`WinGetProvider.cs`, `BytesRequired = BytesDownloaded`), d'où une barre souvent indéterminée et un temps restant impossible.
+- **Pistes priorisées** : 1) API COM `Microsoft.Management.Deployment` (vrais BytesRequired) ; 2) diagnostic `network.downloader` (Delivery Optimization / wininet) ; 3) temps restant lissé et arrondi ; 4) animation infinie du point d'état à rendre conforme WCAG 2.2.2 ; 5) cache vérifié entre lancements ; 6) téléchargeur HTTP propre (Range, segments) sous ADR seulement.
+- **Non vérifié** : défaut réel de `network.downloader`, signature exacte de `DownloadPackageAsync` (source non officielle).
+- **Prochaine étape** : choix de l'utilisateur sur la première piste ; push et PR toujours sur accord.
+
+## 2026-12-04 14:36 — Correction de l'étude, lancement de l'API COM WinGet
+- **Correction** : l'entrée précédente se trompait. La taille totale est déjà connue en direct : `WinGetProgressParser` lit « X MB / Y MB » sur la sortie de winget. Le seul vrai trou : un pourcentage seul (« 42% ») est perdu en route (le `Fraction` de `PackagePreparationProgress` ne va pas jusqu'à l'instantané), donc la barre devient indéterminée.
+- **Décision de l'utilisateur** : migrer quand même le téléchargement vers l'API COM `Microsoft.Management.Deployment`, en connaissant le coût (TFM Windows, activation COM, contre-raisons de l'ADR-0004).
+- **Réutilisation** : NuGet `Microsoft.WindowsPackageManager.ComInterop` (stable 1.29.380, winget local 1.30.310). Implémentation de référence : `microsoft/winget-cli` `src/PowerShell/Microsoft.WinGet.Client.Engine` (`PackageManagerWrapper`, `DownloadCommand`, `ManagementDeploymentFactory`).
+- **Prochaine étape** : conception par l'architecte, puis un adaptateur COM avec repli sur la CLI, un nouvel ADR et des tests sans téléchargement réel. Branche `feat/download-manager`, non poussée.
+
+## 2026-12-07 14:58 — Téléchargement WinGet par l'API COM, avec repli sur la CLI
+- **Fait** : ADR-0008. Le Desktop télécharge via `DownloadPackageAsync` (progression typée : file d'attente, octets, taille totale). Le repli sur `winget download` ne se fait que pour une panne COM : absente, contrat trop ancien, session élevée, catalogue injoignable ou serveur perdu. Il repart d'un dossier vidé. Les trois premiers cas coupent COM pour tout le processus.
+- **Code** :
+  - adaptateur `src/AgenStart.Platform.Windows.WinGetCom` (TFM Windows, NuGet ComInterop 1.29.380, activation hors processus par CLSID) ;
+  - contrat `IWinGetComClient`, `WinGetComOutcomeMapper` et `WinGetProviderOptions` dans Platform.Windows ;
+  - `WinGetProviderFactory` dans le Desktop ;
+  - variable `AGENSTART_WINGET_DOWNLOAD_BACKEND=auto|com|cli`.
+- **Preuves** : 856 tests verts (Platform.Windows 211, Desktop 166, Uninstall 359, Application 70, Catalogue 26, Recommendations 24). `dotnet format` est propre. Aucun test ne touche le vrai WinGet (faux `IWinGetComClient`).
+- **Non vérifié** : le vrai téléchargement COM. Test manuel à faire : `AGENSTART_WINGET_DOWNLOAD_BACKEND=com` sur un petit paquet.
+- **Attention** : le disque C: est plein (~0,8 Go libre). Les anciennes sorties `bin/obj` en `net10.0` du Desktop ont été supprimées pour pouvoir compiler.
+- **Prochaine étape** : test manuel COM, puis push et PR sur accord. Branche `feat/download-manager`, non poussée.
+
+## 2026-12-07 16:34 — PR du gestionnaire de téléchargement
+
+- Branche `feat/download-manager` poussée, PR https://github.com/EagleFox31/AgenStart/pull/126 vers `main`.
+- Vérification Vercel en échec : « Account is blocked » côté compte Vercel, sans lien avec le code (les PR précédentes passaient).
+- Reste à faire : test manuel d'un vrai téléchargement COM (`AGENSTART_WINGET_DOWNLOAD_BACKEND=com`, petit paquet), puis revue et fusion.

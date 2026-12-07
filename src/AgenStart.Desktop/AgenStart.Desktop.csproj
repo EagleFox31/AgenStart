@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -23,6 +24,7 @@
     <ProjectReference Include="..\AgenStart.Core\AgenStart.Core.csproj" />
     <ProjectReference Include="..\AgenStart.PackageManagement\AgenStart.PackageManagement.csproj" />
     <ProjectReference Include="..\AgenStart.Platform.Windows\AgenStart.Platform.Windows.csproj" />
+    <ProjectReference Include="..\AgenStart.Platform.Windows.WinGetCom\AgenStart.Platform.Windows.WinGetCom.csproj" />
     <ProjectReference Include="..\AgenStart.Recommendations\AgenStart.Recommendations.csproj" />
     <ProjectReference Include="..\AgenStart.SoftwareInventory\AgenStart.SoftwareInventory.csproj" />
     <ProjectReference Include="..\AgenStart.Uninstall\AgenStart.Uninstall.csproj" />
