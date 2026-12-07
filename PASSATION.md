@@ -378,3 +378,9 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - **Non vérifié** : le vrai téléchargement COM. Test manuel à faire : `AGENSTART_WINGET_DOWNLOAD_BACKEND=com` sur un petit paquet.
 - **Attention** : le disque C: est plein (~0,8 Go libre). Les anciennes sorties `bin/obj` en `net10.0` du Desktop ont été supprimées pour pouvoir compiler.
 - **Prochaine étape** : test manuel COM, puis push et PR sur accord. Branche `feat/download-manager`, non poussée.
+
+## 2026-12-07 16:34 — PR du gestionnaire de téléchargement
+
+- Branche `feat/download-manager` poussée, PR https://github.com/EagleFox31/AgenStart/pull/126 vers `main`.
+- Vérification Vercel en échec : « Account is blocked » côté compte Vercel, sans lien avec le code (les PR précédentes passaient).
+- Reste à faire : test manuel d'un vrai téléchargement COM (`AGENSTART_WINGET_DOWNLOAD_BACKEND=com`, petit paquet), puis revue et fusion.
