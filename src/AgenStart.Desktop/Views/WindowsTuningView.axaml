@@ -1,0 +1,68 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:steps="using:AgenStart.Desktop.ViewModels.Steps"
+             x:Class="AgenStart.Desktop.Views.WindowsTuningView"
+             x:DataType="steps:WindowsTuningViewModel">
+  <!-- Read-only (slice P1): the page compares current settings with recommended ones; it changes nothing. -->
+  <StackPanel Spacing="24">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel>
+        <TextBlock Classes="pageTitle" Text="{DynamicResource Tuning.Title}" />
+        <TextBlock Classes="subtitle" Text="{DynamicResource Tuning.Subtitle}" Margin="0,6,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+      <Button Grid.Column="1" Classes="secondary" Content="{DynamicResource Tuning.Refresh}" Command="{Binding RefreshCommand}" VerticalAlignment="Bottom" />
+    </Grid>
+
+    <Border Classes="notice">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Classes="glyph" Text="&#xE946;" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="rowHint" Text="{DynamicResource Tuning.ReadOnlyNote}" TextWrapping="Wrap" Margin="0" />
+      </Grid>
+    </Border>
+
+    <Border Classes="notice" IsVisible="{Binding IsDomainJoined}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Classes="glyph" Text="&#xE7BA;" Foreground="{DynamicResource AgenBadgeWarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="rowHint" Text="{DynamicResource Tuning.Notice.Domain}" TextWrapping="Wrap" Margin="0" />
+      </Grid>
+    </Border>
+
+    <Border Classes="notice" IsVisible="{Binding HasFailed}">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Classes="glyph" Text="&#xE7BA;" Foreground="{DynamicResource AgenBadgeWarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <TextBlock Grid.Column="1" Classes="rowHint" Text="{DynamicResource Tuning.Notice.Failed}" TextWrapping="Wrap" Margin="0" />
+      </Grid>
+    </Border>
+
+    <StackPanel Spacing="6">
+      <TextBlock Classes="sectionHeader" Text="{DynamicResource Tuning.ThisPc}" />
+      <TextBlock Classes="rowHint" Text="{DynamicResource Tuning.Notice.NoScan}" IsVisible="{Binding !HasSnapshot}" TextWrapping="Wrap" />
+      <TextBlock Classes="rowTitle" Text="{Binding TierText}" TextWrapping="Wrap" />
+      <TextBlock Classes="rowHint" Text="{Binding AdviceText}" IsVisible="{Binding HasAdvice}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <StackPanel Spacing="10">
+      <TextBlock Classes="sectionHeader" Text="{DynamicResource Tuning.Settings}" />
+      <TextBlock Classes="rowHint" Text="{DynamicResource Tuning.Loading}" IsVisible="{Binding IsLoading}" />
+      <Border Classes="group" IsVisible="{Binding HasRows}">
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="steps:WindowsTuningRowViewModel">
+              <StackPanel Spacing="4" Margin="4,8">
+                <TextBlock Classes="rowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="rowHint" Text="{Binding Explanation}" TextWrapping="Wrap" />
+                <TextBlock Classes="rowCaption" Text="{Binding Reason}" TextWrapping="Wrap" />
+                <WrapPanel Orientation="Horizontal">
+                  <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
+                  <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding LevelText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
+                  <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding RiskText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
+                  <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" IsVisible="{Binding HasRestart}"><TextBlock Text="{Binding RestartText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
+                </WrapPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

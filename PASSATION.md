@@ -337,3 +337,13 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-11 12:20 — Optimisation Windows P1 : inventaire en lecture seule
+
+- Branche `feat/windows-tuning-inventory` (PR draft). Sources : design `docs/design/2026-12-11-windows-tuning-module.md` et ADR 0008 (PR #127).
+- Nouveau projet `src/AgenStart.Tuning` : catalogue déclaratif strict (`docs/product/windows-tuning.json`, plancher de sécurité refusé au chargement), palier « machine modeste », évaluateur (déjà réglé / diffère / géré par l'organisation / inconnu / guide).
+- Lecture seule : `WindowsTuningStateReader` (registre, SPI, schéma d'alimentation, domaine). Aucune écriture, application ni restauration.
+- Desktop : onglet utilitaire « Optimisation de Windows » avant Désinstaller ; textes FR/EN.
+- Tests : Tuning 28 (nouveau), Desktop 150 ; autres suites inchangées et vertes.
+- Reporté : détection HDD (MediaKind), MDM, fonctionnalités facultatives sans élévation, startup-approval (statut inconnu).
+- Prochaine étape : P2 (application réversible avec journal de restauration, cf. ADR 0008).

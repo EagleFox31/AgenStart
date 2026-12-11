@@ -238,6 +238,30 @@ public sealed partial class UninstallViewModelTests
         Assert.Contains(typeof(AgenStart.Platform.Windows.Uninstall.WindowsProcessCloser), execution);
     }
 
+    [Fact]
+    public void The_windows_tuning_page_holds_one_read_only_port()
+    {
+        using var shell = new MainWindowViewModel(dispatcher: new ImmediateDispatcher(), text: new TestLocalizer());
+
+        // P1 only reads: the page holds a single machine port, the read-only Windows state reader.
+        var ports = typeof(WindowsTuningViewModel).GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Where(field => field.FieldType == typeof(AgenStart.Tuning.ITuningStateReader))
+            .Select(field => field.GetValue(shell.WindowsTuning))
+            .OfType<object>()
+            .ToArray();
+        var reader = Assert.Single(ports);
+        Assert.IsType<AgenStart.Platform.Windows.Tuning.WindowsTuningStateReader>(reader);
+
+        var action = new Regex("^(Delete|Remove|Recycle|Kill|Terminate|Signal|Execute|Run|Launch|Start|Uninstall|Write|Set|Apply|Restore|Move|Copy|Elevate)", RegexOptions.CultureInvariant);
+        var offending = Reachable(reader)
+            .Where(type => type.Assembly.GetName().Name is "AgenStart.Tuning" or "AgenStart.Platform.Windows")
+            .SelectMany(type => type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)
+                .Where(method => action.IsMatch(method.Name))
+                .Select(method => $"{type.Name}.{method.Name}"))
+            .ToArray();
+        Assert.Empty(offending);
+    }
+
     private static object[] MachinePorts(UninstallViewModel page) => typeof(UninstallViewModel)
         .GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
         .Where(field => field.FieldType == typeof(IInstalledProgramInventory)

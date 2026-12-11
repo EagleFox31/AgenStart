@@ -20,4 +20,7 @@ public static class TextKeys
     public const string SettingsStatusSaveFailed = "Settings.Status.SaveFailed";
     public const string SettingsStatusNoAccess = "Settings.Status.NoAccess";
     public const string SettingsStatusCleared = "Settings.Status.Cleared";
+
+    public const string TuningTierStandard = "Tuning.Tier.Standard";
+    public const string TuningTierModest = "Tuning.Tier.Modest";
 }
