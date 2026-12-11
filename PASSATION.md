@@ -337,3 +337,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-11 11:09 — Conception du module « Optimisation de Windows »
+
+- Branche `docs/windows-tuning-design` : note `docs/design/2026-12-11-windows-tuning-module.md` et ADR-0008 (Proposed), sans code et sans aucun réglage modifié sur la machine.
+- Décisions : catalogue déclaratif `windows-tuning.json` avec une provenance obligatoire par cible, une liste fermée de mécanismes typés (aucun service, script ni AppX) et une restauration par instantané de l'état réel (une valeur absente est supprimée, une dérive n'est pas écrasée). Plancher de sécurité codé en dur (Defender, Windows Update, UAC…). Les cibles machine passent par l'exécutable élevé existant.
+- Lacune relevée : `StorageKind` ne distingue pas HDD et SSD. P1 ajoute `MediaKind` (MSFT_PhysicalDisk) et `HasBattery`, en ajout seulement.
+- Reuse-first : WinUtil, Win11Debloat, Sophia et O&O → Learn. Toutes ces restaurations écrivent une valeur par défaut supposée au lieu de l'état d'origine. Décision : Build.
+- Prochaine étape : revue de la PR en brouillon, puis P1 en lecture seule.
