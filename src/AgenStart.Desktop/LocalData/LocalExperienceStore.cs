@@ -11,7 +11,8 @@ public sealed record DesktopSettings(
     string Theme = AppThemes.Default,
     string? Language = null,
     bool OnboardingCompleted = false,
-    bool ExperimentalUninstall = false);
+    bool ExperimentalUninstall = false,
+    bool ExperimentalWindowsTuning = false);
 
 public sealed record SetupHistoryApplication(
     string ApplicationId,

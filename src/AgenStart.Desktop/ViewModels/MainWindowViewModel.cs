@@ -56,7 +56,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         IUninstallPlanExportTarget? uninstallPlanExportTarget = null,
         IOfficialUninstallRunner? officialUninstall = null,
         ITuningStateReader? tuningReader = null,
-        Func<TuningCatalogue>? tuningCatalogue = null)
+        Func<TuningCatalogue>? tuningCatalogue = null,
+        TuningApplier? tuningApplier = null)
     {
         var machine = machineInventory ?? new WindowsMachineInventoryProvider();
         var software = softwareInventory ?? new WindowsInstalledSoftwareInventoryProvider();
@@ -103,14 +104,15 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             uninstallPlanExportTarget,
             officialUninstall);
 
-        // Read-only (slice P1): the tuning page only gets a reader, nothing that can change a setting.
+        // Read-only unless the experimental applier is passed (slice P2, off by default).
         WindowsTuning = new WindowsTuningViewModel(
             tuningCatalogue ?? PackagedWindowsTuning.Load,
             tuningReader ?? new WindowsTuningStateReader(),
             () => _session.Snapshot,
             () => UsageProfile.SelectedProfile,
             ui,
-            _text);
+            _text,
+            tuningApplier);
 
         FlowTabs =
         [

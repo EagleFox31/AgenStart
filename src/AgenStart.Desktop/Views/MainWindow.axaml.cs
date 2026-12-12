@@ -15,8 +15,10 @@ using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels;
 using AgenStart.Desktop.ViewModels.Onboarding;
 using AgenStart.Desktop.ViewModels.Steps;
+using AgenStart.Platform.Windows.Tuning;
 using AgenStart.Platform.Windows.Uninstall;
 using AgenStart.Recommendations;
+using AgenStart.Tuning;
 
 namespace AgenStart.Desktop.Views;
 
@@ -57,6 +59,13 @@ public sealed partial class MainWindow : Window
             // page gets no runner and stays read-only.
             officialUninstall: initialSettings?.ExperimentalUninstall == true
                 ? OfficialUninstallRunner.CreateForWindows(new WindowsInstalledProgramInventory(), LocalExperienceStore.DefaultDirectory())
+                : null,
+            // Same gate for Windows settings: without it the page only reads.
+            tuningApplier: initialSettings?.ExperimentalWindowsTuning == true
+                ? new TuningApplier(
+                    new WindowsTuningStateReader(),
+                    new WindowsTuningStateWriter(),
+                    new FileTuningJournalStore(Path.Combine(LocalExperienceStore.DefaultDirectory(), "tuning")))
                 : null);
         _onboarding = new OnboardingViewModel(_localExperience, new ShellOnboardingActions(_viewModel))
         {

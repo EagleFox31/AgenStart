@@ -59,6 +59,12 @@
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding RiskText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" IsVisible="{Binding HasRestart}"><TextBlock Text="{Binding RestartText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
                 </WrapPanel>
+                <TextBlock Classes="rowCaption" Text="{Binding OutcomeText}" IsVisible="{Binding HasOutcome}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Button Classes="secondary" Content="{DynamicResource Tuning.Apply}" Command="{Binding ApplyCommand}" IsVisible="{Binding CanApply}" />
+                  <Button Classes="secondary" Content="{DynamicResource Tuning.Restore}" Command="{Binding RestoreCommand}" IsVisible="{Binding CanRestore}" />
+                  <Button Classes="secondary" Content="{DynamicResource Tuning.RestoreAnyway}" Command="{Binding RestoreAnywayCommand}" IsVisible="{Binding IsDrifted}" />
+                </StackPanel>
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
