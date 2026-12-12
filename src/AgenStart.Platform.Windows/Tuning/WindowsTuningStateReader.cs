@@ -1,3 +1,4 @@
+using System.Management;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security;
@@ -54,9 +55,41 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
         return GetSystemParameter(getCode, 0, ref value, 0) ? value != 0 : null;
     }
 
-    // shortcut: DISM and WMI need elevation or a new dependency, so optional features read as unknown
-    // in P1; read them through the elevated helper planned for P3 (design §7.6).
-    public string? ReadOptionalFeature(string feature) => null;
+    // WMI Win32_OptionalFeature answers without elevation, unlike the DISM API.
+    public OptionalFeatureState ReadOptionalFeature(string feature)
+    {
+        if (!OperatingSystem.IsWindows() || !feature.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))
+        {
+            return OptionalFeatureState.Unreadable;
+        }
+
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"root\cimv2",
+                $"SELECT InstallState FROM Win32_OptionalFeature WHERE Name = '{feature}'");
+            using var results = searcher.Get();
+            foreach (var item in results)
+            {
+                using (item)
+                {
+                    return Convert.ToUInt32(item["InstallState"], System.Globalization.CultureInfo.InvariantCulture) switch
+                    {
+                        1 => OptionalFeatureState.Enabled,
+                        2 => OptionalFeatureState.Disabled,
+                        3 => OptionalFeatureState.NotAvailable,
+                        _ => OptionalFeatureState.Unreadable
+                    };
+                }
+            }
+
+            return OptionalFeatureState.NotAvailable;
+        }
+        catch (Exception exception) when (exception is ManagementException or COMException or UnauthorizedAccessException or InvalidCastException or NotSupportedException)
+        {
+            return OptionalFeatureState.Unreadable;
+        }
+    }
 
     public Guid? ReadActivePowerScheme()
     {
@@ -87,7 +120,6 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
         }
     }
 
-    // shortcut: MDM enrolment is not read yet; only domain join puts the module in managed mode.
     public bool? IsDomainJoined()
     {
         if (!OperatingSystem.IsWindows())
@@ -108,6 +140,126 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
         catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
         {
             return null;
+        }
+    }
+
+    // Windows keeps built-in enrolment slots; a real MDM one is active (state 1) and names its service URL.
+    public bool? IsMdmEnrolled()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        try
+        {
+            using var baseKey = RegistryKey.OpenBaseKey(Win32Hive.LocalMachine, RegistryView.Registry64);
+            using var enrollments = baseKey.OpenSubKey(@"SOFTWARE\Microsoft\Enrollments", writable: false);
+            if (enrollments is null)
+            {
+                return false;
+            }
+
+            foreach (var name in enrollments.GetSubKeyNames())
+            {
+                using var enrollment = enrollments.OpenSubKey(name, writable: false);
+                if (enrollment?.GetValue("EnrollmentState") is int state && state == 1
+                    && enrollment.GetValue("DiscoveryServiceFullURL") is string url && url.Length > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+        catch (Exception exception) when (exception is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return null;
+        }
+    }
+
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunOnceKey = @"Software\Microsoft\Windows\CurrentVersion\RunOnce";
+    private const string Run32Key = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+    private const string RunOnce32Key = @"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce";
+    private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+
+    public IReadOnlyList<StartupEntry>? ReadStartupEntries()
+    {
+        return OperatingSystem.IsWindows() ? ReadStartup() : null;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static List<StartupEntry>? ReadStartup()
+    {
+        var entries = new List<StartupEntry>();
+        var sources = new Action[]
+        {
+            () => ReadRunKey(entries, Win32Hive.CurrentUser, RunKey, "Run", StartupLocation.UserRun),
+            () => ReadRunKey(entries, Win32Hive.CurrentUser, RunOnceKey, null, StartupLocation.UserRunOnce),
+            () => ReadRunKey(entries, Win32Hive.LocalMachine, RunKey, "Run", StartupLocation.MachineRun),
+            () => ReadRunKey(entries, Win32Hive.LocalMachine, RunOnceKey, null, StartupLocation.MachineRunOnce),
+            () => ReadRunKey(entries, Win32Hive.LocalMachine, Run32Key, "Run32", StartupLocation.MachineRun32),
+            () => ReadRunKey(entries, Win32Hive.LocalMachine, RunOnce32Key, null, StartupLocation.MachineRunOnce32),
+            () => ReadStartupFolder(entries, Environment.SpecialFolder.Startup, Win32Hive.CurrentUser, StartupLocation.UserStartupFolder),
+            () => ReadStartupFolder(entries, Environment.SpecialFolder.CommonStartup, Win32Hive.LocalMachine, StartupLocation.CommonStartupFolder)
+        };
+
+        var failures = 0;
+        foreach (var source in sources)
+        {
+            try
+            {
+                source();
+            }
+            catch (Exception exception) when (exception is SecurityException or UnauthorizedAccessException or IOException)
+            {
+                failures++;
+            }
+        }
+
+        // One unreadable location still leaves a useful list; none readable means the list is unknown.
+        return failures == sources.Length ? null : entries;
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ReadRunKey(List<StartupEntry> entries, Win32Hive hive, string path, string? approvalKey, StartupLocation location)
+    {
+        using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        using var key = baseKey.OpenSubKey(path, writable: false);
+        if (key is null)
+        {
+            return;
+        }
+
+        using var approval = approvalKey is null ? null : baseKey.OpenSubKey(ApprovedKey + approvalKey, writable: false);
+        foreach (var name in key.GetValueNames().Where(name => name.Length > 0))
+        {
+            var command = key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string ?? string.Empty;
+            entries.Add(new StartupEntry(name, command, location, StartupApproval.IsEnabled(approval?.GetValue(name) as byte[])));
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void ReadStartupFolder(List<StartupEntry> entries, Environment.SpecialFolder folder, Win32Hive hive, StartupLocation location)
+    {
+        var path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+        if (path.Length == 0 || !Directory.Exists(path))
+        {
+            return;
+        }
+
+        using var baseKey = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        using var approval = baseKey.OpenSubKey(ApprovedKey + "StartupFolder", writable: false);
+        foreach (var file in Directory.EnumerateFiles(path))
+        {
+            var name = Path.GetFileName(file);
+            if (string.Equals(name, "desktop.ini", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            entries.Add(new StartupEntry(name, file, location, StartupApproval.IsEnabled(approval?.GetValue(name) as byte[])));
         }
     }
 

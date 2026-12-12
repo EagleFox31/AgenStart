@@ -172,7 +172,8 @@ public sealed class WindowsMachineInventoryProvider : IMachineInventoryProvider
                         StorageKind.Fixed,
                         drive.TotalSize,
                         drive.AvailableFreeSpace,
-                        string.Equals(root, systemRoot, StringComparison.OrdinalIgnoreCase)));
+                        string.Equals(root, systemRoot, StringComparison.OrdinalIgnoreCase),
+                        ReadMediaKind(root)));
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
                 {
@@ -382,6 +383,64 @@ public sealed class WindowsMachineInventoryProvider : IMachineInventoryProvider
         exception is UnauthorizedAccessException
             or System.Security.SecurityException
             or IOException;
+
+    /// <summary>
+    /// Asks the volume whether it has a seek penalty (a spinning disk). The volume is opened with no access
+    /// rights at all, which this query allows without elevation; nothing is read from or written to the disk.
+    /// </summary>
+    private static StorageMediaKind ReadMediaKind(string root)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return StorageMediaKind.Unknown;
+        }
+
+        try
+        {
+            using var volume = CreateFile(@"\\.\" + root.TrimEnd('\\'), 0, FileShareReadWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
+            if (volume.IsInvalid)
+            {
+                return StorageMediaKind.Unknown;
+            }
+
+            var query = new StoragePropertyQuery { PropertyId = StorageDeviceSeekPenaltyProperty };
+            return DeviceIoControl(volume, IoctlStorageQueryProperty, ref query, Marshal.SizeOf<StoragePropertyQuery>(), out var penalty, Marshal.SizeOf<SeekPenaltyDescriptor>(), out _, IntPtr.Zero)
+                ? penalty.IncursSeekPenalty != 0 ? StorageMediaKind.HardDisk : StorageMediaKind.SolidState
+                : StorageMediaKind.Unknown;
+        }
+        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return StorageMediaKind.Unknown;
+        }
+    }
+
+    private const uint IoctlStorageQueryProperty = 0x002D1400;
+    private const int StorageDeviceSeekPenaltyProperty = 7;
+    private const uint FileShareReadWrite = 0x3;
+    private const uint OpenExisting = 3;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct StoragePropertyQuery
+    {
+        public int PropertyId;
+        public int QueryType;
+        public byte AdditionalParameters;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SeekPenaltyDescriptor
+    {
+        public uint Version;
+        public uint Size;
+        public byte IncursSeekPenalty;
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern Microsoft.Win32.SafeHandles.SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security, uint creation, uint flags, IntPtr template);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DeviceIoControl(Microsoft.Win32.SafeHandles.SafeFileHandle device, uint code, ref StoragePropertyQuery input, int inputSize, out SeekPenaltyDescriptor output, int outputSize, out int returned, IntPtr overlapped);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

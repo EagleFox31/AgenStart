@@ -188,9 +188,18 @@ public sealed class TuningCatalogueLoader
                 Url: GuideUrl(target.Url, $"{where} url"))
         };
 
-        if (mechanism == TuningMechanism.Guide && (target.Desired is not null || target.Source is not null))
+        if (mechanism == TuningMechanism.Guide && (target.Desired is not null || target.Source is not null || target.Mdm is not null))
         {
-            throw Invalid($"{where} is a guide: it reads and writes nothing, so it takes no desired value or source");
+            throw Invalid($"{where} is a guide: it reads and writes nothing, so it takes no desired value, source or mdm policy");
+        }
+
+        if (target.Mdm is not null)
+        {
+            mapped = mapped with
+            {
+                MdmArea = PolicyName(target.Mdm.Area, $"{where} mdm area"),
+                MdmPolicy = PolicyName(target.Mdm.Policy, $"{where} mdm policy")
+            };
         }
 
         var area = TuningSafetyFloor.ProtectedArea(mapped);
@@ -304,6 +313,12 @@ public sealed class TuningCatalogueLoader
             ? value
             : HttpsUrl(value, what);
 
+    // Each name becomes one registry key segment under PolicyManager: no separator may slip through.
+    private static string PolicyName(string? value, string what) =>
+        Required(value, what) is var name && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')
+            ? name
+            : throw Invalid($"{what} must be letters, digits or '_'");
+
     private static string Required(string? value, string what) =>
         string.IsNullOrWhiteSpace(value) ? throw Invalid($"{what} is required") : value;
 
@@ -341,7 +356,10 @@ public sealed class TuningCatalogueLoader
         string? Feature,
         string? Url,
         JsonElement? Desired,
-        SourceDto? Source);
+        SourceDto? Source,
+        MdmDto? Mdm);
+
+    private sealed record MdmDto(string? Area, string? Policy);
 
     private sealed record SourceDto(string? Kind, string? Url, List<string>? VerifiedOn);
 }

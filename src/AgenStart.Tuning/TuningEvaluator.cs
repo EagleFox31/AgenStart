@@ -17,6 +17,9 @@ public enum TuningStatus
     /// <summary>The state could not be read (absent rights, unexpected type, no unelevated API).</summary>
     Unknown,
 
+    /// <summary>This edition of Windows does not offer the setting (an optional feature it lacks).</summary>
+    NotAvailable,
+
     /// <summary>Opens the Windows page; AgenStart reads nothing.</summary>
     Guide
 }
@@ -26,12 +29,15 @@ public sealed record TuningRow(
     TuningStatus Status,
     RecommendationLevel Level,
     IReadOnlyList<string> ReasonKeys,
-    bool RecommendedForTier);
+    bool RecommendedForTier,
+    string? UnknownReasonKey = null);
 
 public sealed record TuningInventory(
     MachineTierAssessment Tier,
     bool? DomainJoined,
-    IReadOnlyList<TuningRow> Rows);
+    IReadOnlyList<TuningRow> Rows,
+    bool? MdmEnrolled = null,
+    IReadOnlyList<StartupEntry>? Startup = null);
 
 /// <summary>
 /// Compares the current state of each relevant setting with the recommended one. Read only: it uses
@@ -50,6 +56,7 @@ public static class TuningEvaluator
         ArgumentNullException.ThrowIfNull(tier);
         ArgumentNullException.ThrowIfNull(reader);
 
+        var startup = reader.ReadStartupEntries();
         var rows = new List<TuningRow>();
         foreach (var setting in catalogue.Settings)
         {
@@ -65,73 +72,114 @@ public static class TuningEvaluator
                 continue;
             }
 
+            var (status, unknownReason) = Assess(setting, reader, startup);
             rows.Add(new TuningRow(
                 setting,
-                Status(setting, reader),
+                status,
                 matches.Length > 0 ? matches.Min(rule => rule.Level) : RecommendationLevel.Recommended,
                 matches.Select(rule => rule.ReasonKey).Distinct(StringComparer.Ordinal).ToArray(),
-                forTier));
+                forTier,
+                unknownReason));
         }
 
-        return new TuningInventory(tier, reader.IsDomainJoined(), rows);
+        return new TuningInventory(tier, reader.IsDomainJoined(), rows, reader.IsMdmEnrolled(), startup);
     }
 
     public static TuningStatus Status(TuningSetting setting, ITuningStateReader reader)
     {
         ArgumentNullException.ThrowIfNull(setting);
         ArgumentNullException.ThrowIfNull(reader);
-        var states = setting.Targets.Select(target => Status(target, reader)).ToArray();
-        if (states.All(state => state == TuningStatus.Guide))
-        {
-            return TuningStatus.Guide;
-        }
-
-        states = states.Where(state => state != TuningStatus.Guide).ToArray();
-        if (states.Contains(TuningStatus.ManagedByOrganization))
-        {
-            return TuningStatus.ManagedByOrganization;
-        }
-
-        if (states.Contains(TuningStatus.Unknown))
-        {
-            return TuningStatus.Unknown;
-        }
-
-        return states.All(state => state == TuningStatus.AlreadySet) ? TuningStatus.AlreadySet : TuningStatus.Differs;
+        var startup = setting.Targets.Any(target => target.Mechanism == TuningMechanism.StartupApproval) ? reader.ReadStartupEntries() : null;
+        return Assess(setting, reader, startup).Status;
     }
 
-    private static TuningStatus Status(TuningTarget target, ITuningStateReader reader)
+    private static (TuningStatus Status, string? UnknownReason) Assess(
+        TuningSetting setting,
+        ITuningStateReader reader,
+        IReadOnlyList<StartupEntry>? startup)
     {
+        var states = setting.Targets.Select(target => Status(target, reader, startup)).ToArray();
+        if (states.All(state => state.Status == TuningStatus.Guide))
+        {
+            return (TuningStatus.Guide, null);
+        }
+
+        states = states.Where(state => state.Status != TuningStatus.Guide).ToArray();
+        if (states.Any(state => state.Status == TuningStatus.ManagedByOrganization))
+        {
+            return (TuningStatus.ManagedByOrganization, null);
+        }
+
+        if (states.FirstOrDefault(state => state.Status == TuningStatus.Unknown) is { Status: TuningStatus.Unknown } unknown)
+        {
+            return unknown;
+        }
+
+        if (states.Any(state => state.Status == TuningStatus.NotAvailable))
+        {
+            return (TuningStatus.NotAvailable, null);
+        }
+
+        return (states.All(state => state.Status == TuningStatus.AlreadySet) ? TuningStatus.AlreadySet : TuningStatus.Differs, null);
+    }
+
+    private const string MdmPolicyRoot = @"SOFTWARE\Microsoft\PolicyManager\current\device\";
+
+    private static (TuningStatus Status, string? UnknownReason) Status(
+        TuningTarget target,
+        ITuningStateReader reader,
+        IReadOnlyList<StartupEntry>? startup)
+    {
+        // A device-management (MDM) policy mirrors Group Policy: present means someone else governs the setting.
+        if (target.MdmArea is not null
+            && reader.ReadRegistryValue(RegistryHive.LocalMachine, MdmPolicyRoot + target.MdmArea, target.MdmPolicy!).Status == RegistryReadStatus.Present)
+        {
+            return (TuningStatus.ManagedByOrganization, null);
+        }
+
         switch (target.Mechanism)
         {
             case TuningMechanism.RegistryValue:
                 return reader.ReadRegistryValue(target.Hive!.Value, target.Path!, target.ValueName!) switch
                 {
-                    { Status: RegistryReadStatus.Absent } => TuningStatus.Differs,
-                    { Status: RegistryReadStatus.Present, DWord: { } value } => Compare(value.ToString(CultureInfo.InvariantCulture), target.Desired),
-                    _ => TuningStatus.Unknown
+                    { Status: RegistryReadStatus.Absent } => (TuningStatus.Differs, null),
+                    { Status: RegistryReadStatus.Present, DWord: { } value } => (Compare(value.ToString(CultureInfo.InvariantCulture), target.Desired), null),
+                    { Status: RegistryReadStatus.Present } => (TuningStatus.Unknown, "Tuning.Unknown.UnexpectedType"),
+                    _ => (TuningStatus.Unknown, "Tuning.Unknown.RegistryUnreadable")
                 };
             case TuningMechanism.PolicyValue:
                 // In P1 AgenStart has written nothing, so any policy present was set by someone else (design §7.3).
                 return reader.ReadRegistryValue(target.Hive!.Value, target.Path!, target.ValueName!).Status switch
                 {
-                    RegistryReadStatus.Present => TuningStatus.ManagedByOrganization,
-                    RegistryReadStatus.Absent => TuningStatus.Differs,
-                    _ => TuningStatus.Unknown
+                    RegistryReadStatus.Present => (TuningStatus.ManagedByOrganization, null),
+                    RegistryReadStatus.Absent => (TuningStatus.Differs, null),
+                    _ => (TuningStatus.Unknown, "Tuning.Unknown.RegistryUnreadable")
                 };
             case TuningMechanism.SystemParameter:
                 return reader.ReadSystemParameter(target.Action!) is { } on
-                    ? Compare(on ? "true" : "false", target.Desired)
-                    : TuningStatus.Unknown;
+                    ? (Compare(on ? "true" : "false", target.Desired), null)
+                    : (TuningStatus.Unknown, "Tuning.Unknown.ParameterUnreadable");
             case TuningMechanism.OptionalFeature:
-                return reader.ReadOptionalFeature(target.Feature!) is { } state ? Compare(state, target.Desired) : TuningStatus.Unknown;
+                return reader.ReadOptionalFeature(target.Feature!) switch
+                {
+                    OptionalFeatureState.Enabled => (Compare("enabled", target.Desired), null),
+                    OptionalFeatureState.Disabled => (Compare("disabled", target.Desired), null),
+                    OptionalFeatureState.NotAvailable => (TuningStatus.NotAvailable, null),
+                    _ => (TuningStatus.Unknown, "Tuning.Unknown.FeatureUnreadable")
+                };
             case TuningMechanism.PowerScheme:
-                return reader.ReadActivePowerScheme() is { } scheme ? Compare(scheme.ToString("D"), target.Desired) : TuningStatus.Unknown;
-            case TuningMechanism.Guide:
-                return TuningStatus.Guide;
+                return reader.ReadActivePowerScheme() is { } scheme
+                    ? (Compare(scheme.ToString("D"), target.Desired), null)
+                    : (TuningStatus.Unknown, "Tuning.Unknown.PowerSchemeUnreadable");
+            case TuningMechanism.StartupApproval:
+                // The desired state applies to every entry: "disabled" is met once nothing starts at sign-in.
+                return startup is null
+                    ? (TuningStatus.Unknown, "Tuning.Unknown.StartupUnreadable")
+                    : (startup.All(entry => string.Equals(entry.Enabled ? "enabled" : "disabled", target.Desired, StringComparison.OrdinalIgnoreCase))
+                        ? TuningStatus.AlreadySet
+                        : TuningStatus.Differs, null);
             default:
-                // startup-approval: the list of startup entries is dynamic and is reviewed in a later slice.
-                return TuningStatus.Unknown;
+                return (TuningStatus.Guide, null);
         }
     }
 

@@ -20,10 +20,10 @@
       </Grid>
     </Border>
 
-    <Border Classes="notice" IsVisible="{Binding IsDomainJoined}">
+    <Border Classes="notice" IsVisible="{Binding IsOrganisationManaged}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
         <TextBlock Classes="glyph" Text="&#xE7BA;" Foreground="{DynamicResource AgenBadgeWarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-        <TextBlock Grid.Column="1" Classes="rowHint" Text="{DynamicResource Tuning.Notice.Domain}" TextWrapping="Wrap" Margin="0" />
+        <TextBlock Grid.Column="1" Classes="rowHint" Text="{DynamicResource Tuning.Notice.Managed}" TextWrapping="Wrap" Margin="0" />
       </Grid>
     </Border>
 
@@ -52,6 +52,7 @@
                 <TextBlock Classes="rowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowHint" Text="{Binding Explanation}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowCaption" Text="{Binding Reason}" TextWrapping="Wrap" />
+                <TextBlock Classes="rowCaption" Text="{Binding UnknownReason}" IsVisible="{Binding HasUnknownReason}" TextWrapping="Wrap" />
                 <WrapPanel Orientation="Horizontal">
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding LevelText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
@@ -59,6 +60,29 @@
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" IsVisible="{Binding HasRestart}"><TextBlock Text="{Binding RestartText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
                 </WrapPanel>
               </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+
+    <StackPanel Spacing="10">
+      <TextBlock Classes="sectionHeader" Text="{DynamicResource Tuning.Startup}" />
+      <TextBlock Classes="rowHint" Text="{Binding StartupSummary}" IsVisible="{Binding HasStartup}" TextWrapping="Wrap" />
+      <TextBlock Classes="rowHint" Text="{DynamicResource Tuning.Startup.Empty}" IsVisible="{Binding IsStartupEmpty}" TextWrapping="Wrap" />
+      <TextBlock Classes="rowHint" Text="{DynamicResource Tuning.Startup.Unreadable}" IsVisible="{Binding IsStartupUnreadable}" TextWrapping="Wrap" />
+      <Border Classes="group" IsVisible="{Binding HasStartup}">
+        <ItemsControl ItemsSource="{Binding Startup}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="steps:WindowsStartupRowViewModel">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="4,6">
+                <StackPanel Spacing="2">
+                  <TextBlock Classes="rowTitle" Text="{Binding Name}" TextWrapping="Wrap" />
+                  <TextBlock Classes="rowCaption" Text="{Binding LocationText}" TextWrapping="Wrap" />
+                  <TextBlock Classes="rowCaption" Text="{Binding Command}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Command}" />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" VerticalAlignment="Top"><TextBlock Text="{Binding StateText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
+              </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

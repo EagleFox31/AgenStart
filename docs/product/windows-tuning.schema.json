@@ -92,7 +92,16 @@
         "feature": { "type": "string", "minLength": 1 },
         "url": { "type": "string", "pattern": "^(https://|ms-settings:)" },
         "desired": { "type": ["integer", "boolean", "string"] },
-        "source": { "$ref": "#/$defs/source" }
+        "source": { "$ref": "#/$defs/source" },
+        "mdm": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["area", "policy"],
+          "properties": {
+            "area": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" },
+            "policy": { "type": "string", "pattern": "^[A-Za-z0-9_]+$" }
+          }
+        }
       }
     }
   }

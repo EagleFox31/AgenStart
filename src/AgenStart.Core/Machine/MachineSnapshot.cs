@@ -23,6 +23,14 @@ public enum StorageKind
     Network
 }
 
+/// <summary>Physical media of a drive: a hard disk has a seek penalty, an SSD does not.</summary>
+public enum StorageMediaKind
+{
+    Unknown,
+    SolidState,
+    HardDisk
+}
+
 public enum PackageManagerKind
 {
     None,
@@ -89,7 +97,8 @@ public sealed record StorageSnapshot(
     StorageKind Kind,
     long? TotalBytes,
     long? AvailableBytes,
-    bool IsSystemDrive);
+    bool IsSystemDrive,
+    StorageMediaKind Media = StorageMediaKind.Unknown);
 
 public sealed record PackageManagerSnapshot(
     PackageManagerKind Kind,

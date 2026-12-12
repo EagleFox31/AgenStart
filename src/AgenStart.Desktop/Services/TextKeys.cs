@@ -23,4 +23,7 @@ public static class TextKeys
 
     public const string TuningTierStandard = "Tuning.Tier.Standard";
     public const string TuningTierModest = "Tuning.Tier.Modest";
+    public const string TuningStartupSummary = "Tuning.Startup.Summary";
+    public const string TuningStartupEnabled = "Tuning.Startup.Enabled";
+    public const string TuningStartupDisabled = "Tuning.Startup.Disabled";
 }

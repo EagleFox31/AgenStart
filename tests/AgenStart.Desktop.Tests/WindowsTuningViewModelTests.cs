@@ -79,8 +79,63 @@ public sealed class WindowsTuningViewModelTests
 
         await page.RefreshAsync();
 
-        Assert.True(page.IsDomainJoined);
+        Assert.True(page.IsOrganisationManaged);
         Assert.Contains(page.Rows, row => row.IsManaged);
+    }
+
+    [Fact]
+    public async Task Mdm_enrolment_alone_shows_the_organisation_notice()
+    {
+        var page = Create(new FakeReader { MdmEnrolled = true }, UserProfile.Personal);
+
+        await page.RefreshAsync();
+
+        Assert.True(page.IsOrganisationManaged);
+    }
+
+    [Fact]
+    public async Task Startup_programs_are_listed_with_their_state_and_location()
+    {
+        var reader = new FakeReader
+        {
+            StartupEntries =
+            [
+                new StartupEntry("OneDrive", "onedrive.exe /background", StartupLocation.UserRun, Enabled: true),
+                new StartupEntry("Updater", "updater.exe", StartupLocation.MachineRun32, Enabled: false)
+            ]
+        };
+        var page = Create(reader, UserProfile.Personal);
+
+        await page.RefreshAsync();
+
+        Assert.True(page.HasStartup);
+        Assert.Equal(2, page.Startup.Count);
+        Assert.Equal("en:Tuning.Startup.Location.UserRun", page.Startup[0].LocationText);
+        Assert.Equal("en:Tuning.Startup.Disabled", page.Startup[1].StateText);
+        Assert.False(page.IsStartupUnreadable);
+    }
+
+    [Fact]
+    public async Task Unreadable_startup_list_says_so_instead_of_showing_nothing()
+    {
+        var page = Create(new FakeReader { StartupEntries = null }, UserProfile.Personal);
+
+        await page.RefreshAsync();
+
+        Assert.True(page.IsStartupUnreadable);
+        Assert.False(page.IsStartupEmpty);
+    }
+
+    [Fact]
+    public async Task An_unknown_row_carries_the_reason_it_could_not_be_read()
+    {
+        var reader = new FakeReader();
+        reader.Registry[@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt"] = RegistryRead.Unreadable;
+        var page = Create(reader, UserProfile.Personal);
+
+        await page.RefreshAsync();
+
+        Assert.Contains(page.Rows, row => row.UnknownReason == "en:Tuning.Unknown.RegistryUnreadable" && row.HasUnknownReason);
     }
 
     private static WindowsTuningViewModel Create(FakeReader reader, UserProfile profile) =>
@@ -90,17 +145,23 @@ public sealed class WindowsTuningViewModelTests
     {
         public Dictionary<string, RegistryRead> Registry { get; } = new(StringComparer.OrdinalIgnoreCase);
         public bool? DomainJoined { get; init; } = false;
+        public bool? MdmEnrolled { get; init; } = false;
+        public IReadOnlyList<StartupEntry>? StartupEntries { get; init; } = [];
 
         public RegistryRead ReadRegistryValue(RegistryHive hive, string path, string name) =>
             Registry.TryGetValue($"{path}\\{name}", out var read) ? read : RegistryRead.Absent;
 
         public bool? ReadSystemParameter(string action) => null;
 
-        public string? ReadOptionalFeature(string feature) => null;
+        public OptionalFeatureState ReadOptionalFeature(string feature) => OptionalFeatureState.Disabled;
 
         public Guid? ReadActivePowerScheme() => null;
 
         public bool? IsDomainJoined() => DomainJoined;
+
+        public bool? IsMdmEnrolled() => MdmEnrolled;
+
+        public IReadOnlyList<StartupEntry>? ReadStartupEntries() => StartupEntries;
     }
 
     private sealed class ImmediateDispatcher : IUiDispatcher

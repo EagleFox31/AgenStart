@@ -29,14 +29,10 @@ public static class MachineTierCalculator
     private const double LowAvailableMemoryRatio = 0.15;
     private const int AddMemoryMaxMiB = 4096;
 
-    /// <param name="systemDiskIsHdd">
-    /// <c>null</c> when the media kind of the system disk is unknown.
-    /// shortcut: the inventory has no media kind yet, so callers pass null and the HDD rule and SSD
-    /// advice stay off; wire it once MachineSnapshot reports the system disk's media kind (design §4.2).
-    /// </param>
-    public static MachineTierAssessment Assess(MachineSnapshot? snapshot, ModestTierThresholds thresholds, bool? systemDiskIsHdd = null)
+    public static MachineTierAssessment Assess(MachineSnapshot? snapshot, ModestTierThresholds thresholds)
     {
         ArgumentNullException.ThrowIfNull(thresholds);
+        var systemDiskIsHdd = snapshot?.SystemDrive?.Media == StorageMediaKind.HardDisk;
         var totalMiB = snapshot?.Memory.TotalPhysicalBytes is { } total and > 0 ? (long)(total / (1024 * 1024)) : (long?)null;
         var processors = snapshot?.Cpu.LogicalProcessorCount is > 0 and var count ? count : (int?)null;
 
@@ -45,7 +41,7 @@ public static class MachineTierCalculator
         {
             reasons.Add(MachineTierReason.LowMemory);
         }
-        else if (systemDiskIsHdd == true && totalMiB <= thresholds.HddMaxRamMiB)
+        else if (systemDiskIsHdd && totalMiB <= thresholds.HddMaxRamMiB)
         {
             reasons.Add(MachineTierReason.HardDiskAndLimitedMemory);
         }
@@ -56,7 +52,7 @@ public static class MachineTierCalculator
         }
 
         var advice = new List<HardwareAdvice>();
-        if (systemDiskIsHdd == true)
+        if (systemDiskIsHdd)
         {
             advice.Add(HardwareAdvice.MoveToSsd);
         }

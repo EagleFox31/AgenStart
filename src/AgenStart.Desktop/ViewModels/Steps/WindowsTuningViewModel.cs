@@ -19,7 +19,14 @@ public sealed record WindowsTuningRowViewModel(
     string RestartText,
     bool IsAlreadySet,
     bool IsManaged,
-    bool HasRestart);
+    bool HasRestart,
+    string UnknownReason)
+{
+    public bool HasUnknownReason => UnknownReason.Length > 0;
+}
+
+/// <summary>One program Windows starts at sign-in, with where it is declared and whether it is on.</summary>
+public sealed record WindowsStartupRowViewModel(string Name, string Command, string LocationText, string StateText, bool IsEnabled);
 
 /// <summary>
 /// Read-only inventory of Windows settings compared with what fits the chosen profile and this PC.
@@ -57,6 +64,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
 
     public ObservableCollection<WindowsTuningRowViewModel> Rows { get; } = [];
 
+    public ObservableCollection<WindowsStartupRowViewModel> Startup { get; } = [];
+
     public ICommand RefreshCommand => _refreshCommand;
 
     public bool IsLoading
@@ -87,7 +96,18 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
 
     public bool HasAdvice => _inventory?.Tier.Advice.Count > 0;
 
-    public bool IsDomainJoined => _inventory?.DomainJoined == true;
+    /// <summary>Joined to a domain or enrolled in a device management service: the organisation sets the rules.</summary>
+    public bool IsOrganisationManaged => _inventory?.DomainJoined == true || _inventory?.MdmEnrolled == true;
+
+    public bool HasStartup => Startup.Count > 0;
+
+    public bool IsStartupUnreadable => _inventory is not null && _inventory.Startup is null;
+
+    public bool IsStartupEmpty => _inventory?.Startup is { Count: 0 };
+
+    public string StartupSummary => _inventory?.Startup is { } startup
+        ? string.Format(CultureInfo.CurrentCulture, Text[TextKeys.TuningStartupSummary], startup.Count(entry => entry.Enabled), startup.Count)
+        : string.Empty;
 
     public bool HasSnapshot => _snapshot() is not null;
 
@@ -154,7 +174,19 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                 Text["Tuning.Restart." + row.Setting.Restart],
                 row.Status == TuningStatus.AlreadySet,
                 row.Status == TuningStatus.ManagedByOrganization,
-                row.Setting.Restart != TuningRestart.None));
+                row.Setting.Restart != TuningRestart.None,
+                row.UnknownReasonKey is { } reason ? Text[reason] : string.Empty));
+        }
+
+        Startup.Clear();
+        foreach (var entry in _inventory?.Startup ?? [])
+        {
+            Startup.Add(new WindowsStartupRowViewModel(
+                entry.Name,
+                entry.Command,
+                Text["Tuning.Startup.Location." + entry.Location],
+                Text[entry.Enabled ? TextKeys.TuningStartupEnabled : TextKeys.TuningStartupDisabled],
+                entry.Enabled));
         }
     }
 }

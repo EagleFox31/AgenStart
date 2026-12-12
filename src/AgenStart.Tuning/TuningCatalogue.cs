@@ -64,7 +64,9 @@ public sealed record TuningTarget(
     string? ValueName = null,
     string? Action = null,
     string? Feature = null,
-    string? Url = null);
+    string? Url = null,
+    string? MdmArea = null,
+    string? MdmPolicy = null);
 
 public sealed record TuningRecommendation(UserProfile Profile, RecommendationLevel Level, string ReasonKey);
 

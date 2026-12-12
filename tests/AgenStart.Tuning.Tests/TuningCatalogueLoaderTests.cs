@@ -73,6 +73,8 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "registry-value", "hive": "HKCU", "path": "Software\\Example", "name": "Flag", "type": "dword", "desired": 1, "source": { "kind": "settings-backing", "verifiedOn": ["26100"] }, "surprise": true }""")]
     [InlineData("""{ "method": "system-parameter", "action": "SPI_SETANYTHING", "desired": false, "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "guide", "url": "ms-settings:privacy", "desired": 1 }""")]
+    [InlineData("""{ "method": "guide", "url": "ms-settings:privacy", "mdm": { "area": "Experience", "policy": "Allow" } }""")]
+    [InlineData("""{ "method": "policy-value", "hive": "HKCU", "path": "Software\\Policies\\Example", "name": "Flag", "type": "dword", "desired": 1, "mdm": { "area": "Exp\\..\\x", "policy": "Allow" }, "source": { "kind": "policy-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Malformed_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 
