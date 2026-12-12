@@ -378,3 +378,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Vérifs : 7 suites vertes (exit 0 ; Desktop 156, Tuning 63), `dotnet format` propre, publish win-x64 + `--icon-smoke` exit 0 avec data dir temporaire. Aucun réglage réel modifié (writer factice en test).
 - Différé (LL-017) : P3 (HKLM, helper élevé, point de restauration, DISM) — dépend d'une VM jetable ; écritures plan d'alimentation / startup-approval — déclencheur : cible ajoutée au catalogue ; P4 mode machine modeste — dépend de P3.
 - Suite : phase 5 (export/import de profil) sur une branche depuis `origin/main`.
+
+## 2026-12-12 21:02 — Windows tuning P3 (elevated machine scope) and P4 (modest machine)
+
+- Branch `feat/windows-tuning-elevated` (stacked on `feat/windows-tuning-apply`), draft PR #131. Still behind `ExperimentalWindowsTuning`.
+- P3: `--tuning-elevated` helper (`ElevatedTuning.Run`, `Program.RunElevatedTuning`) with one UAC prompt per batch. The restore point comes first; exit code 3 means none was made, and the batch then waits for consent. The machine journal sits in `%ProgramData%\AgenStart\tuning` behind a protected ACL. Restores are checked against the catalogue.
+- P4: `ModestMachine` in the recommendation request moves heavy Recommended and Gem entries down to Optional.
+- Verified with fakes only. No real elevation, HKLM write, DISM run or restore point was made on the dev machine.
+- Still to do: an end-to-end run on a Windows VM, a real check on a machine with 8 GB or less, "restore anyway" for machine settings, the machine-wide StartupApproved list, and removing the flag.
