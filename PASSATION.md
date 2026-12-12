@@ -337,3 +337,36 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-11 12:20 — Optimisation Windows P1 : inventaire en lecture seule
+
+- Branche `feat/windows-tuning-inventory` (PR draft). Sources : design `docs/design/2026-12-11-windows-tuning-module.md` et ADR 0008 (PR #127).
+- Nouveau projet `src/AgenStart.Tuning` : catalogue déclaratif strict (`docs/product/windows-tuning.json`, plancher de sécurité refusé au chargement), palier « machine modeste », évaluateur (déjà réglé / diffère / géré par l'organisation / inconnu / guide).
+- Lecture seule : `WindowsTuningStateReader` (registre, SPI, schéma d'alimentation, domaine). Aucune écriture, application ni restauration.
+- Desktop : onglet utilitaire « Optimisation de Windows » avant Désinstaller ; textes FR/EN.
+- Tests : Tuning 28 (nouveau), Desktop 150 ; autres suites inchangées et vertes.
+- Reporté : détection HDD (MediaKind), MDM, fonctionnalités facultatives sans élévation, startup-approval (statut inconnu).
+- Prochaine étape : P2 (application réversible avec journal de restauration, cf. ADR 0008).
+
+## 2026-12-12 14:48 — Optimisation Windows P1 : les quatre reports levés (PR #128)
+
+- **Branche :** `feat/windows-tuning-inventory`, PR #128 toujours en brouillon.
+- **Ce qui est fait, en lecture seule partout :**
+  - **HDD :** `StorageSnapshot.Media`, lu par seek penalty `IOCTL_STORAGE_QUERY_PROPERTY`. Il alimente le palier « machine modeste ».
+  - **MDM :**
+    - `TuningTarget.MdmArea/MdmPolicy`, bloc `mdm` dans le catalogue et le schéma ;
+    - statut « géré par l'organisation » si `PolicyManager\current\device\<area>` porte la valeur ;
+    - `IsMdmEnrolled` via `Enrollments` ;
+    - l'avis de la page couvre domaine ou MDM.
+  - **Fonctionnalités facultatives :** lues sans admin via WMI `Win32_OptionalFeature`. Les états sont activé, désactivé, non proposé par l'édition, ou illisible avec la raison affichée.
+  - **Démarrage :**
+    - sources lues : Run/RunOnce HKCU/HKLM/WOW6432Node, dossiers Démarrage utilisateur et commun, état `StartupApproved` ;
+    - la liste s'affiche dans une section de la page ;
+    - `null` est renvoyé seulement si toutes les sources échouent.
+- **Vérifié :**
+  - 7 suites vertes : Application 53, Catalogue 26, Desktop 154, Platform.Windows 152, Recommendations 24, Tuning 44, Uninstall 359 ;
+  - `dotnet format` propre ;
+  - `--icon-smoke` exit 0 ;
+  - sonde réelle sur ce PC : WSL désactivé, VMP activé, 11 entrées de démarrage, disque SSD.
+- **Limite connue :** les politiques MDM à portée utilisateur (`PolicyManager\current\<SID>`) ne sont pas lues ; seule la portée appareil l'est.
+- **Leçon :** LL-017, un report exige une dépendance nommée et une condition de déclenchement.

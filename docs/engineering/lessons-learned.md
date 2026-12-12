@@ -165,3 +165,22 @@ Entry format: context, symptom, root cause, fix, prevention, generalized lesson.
 - **Fix:** added `Assets/AppLogos/jdownloader.svg`, its `AppIconService` mapping and its `THIRD_PARTY_NOTICES.md` entry; reproduced the CI step locally (publish win-x64, `--icon-smoke` exit 0).
 - **Prevention:** any change to `docs/product/catalogue.fixtures.json` that adds an application also adds its logo, mapping and notice, and is gated locally by `dotnet publish src/AgenStart.Desktop/AgenStart.Desktop.csproj -c Release -r win-x64 --self-contained true -o <dir>` then `<dir>/AgenStart.Desktop.exe --icon-smoke` (exit 0).
 - **Generalized lesson:** before calling a change verified, list the CI steps its surface triggers and reproduce the ones the unit suites do not cover.
+
+## LL-017 — Four parts of a slice were deferred "for later" without a named dependency
+
+- **Context:** Windows tuning P1, read-only inventory (PR #128, first push `3bac7ba`).
+- **Symptom:** four parts of the brief were left as `shortcut:` comments and a "Deferred" section of the PR body: HDD detection, MDM-managed settings, optional features without admin rights, the startup programs list. The requester had not agreed to defer them, and none of them depended on a later slice.
+- **Root cause:** a deferral was treated as an implementation choice. Nothing in the process required a deferral to name what blocks it.
+- **Fix:** all four were implemented in the same PR, each read-only behind the `ITuningStateReader` or inventory port and covered by fake-based tests:
+  - seek-penalty query for the system drive;
+  - `PolicyManager\current\device` and `Enrollments`;
+  - WMI `Win32_OptionalFeature`, with the reason shown when a state cannot be read;
+  - Run/RunOnce keys, Startup folders and `StartupApproved`.
+- **Prevention:** a deferral is acceptable only when it names:
+  - the exact dependency (a slice, an ADR, an elevation, an external decision);
+  - the condition that triggers the work.
+  Otherwise the work is in scope.
+  - A PR body may not contain a "later" or "deferred" item without both.
+  - A `shortcut:` comment must state its upgrade trigger.
+  - Before a PR is ready for review, `grep -rn "shortcut:"` on the diff is reviewed item by item.
+- **Generalized lesson:** "later" is a scope decision, and it belongs to the requester. The implementer may only report a blocker, with its trigger.

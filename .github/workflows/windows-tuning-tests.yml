@@ -1,0 +1,50 @@
+name: Windows tuning tests
+
+on:
+  push:
+    paths:
+      - "src/AgenStart.Tuning/**"
+      - "tests/AgenStart.Tuning.Tests/**"
+      - "docs/product/windows-tuning.json"
+      - "docs/product/windows-tuning.schema.json"
+      - ".github/workflows/windows-tuning-tests.yml"
+      - "global.json"
+  pull_request:
+    paths:
+      - "src/AgenStart.Tuning/**"
+      - "tests/AgenStart.Tuning.Tests/**"
+      - "docs/product/windows-tuning.json"
+      - "docs/product/windows-tuning.schema.json"
+      - ".github/workflows/windows-tuning-tests.yml"
+      - "global.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore tests/AgenStart.Tuning.Tests/AgenStart.Tuning.Tests.csproj
+
+      - name: Build
+        run: dotnet build tests/AgenStart.Tuning.Tests/AgenStart.Tuning.Tests.csproj --configuration Release --no-restore
+
+      - name: Format
+        run: |
+          dotnet format src/AgenStart.Tuning/AgenStart.Tuning.csproj --verify-no-changes --no-restore --verbosity minimal
+          dotnet format tests/AgenStart.Tuning.Tests/AgenStart.Tuning.Tests.csproj --verify-no-changes --no-restore --verbosity minimal
+
+      - name: Test
+        run: dotnet test --project tests/AgenStart.Tuning.Tests/AgenStart.Tuning.Tests.csproj --configuration Release --no-build

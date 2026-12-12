@@ -12,8 +12,10 @@ using AgenStart.PackageManagement;
 using AgenStart.Platform.Windows.Inventory;
 using AgenStart.Platform.Windows.SoftwareInventory;
 using AgenStart.Platform.Windows.Uninstall;
+using AgenStart.Platform.Windows.Tuning;
 using AgenStart.Recommendations;
 using AgenStart.SoftwareInventory;
+using AgenStart.Tuning;
 using AgenStart.Uninstall;
 
 namespace AgenStart.Desktop.ViewModels;
@@ -29,7 +31,8 @@ public enum AppStep
     Report,
     History,
     Settings,
-    Uninstall
+    Uninstall,
+    WindowsTuning
 }
 
 public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
@@ -51,7 +54,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         IInstalledProgramInventory? programInventory = null,
         IUninstallPlanSource? uninstallPlanSource = null,
         IUninstallPlanExportTarget? uninstallPlanExportTarget = null,
-        IOfficialUninstallRunner? officialUninstall = null)
+        IOfficialUninstallRunner? officialUninstall = null,
+        ITuningStateReader? tuningReader = null,
+        Func<TuningCatalogue>? tuningCatalogue = null)
     {
         var machine = machineInventory ?? new WindowsMachineInventoryProvider();
         var software = softwareInventory ?? new WindowsInstalledSoftwareInventoryProvider();
@@ -98,6 +103,15 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             uninstallPlanExportTarget,
             officialUninstall);
 
+        // Read-only (slice P1): the tuning page only gets a reader, nothing that can change a setting.
+        WindowsTuning = new WindowsTuningViewModel(
+            tuningCatalogue ?? PackagedWindowsTuning.Load,
+            tuningReader ?? new WindowsTuningStateReader(),
+            () => _session.Snapshot,
+            () => UsageProfile.SelectedProfile,
+            ui,
+            _text);
+
         FlowTabs =
         [
             Tab(AppStep.Overview, "Shell.Overview", "\uE80F"),
@@ -110,6 +124,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         ];
         UtilityTabs =
         [
+            Tab(AppStep.WindowsTuning, "Shell.WindowsTuning", "\uE9F5"),
             Tab(AppStep.Uninstall, "Shell.Uninstall", "\uE74D"),
             Tab(AppStep.History, "Shell.History", "\uE81C"),
             Tab(AppStep.Settings, "Shell.Settings", "\uE713")
@@ -132,6 +147,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public UsageProfileViewModel UsageProfile { get; }
     public OverviewViewModel Overview { get; }
     public UninstallViewModel Uninstall { get; }
+    public WindowsTuningViewModel WindowsTuning { get; }
 
     /// <summary>Setup flow tabs, left to right.</summary>
     public IReadOnlyList<NavigationTabViewModel> FlowTabs { get; }
@@ -158,12 +174,17 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
                 OnPropertyChanged(nameof(IsHistory));
                 OnPropertyChanged(nameof(IsSettings));
                 OnPropertyChanged(nameof(IsUninstall));
+                OnPropertyChanged(nameof(IsWindowsTuning));
                 RefreshTabs();
 
                 if (value == AppStep.Uninstall)
                 {
                     // Read lazily and in the background so opening the app never waits for the registry.
                     Uninstall.EnsureLoaded();
+                }
+                else if (value == AppStep.WindowsTuning)
+                {
+                    WindowsTuning.EnsureLoaded();
                 }
             }
         }
@@ -179,6 +200,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public bool IsHistory => _currentStep == AppStep.History;
     public bool IsSettings => _currentStep == AppStep.Settings;
     public bool IsUninstall => _currentStep == AppStep.Uninstall;
+    public bool IsWindowsTuning => _currentStep == AppStep.WindowsTuning;
 
     /// <summary>Flow navigation decided by the app (e.g. after a scan); not gated.</summary>
     public void ShowStep(AppStep step) => CurrentStep = step;
