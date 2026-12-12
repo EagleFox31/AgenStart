@@ -337,3 +337,9 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Nettoyage : worktree sweet-mclean, dossier C:\tmp\agenstart-uninstall-p2, 6 branches locales et 74 branches distantes fusionnées supprimées. Restent sur origin : main, release-please (PR #109 ouverte) et 4 branches sans PR à trancher (feat/guided-desktop-mvp, feat/installed-software-detection, feat/landing-fr-language-toggle, test/appfactory-oauth-broker).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
+
+## 2026-12-12 17:15 — Phase 5 : export/import de profil (LL-003)
+
+- **Fait** (branche `feat/setup-profile-export`, PR brouillon #130 vers main) : `SetupProfileSelection` (Application) remplace `ToProfileId`/`TryParseProfileId` ; export v2 `profileIds` pour toute la sélection, import v1/v2 avec alias, multi-profils et Gaming ; historique enregistre `ProfileIds` (anciens : résolus par libellé). 16 tests de round-trip. LL-003 marqué corrigé, ADR-0003 étape 4 annotée.
+- **Vérifié** : 7 suites vertes (Application 69, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359), format propre, publish + `--icon-smoke` exit 0 (AGENSTART_DATA_DIR temporaire).
+- **Reste** : suppression de l'enum `UserProfile`/liste radio héritée (déclencheur : prochain changement de la sélection de profils). Tuning P3 (VM jetable) et P4 (dépend de P3) — voir PR #129.
