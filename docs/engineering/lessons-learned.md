@@ -8,7 +8,7 @@ Entry format: context, symptom, root cause, fix, prevention, generalized lesson.
 |---|---|---|---|---|
 | LL-001 | 2026-10-11 | tests / tooling | `dotnet test` reports zero tests (exit 5) locally | open |
 | LL-002 | 2026-10-11 | repository hygiene | No `.gitignore`: build output exposed to commits | mitigated |
-| LL-003 | 2026-10-11 | data contract | Setup profile id derived from `Enum.ToString()` | open |
+| LL-003 | 2026-10-11 | data contract | Setup profile id derived from `Enum.ToString()` | fixed |
 | LL-004 | 2026-10-11 | process / multi-agent | Build verified on a shared dirty working tree | mitigated |
 
 ---
@@ -43,8 +43,8 @@ Entry format: context, symptom, root cause, fix, prevention, generalized lesson.
   - Gaming exports as `gaming` but import has no `gaming` case → "not supported by this AgenStart build".
   - Multi-profile selections export as `personal, development`, which fails `SetupProfileValidator` before the file is written.
 - **Root cause:** a presentation API (`Enum.ToString()` on a `[Flags]` enum with aliases) used as a persisted contract, plus a hand-written parse table that drifted from the enum when Gaming and multi-select were added. Setup profile v1 stores one `profileId`, which cannot represent multi-select.
-- **Fix:** not applied yet. Defined in ADR-0003 (registry-based ids, setup profile v2 with `profileIds[]`, v1 read compatibility).
-- **Prevention:** export → import round-trip tests for every active profile and for multi-profile selections; v1 fixtures must keep importing. Application serializer now writes schema v2 `profileIds`, accepts v1, and normalizes aliases via `ProfileRegistry`. Desktop `ToProfileId` / `TryParseProfileId` in `MainWindow.axaml.cs` is still the remaining hole (ADR-0003 step 4).
+- **Fix (2026-12-12):** `ToProfileId` / `TryParseProfileId` removed. `SetupProfileSelection` (Application) is now the only mapping: export writes registry ids for the whole selection into v2 `profileIds`; import reads `profileIds` (or the v1 `profileId`), resolves ids and aliases through `ProfileRegistry`, and refuses unknown or planned profiles. History entries now store `ProfileIds`; older entries are resolved from their labels.
+- **Prevention:** export → import round-trip tests for every active profile and for multi-profile selections; v1 fixtures must keep importing. Application serializer now writes schema v2 `profileIds`, accepts v1, and normalizes aliases via `ProfileRegistry`. `SetupProfileSelectionTests` covers the round trip for every active profile, a multi-profile selection, v1 legacy ids (`creation`, `training`) and the refusal of planned profiles.
 - **Generalized lesson:** never persist `ToString()` of an enum; persisted identifiers need an explicit, tested mapping. Any new profile, flag or option must come with a round-trip test.
 - **Ownership note:** the affected file is under the frontend refactor in progress (`PASSATION.md`); the fix is sequenced after that refactor (ADR-0003, rollout step 4).
 
