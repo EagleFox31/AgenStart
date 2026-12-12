@@ -57,7 +57,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         IOfficialUninstallRunner? officialUninstall = null,
         ITuningStateReader? tuningReader = null,
         Func<TuningCatalogue>? tuningCatalogue = null,
-        TuningApplier? tuningApplier = null)
+        TuningApplier? tuningApplier = null,
+        IElevatedTuning? elevatedTuning = null)
     {
         var machine = machineInventory ?? new WindowsMachineInventoryProvider();
         var software = softwareInventory ?? new WindowsInstalledSoftwareInventoryProvider();
@@ -83,7 +84,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
         Review = new ReviewViewModel(_session);
 
-        RecommendationsStep = new RecommendationsViewModel(software, resolver, engine, loader, _session);
+        RecommendationsStep = new RecommendationsViewModel(software, resolver, engine, loader, _session, tuningCatalogue: tuningCatalogue ?? PackagedWindowsTuning.Load);
         RecommendationsStep.SelectionChanged += (_, _) => ResetReviewOnly();
 
         UsageProfile = new UsageProfileViewModel();
@@ -112,7 +113,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
             () => UsageProfile.SelectedProfile,
             ui,
             _text,
-            tuningApplier);
+            tuningApplier,
+            elevatedTuning);
 
         FlowTabs =
         [

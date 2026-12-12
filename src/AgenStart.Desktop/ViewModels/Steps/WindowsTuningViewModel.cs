@@ -35,6 +35,13 @@ public sealed record WindowsTuningRowViewModel(
 
     public string OutcomeText { get; init; } = string.Empty;
 
+    public string SettingId { get; init; } = string.Empty;
+
+    /// <summary>A machine-wide setting the elevated batch can apply; the user ticks the ones to include.</summary>
+    public bool CanSelect { get; init; }
+
+    public bool IsSelected { get; set; }
+
     public bool CanApply => ApplyCommand is not null;
 
     public bool CanRestore => RestoreCommand is not null;
@@ -60,6 +67,12 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
     private readonly IUiDispatcher _dispatcher;
     private readonly RelayCommand _refreshCommand;
     private readonly TuningApplier? _applier;
+    private readonly IElevatedTuning? _elevated;
+    private readonly RelayCommand _applyMachineCommand;
+    private readonly RelayCommand _continueWithoutRestorePointCommand;
+    private IReadOnlySet<string> _machineApplied = new HashSet<string>();
+    private IReadOnlyList<string>? _awaitingConsent;
+    private string? _machineOutcomeKey;
     private readonly Dictionary<string, TuningActionOutcome> _outcomes = new(StringComparer.Ordinal);
     private IReadOnlySet<string> _applied = new HashSet<string>();
     private TuningInventory? _inventory;
@@ -74,7 +87,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         Func<UserProfile> profile,
         IUiDispatcher dispatcher,
         ILocalizer? text = null,
-        TuningApplier? applier = null)
+        TuningApplier? applier = null,
+        IElevatedTuning? elevated = null)
         : base(text)
     {
         _loadCatalogue = loadCatalogue ?? throw new ArgumentNullException(nameof(loadCatalogue));
@@ -84,7 +98,27 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _refreshCommand = new RelayCommand(() => _ = RefreshAsync(), () => !IsLoading);
         _applier = applier;
+        _elevated = elevated;
+        _applyMachineCommand = new RelayCommand(
+            () => _ = RunElevatedAsync(ElevatedTuning.Apply, Rows.Where(row => row.CanSelect && row.IsSelected).Select(row => row.SettingId).ToArray(), withoutRestorePoint: false),
+            () => !IsLoading);
+        _continueWithoutRestorePointCommand = new RelayCommand(
+            () => _ = RunElevatedAsync(ElevatedTuning.Apply, _awaitingConsent ?? [], withoutRestorePoint: true),
+            () => !IsLoading);
     }
+
+    public ICommand ApplyMachineCommand => _applyMachineCommand;
+
+    public ICommand ContinueWithoutRestorePointCommand => _continueWithoutRestorePointCommand;
+
+    public bool HasMachineRows => Rows.Any(row => row.CanSelect);
+
+    /// <summary>Windows created no restore point: the batch waits until the user agrees to go on without one (§7.4).</summary>
+    public bool NeedsRestorePointConsent => _awaitingConsent is not null;
+
+    public string MachineOutcomeText => _machineOutcomeKey is null ? string.Empty : Text[_machineOutcomeKey];
+
+    public bool HasMachineOutcome => _machineOutcomeKey is not null;
 
     public bool IsWritingEnabled => _applier is not null;
 
@@ -102,6 +136,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
             if (SetField(ref _isLoading, value))
             {
                 _refreshCommand.RaiseCanExecuteChanged();
+                _applyMachineCommand.RaiseCanExecuteChanged();
+                _continueWithoutRestorePointCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -159,7 +195,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                     ? parsed
                     : (int?)null;
                 var evaluated = TuningEvaluator.Evaluate(catalogue, profile, tier, build, _reader);
-                _applied = ReadApplied();
+                _applied = ReadApplied(() => _applier?.AppliedSettingIds());
+                _machineApplied = ReadApplied(() => _elevated?.AppliedSettingIds());
                 return evaluated;
             }).ConfigureAwait(false);
         }
@@ -172,11 +209,11 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _dispatcher.Post(() => Apply(inventory));
     }
 
-    private IReadOnlySet<string> ReadApplied()
+    private static IReadOnlySet<string> ReadApplied(Func<IReadOnlySet<string>?> read)
     {
         try
         {
-            return _applier?.AppliedSettingIds() ?? new HashSet<string>();
+            return read() ?? new HashSet<string>();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
@@ -202,6 +239,40 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         });
     }
 
+    private async Task RunElevatedAsync(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint)
+    {
+        if (_elevated is null || IsLoading || settingIds.Count == 0)
+        {
+            return;
+        }
+
+        IsLoading = true;
+        int? exit;
+        try
+        {
+            exit = await Task.Run(() => _elevated.Run(action, settingIds, withoutRestorePoint)).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            exit = (int)ElevatedTuningExit.SomeFailed;
+        }
+
+        _dispatcher.Post(() =>
+        {
+            _awaitingConsent = exit == (int)ElevatedTuningExit.NoRestorePoint ? settingIds : null;
+            _machineOutcomeKey = exit switch
+            {
+                null => "Tuning.Machine.Cancelled",
+                (int)ElevatedTuningExit.Done => "Tuning.Machine.Done",
+                (int)ElevatedTuningExit.NoRestorePoint => "Tuning.Machine.NoRestorePoint",
+                (int)ElevatedTuningExit.Refused => "Tuning.Machine.Refused",
+                _ => "Tuning.Machine.SomeFailed",
+            };
+            IsLoading = false;
+            _ = RefreshAsync();
+        });
+    }
+
     private void Apply(TuningInventory? inventory)
     {
         _inventory = inventory;
@@ -219,10 +290,14 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
 
     private void BuildRows()
     {
+        // A refresh or a language change keeps what the user ticked.
+        var ticked = Rows.Where(row => row.CanSelect).ToDictionary(row => row.SettingId, row => row.IsSelected, StringComparer.Ordinal);
         Rows.Clear();
         foreach (var row in _inventory?.Rows ?? [])
         {
             var setting = row.Setting;
+            var machine = TuningApplier.IsMachineWritable(setting);
+            var canSelect = _elevated is not null && machine && !IsOrganisationManaged && row.Status == TuningStatus.Differs;
             TuningActionOutcome? outcome = _outcomes.TryGetValue(setting.Id, out var last) ? last : null;
             Rows.Add(new WindowsTuningRowViewModel(
                 Text[row.Setting.TitleKey],
@@ -240,13 +315,22 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                 ApplyCommand = _applier is not null && !IsOrganisationManaged && row.Status == TuningStatus.Differs && TuningApplier.IsWritable(setting)
                     ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Apply(setting)), () => !IsLoading)
                     : null,
-                RestoreCommand = _applier is not null && _applied.Contains(setting.Id)
-                    ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id)), () => !IsLoading)
-                    : null,
+                RestoreCommand = machine
+                    ? _elevated is not null && _machineApplied.Contains(setting.Id)
+                        ? new RelayCommand(() => _ = RunElevatedAsync(ElevatedTuning.Restore, [setting.Id], withoutRestorePoint: false), () => !IsLoading)
+                        : null
+                    : _applier is not null && _applied.Contains(setting.Id)
+                        ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id)), () => !IsLoading)
+                        : null,
                 RestoreAnywayCommand = _applier is not null && _applied.Contains(setting.Id) && outcome == TuningActionOutcome.Drifted
                     ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id, overwriteDrift: true)), () => !IsLoading)
                     : null,
-                OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty
+                OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty,
+                SettingId = setting.Id,
+                CanSelect = canSelect,
+                IsSelected = canSelect && (ticked.TryGetValue(setting.Id, out var kept)
+                    ? kept
+                    : _inventory is { } inventory && ElevatedTuning.IsPreselected(row, inventory.Tier.Tier)),
             });
         }
 

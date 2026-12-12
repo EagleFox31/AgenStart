@@ -15,6 +15,17 @@ public interface ITuningStateWriter
     void DeleteRegistryValue(RegistryHive hive, string path, string valueName);
 
     void WriteSystemParameter(string action, bool value);
+
+    /// <summary>Machine scope only: user-scope writers never touch optional features.</summary>
+    void SetOptionalFeature(string feature, bool enabled) =>
+        throw new NotSupportedException("Optional features need the elevated helper.");
+}
+
+/// <summary>User scope writes HKCU and session parameters; machine scope (the elevated helper) writes HKLM and optional features.</summary>
+public enum TuningScope
+{
+    User,
+    Machine
 }
 
 /// <summary>
@@ -118,10 +129,16 @@ public sealed record TuningActionResult(string SettingId, TuningActionOutcome Ou
 /// writes nothing the second time, a restore puts back the original or deletes a value that was absent,
 /// and a value changed since never gets overwritten without an explicit choice.
 /// </summary>
-public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter writer, ITuningJournalStore journal)
+public sealed class TuningApplier(
+    ITuningStateReader reader,
+    ITuningStateWriter writer,
+    ITuningJournalStore journal,
+    TuningScope scope = TuningScope.User)
 {
     private const string RegistryMechanism = "registry-value";
     private const string ParameterMechanism = "system-parameter";
+    // The feature name travels in the entry's Action field, so the journal format stays at version 1.
+    private const string FeatureMechanism = "optional-feature";
 
     private readonly object _gate = new();
 
@@ -133,6 +150,15 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
                 && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
                 || target.Mechanism == TuningMechanism.SystemParameter && TuningSystemParameters.IsKnown(target.Action)
                 && bool.TryParse(target.Desired, out _)));
+
+    /// <summary>What the elevated helper may write: HKLM DWORDs and optional features, never anything per user.</summary>
+    public static bool IsMachineWritable(TuningSetting setting) =>
+        setting.Targets.Count > 0 && setting.Targets.All(target =>
+            TuningSafetyFloor.ProtectedArea(target) is null
+            && (target is { Mechanism: TuningMechanism.RegistryValue, Hive: RegistryHive.LocalMachine, Path: not null, ValueName: not null }
+                && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
+                || target is { Mechanism: TuningMechanism.OptionalFeature, Feature: not null }
+                && target.Desired is "enabled" or "disabled"));
 
     public IReadOnlySet<string> AppliedSettingIds()
     {
@@ -153,7 +179,7 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
                 return new(setting.Id, TuningActionOutcome.Managed);
             }
 
-            if (!IsWritable(setting))
+            if (!(scope == TuningScope.Machine ? IsMachineWritable(setting) : IsWritable(setting)))
             {
                 return new(setting.Id, TuningActionOutcome.NotWritable);
             }
@@ -203,7 +229,19 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
         }
     }
 
-    public TuningActionResult Restore(string settingId, bool overwriteDrift = false)
+    public TuningActionResult Restore(string settingId, bool overwriteDrift = false) => Restore(settingId, overwriteDrift, expected: null);
+
+    /// <summary>
+    /// Restores only journal entries that match the setting's own catalogue targets. The elevated helper uses this one:
+    /// a journal edited by someone else must never steer a machine-wide write to another key or feature.
+    /// </summary>
+    public TuningActionResult Restore(TuningSetting setting, bool overwriteDrift = false)
+    {
+        ArgumentNullException.ThrowIfNull(setting);
+        return Restore(setting.Id, overwriteDrift, setting);
+    }
+
+    private TuningActionResult Restore(string settingId, bool overwriteDrift, TuningSetting? expected)
     {
         ArgumentException.ThrowIfNullOrEmpty(settingId);
         lock (_gate)
@@ -215,6 +253,11 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
                 if (mine.Length == 0)
                 {
                     return new(settingId, TuningActionOutcome.NothingToRestore);
+                }
+
+                if (expected is not null && !mine.All(entry => expected.Targets.Any(target => SameValue(entry, Entry(settingId, target, null)))))
+                {
+                    return new(settingId, TuningActionOutcome.Failed);
                 }
 
                 var current = mine.Select(entry => (Entry: entry, Value: Read(entry))).ToArray();
@@ -245,34 +288,54 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
                 or JsonException or System.Security.SecurityException or InvalidOperationException or NotSupportedException
-                or System.ComponentModel.Win32Exception)
+                or System.ComponentModel.Win32Exception or FormatException or OverflowException)
             {
                 return new(settingId, TuningActionOutcome.Failed);
             }
         }
     }
 
-    private static string Normalise(TuningTarget target) => target.Mechanism == TuningMechanism.SystemParameter
-        ? bool.Parse(target.Desired) ? "true" : "false"
-        : uint.Parse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture);
+    private static string Normalise(TuningTarget target) => target.Mechanism switch
+    {
+        TuningMechanism.SystemParameter => bool.Parse(target.Desired) ? "true" : "false",
+        TuningMechanism.OptionalFeature => target.Desired,
+        _ => uint.Parse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
+    };
 
-    private static TuningJournalEntry Entry(string settingId, TuningTarget target, string? original) => target.Mechanism == TuningMechanism.SystemParameter
-        ? new(settingId, ParameterMechanism, null, null, null, target.Action, original, Normalise(target))
-        : new(settingId, RegistryMechanism, "HKCU", target.Path, target.ValueName, null, original, Normalise(target));
+    private static TuningJournalEntry Entry(string settingId, TuningTarget target, string? original) => target.Mechanism switch
+    {
+        TuningMechanism.SystemParameter => new(settingId, ParameterMechanism, null, null, null, target.Action, original, Normalise(target)),
+        TuningMechanism.OptionalFeature => new(settingId, FeatureMechanism, null, null, null, target.Feature, original, Normalise(target)),
+        _ => new(settingId, RegistryMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target))
+    };
+
+    private static string HiveName(RegistryHive hive) => hive == RegistryHive.LocalMachine ? "HKLM" : "HKCU";
+
+    // A journal entry is only replayed in the scope that wrote it: the user app never writes HKLM, the helper never HKCU.
+    private RegistryHive EntryHive(TuningJournalEntry entry) => (entry.Hive, scope) switch
+    {
+        ("HKCU", TuningScope.User) => RegistryHive.CurrentUser,
+        ("HKLM", TuningScope.Machine) => RegistryHive.LocalMachine,
+        _ => throw new InvalidDataException($"Journal entry hive '{entry.Hive}' does not belong to the {scope} scope.")
+    };
 
     private static bool SameValue(TuningJournalEntry left, TuningJournalEntry right) =>
-        left.SettingId == right.SettingId && left.Mechanism == right.Mechanism && left.Action == right.Action
+        left.SettingId == right.SettingId && left.Mechanism == right.Mechanism && left.Action == right.Action && left.Hive == right.Hive
         && string.Equals(left.Path, right.Path, StringComparison.OrdinalIgnoreCase)
         && string.Equals(left.ValueName, right.ValueName, StringComparison.OrdinalIgnoreCase);
 
-    private (string? Text, bool Unreadable) Read(TuningTarget target) => target.Mechanism == TuningMechanism.SystemParameter
-        ? ReadParameter(target.Action!)
-        : ReadRegistry(target.Path!, target.ValueName!);
+    private (string? Text, bool Unreadable) Read(TuningTarget target) => target.Mechanism switch
+    {
+        TuningMechanism.SystemParameter => ReadParameter(target.Action!),
+        TuningMechanism.OptionalFeature => ReadFeature(target.Feature!),
+        _ => ReadRegistry(target.Hive!.Value, target.Path!, target.ValueName!)
+    };
 
     private (string? Text, bool Unreadable) Read(TuningJournalEntry entry) => entry.Mechanism switch
     {
         ParameterMechanism => ReadParameter(entry.Action!),
-        RegistryMechanism when entry.Hive == "HKCU" => ReadRegistry(entry.Path!, entry.ValueName!),
+        FeatureMechanism when scope == TuningScope.Machine => ReadFeature(entry.Action!),
+        RegistryMechanism => ReadRegistry(EntryHive(entry), entry.Path!, entry.ValueName!),
         _ => throw new InvalidDataException($"Unknown journal entry '{entry.Mechanism}'.")
     };
 
@@ -280,9 +343,17 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
         ? (value ? "true" : "false", false)
         : (null, true);
 
-    private (string? Text, bool Unreadable) ReadRegistry(string path, string valueName)
+    private (string? Text, bool Unreadable) ReadFeature(string feature) => reader.ReadOptionalFeature(feature) switch
     {
-        var read = reader.ReadRegistryValue(RegistryHive.CurrentUser, path, valueName);
+        OptionalFeatureState.Enabled => ("enabled", false),
+        OptionalFeatureState.Disabled => ("disabled", false),
+        // Not available on this edition, or unreadable: nothing to snapshot faithfully.
+        _ => (null, true)
+    };
+
+    private (string? Text, bool Unreadable) ReadRegistry(RegistryHive hive, string path, string valueName)
+    {
+        var read = reader.ReadRegistryValue(hive, path, valueName);
         return read switch
         {
             { Status: RegistryReadStatus.Absent } => (null, false),
@@ -298,9 +369,13 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
         {
             writer.WriteSystemParameter(target.Action!, value == "true");
         }
+        else if (target.Mechanism == TuningMechanism.OptionalFeature)
+        {
+            writer.SetOptionalFeature(target.Feature!, value == "enabled");
+        }
         else
         {
-            writer.WriteRegistryDword(RegistryHive.CurrentUser, target.Path!, target.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
+            writer.WriteRegistryDword(target.Hive!.Value, target.Path!, target.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
         }
     }
 
@@ -310,13 +385,17 @@ public sealed class TuningApplier(ITuningStateReader reader, ITuningStateWriter 
         {
             writer.WriteSystemParameter(entry.Action!, value == "true");
         }
+        else if (entry.Mechanism == FeatureMechanism)
+        {
+            writer.SetOptionalFeature(entry.Action!, value == "enabled");
+        }
         else if (value is null)
         {
-            writer.DeleteRegistryValue(RegistryHive.CurrentUser, entry.Path!, entry.ValueName!);
+            writer.DeleteRegistryValue(EntryHive(entry), entry.Path!, entry.ValueName!);
         }
         else
         {
-            writer.WriteRegistryDword(RegistryHive.CurrentUser, entry.Path!, entry.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
+            writer.WriteRegistryDword(EntryHive(entry), entry.Path!, entry.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
         }
     }
 }

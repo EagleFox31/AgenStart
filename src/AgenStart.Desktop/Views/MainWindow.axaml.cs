@@ -66,6 +66,9 @@ public sealed partial class MainWindow : Window
                     new WindowsTuningStateReader(),
                     new WindowsTuningStateWriter(),
                     new FileTuningJournalStore(Path.Combine(LocalExperienceStore.DefaultDirectory(), "tuning")))
+                : null,
+            elevatedTuning: initialSettings?.ExperimentalWindowsTuning == true && OperatingSystem.IsWindows()
+                ? new ElevatedTuningLauncher()
                 : null);
         _onboarding = new OnboardingViewModel(_localExperience, new ShellOnboardingActions(_viewModel))
         {

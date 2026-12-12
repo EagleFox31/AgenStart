@@ -338,6 +338,15 @@
   <x:String x:Key="Tuning.Outcome.Managed">Managed by your organisation: AgenStart does not change it.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">The current value could not be read, so nothing was changed.</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">The change did not go through. Nothing else was touched.</x:String>
+  <x:String x:Key="Tuning.Machine.Include">Include in the administrator run</x:String>
+  <x:String x:Key="Tuning.Machine.Hint">Ticked settings apply to the whole PC: Windows asks for administrator approval once, and a restore point is created before anything changes.</x:String>
+  <x:String x:Key="Tuning.Machine.Apply">Apply selection (administrator)</x:String>
+  <x:String x:Key="Tuning.Machine.Done">Done. The original values are kept for a restore.</x:String>
+  <x:String x:Key="Tuning.Machine.SomeFailed">Some changes did not go through. Changed settings can still be restored one by one.</x:String>
+  <x:String x:Key="Tuning.Machine.Refused">Nothing changed: the safety check refused the request.</x:String>
+  <x:String x:Key="Tuning.Machine.Cancelled">Administrator approval declined: nothing changed.</x:String>
+  <x:String x:Key="Tuning.Machine.NoRestorePoint">Windows created no restore point (protection off or a recent point). Nothing changed. You can go on without one: each setting can still be restored from this page.</x:String>
+  <x:String x:Key="Tuning.Machine.ContinueWithoutRestorePoint">Continue without a restore point</x:String>
   <x:String x:Key="Tuning.Refresh">Refresh</x:String>
   <x:String x:Key="Tuning.Restart.None">No restart</x:String>
   <x:String x:Key="Tuning.Restart.Reboot">Needs a restart</x:String>

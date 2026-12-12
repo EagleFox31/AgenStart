@@ -338,6 +338,15 @@
   <x:String x:Key="Tuning.Outcome.Managed">Géré par votre organisation : AgenStart ne le modifie pas.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">La valeur actuelle n'a pas pu être lue, donc rien n'a été modifié.</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">La modification n'a pas abouti. Rien d'autre n'a été touché.</x:String>
+  <x:String x:Key="Tuning.Machine.Include">Inclure dans l’application administrateur</x:String>
+  <x:String x:Key="Tuning.Machine.Hint">Les réglages cochés concernent tout le PC : Windows demandera une seule fois l’autorisation administrateur, et un point de restauration est créé avant toute modification.</x:String>
+  <x:String x:Key="Tuning.Machine.Apply">Appliquer la sélection (administrateur)</x:String>
+  <x:String x:Key="Tuning.Machine.Done">Terminé. Les valeurs d’origine sont gardées pour une restauration.</x:String>
+  <x:String x:Key="Tuning.Machine.SomeFailed">Une partie n’a pas abouti. Les réglages modifiés restent restaurables un par un.</x:String>
+  <x:String x:Key="Tuning.Machine.Refused">Rien n’a été modifié : la demande a été refusée par la vérification de sécurité.</x:String>
+  <x:String x:Key="Tuning.Machine.Cancelled">Autorisation administrateur refusée : rien n’a été modifié.</x:String>
+  <x:String x:Key="Tuning.Machine.NoRestorePoint">Windows n’a pas créé de point de restauration (protection désactivée ou point récent). Rien n’a été modifié. Vous pouvez continuer sans : chaque réglage reste restaurable depuis cette page.</x:String>
+  <x:String x:Key="Tuning.Machine.ContinueWithoutRestorePoint">Continuer sans point de restauration</x:String>
   <x:String x:Key="Tuning.Refresh">Actualiser</x:String>
   <x:String x:Key="Tuning.Restart.None">Sans redémarrage</x:String>
   <x:String x:Key="Tuning.Restart.Reboot">Demande un redémarrage</x:String>
