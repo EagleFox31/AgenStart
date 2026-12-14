@@ -239,7 +239,7 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         });
     }
 
-    private async Task RunElevatedAsync(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint)
+    private async Task RunElevatedAsync(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false)
     {
         if (_elevated is null || IsLoading || settingIds.Count == 0)
         {
@@ -250,7 +250,7 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         int? exit;
         try
         {
-            exit = await Task.Run(() => _elevated.Run(action, settingIds, withoutRestorePoint)).ConfigureAwait(false);
+            exit = await Task.Run(() => _elevated.Run(action, settingIds, withoutRestorePoint, overwriteDrift)).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.ComponentModel.Win32Exception)
         {
@@ -260,12 +260,26 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _dispatcher.Post(() =>
         {
             _awaitingConsent = exit == (int)ElevatedTuningExit.NoRestorePoint ? settingIds : null;
+            foreach (var id in settingIds)
+            {
+                // The helper only reports the batch, so a drifted restore marks every id it was asked about.
+                if (exit == (int)ElevatedTuningExit.Drifted)
+                {
+                    _outcomes[id] = TuningActionOutcome.Drifted;
+                }
+                else
+                {
+                    _outcomes.Remove(id);
+                }
+            }
+
             _machineOutcomeKey = exit switch
             {
                 null => "Tuning.Machine.Cancelled",
                 (int)ElevatedTuningExit.Done => "Tuning.Machine.Done",
                 (int)ElevatedTuningExit.NoRestorePoint => "Tuning.Machine.NoRestorePoint",
                 (int)ElevatedTuningExit.Refused => "Tuning.Machine.Refused",
+                (int)ElevatedTuningExit.Drifted => "Tuning.Outcome.Drifted",
                 _ => "Tuning.Machine.SomeFailed",
             };
             IsLoading = false;
@@ -322,9 +336,14 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                     : _applier is not null && _applied.Contains(setting.Id)
                         ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id)), () => !IsLoading)
                         : null,
-                RestoreAnywayCommand = _applier is not null && _applied.Contains(setting.Id) && outcome == TuningActionOutcome.Drifted
-                    ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id, overwriteDrift: true)), () => !IsLoading)
-                    : null,
+                RestoreAnywayCommand = outcome != TuningActionOutcome.Drifted ? null
+                    : machine
+                        ? _elevated is not null && _machineApplied.Contains(setting.Id)
+                            ? new RelayCommand(() => _ = RunElevatedAsync(ElevatedTuning.Restore, [setting.Id], withoutRestorePoint: false, overwriteDrift: true), () => !IsLoading)
+                            : null
+                        : _applier is not null && _applied.Contains(setting.Id)
+                            ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id, overwriteDrift: true)), () => !IsLoading)
+                            : null,
                 OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty,
                 SettingId = setting.Id,
                 CanSelect = canSelect,

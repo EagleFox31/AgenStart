@@ -154,6 +154,22 @@ public sealed class ElevatedTuningTests : IDisposable
     }
 
     [Fact]
+    public void A_drifted_machine_setting_is_kept_until_the_user_restores_anyway()
+    {
+        Assert.Equal(ElevatedTuningExit.Done, Run(new FakeRestorePoint(), ElevatedTuning.Verb, ElevatedTuning.Apply, "filesystem.long-paths"));
+        _reader.Registry[LongPaths] = RegistryRead.Dword(7);
+
+        Assert.Equal(ElevatedTuningExit.Drifted, Run(new FakeRestorePoint(), ElevatedTuning.Verb, ElevatedTuning.Restore, "filesystem.long-paths"));
+        Assert.Equal(RegistryRead.Dword(7), _reader.Registry[LongPaths]);
+
+        // Overwriting only makes sense for a restore: an apply carrying the flag is refused.
+        Assert.Equal(ElevatedTuningExit.Refused, Run(new FakeRestorePoint(), [.. ElevatedTuning.Arguments(ElevatedTuning.Apply, ["filesystem.long-paths"], overwriteDrift: true)]));
+        Assert.Equal(ElevatedTuningExit.Done, Run(new FakeRestorePoint(), [.. ElevatedTuning.Arguments(ElevatedTuning.Restore, ["filesystem.long-paths"], overwriteDrift: true)]));
+        Assert.False(_reader.Registry.ContainsKey(LongPaths));
+        Assert.Empty(_journal.Load().Entries);
+    }
+
+    [Fact]
     public void A_forged_journal_entry_cannot_steer_the_helper_to_another_key()
     {
         _journal.Save(new TuningJournal(TuningJournal.CurrentVersion,

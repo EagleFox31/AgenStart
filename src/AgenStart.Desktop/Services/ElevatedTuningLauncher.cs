@@ -10,7 +10,7 @@ namespace AgenStart.Desktop.Services;
 public interface IElevatedTuning
 {
     /// <summary>Runs the elevated helper and returns its exit code, or null when the user declined the UAC prompt.</summary>
-    int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint);
+    int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false);
 
     /// <summary>Settings the helper changed and can restore, read from its journal without elevation.</summary>
     IReadOnlySet<string> AppliedSettingIds();
@@ -21,14 +21,14 @@ internal sealed class ElevatedTuningLauncher : IElevatedTuning
 {
     private const int CancelledByUser = 1223;
 
-    public int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint)
+    public int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false)
     {
         var start = new ProcessStartInfo(Environment.ProcessPath ?? throw new InvalidOperationException("The AgenStart executable path is unknown."))
         {
             UseShellExecute = true,
             Verb = "runas",
             // Catalogue ids hold no spaces or quotes, and the helper checks every one of them again.
-            Arguments = string.Join(' ', ElevatedTuning.Arguments(action, settingIds, withoutRestorePoint)),
+            Arguments = string.Join(' ', ElevatedTuning.Arguments(action, settingIds, withoutRestorePoint, overwriteDrift)),
         };
 
         try

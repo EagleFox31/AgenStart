@@ -240,16 +240,40 @@ public sealed class WindowsTuningViewModelTests
         Assert.False(Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths").CanRestore);
     }
 
+    [Fact]
+    public async Task A_drifted_machine_setting_offers_restore_anyway_through_the_helper()
+    {
+        var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.Done, (int)ElevatedTuningExit.Drifted, (int)ElevatedTuningExit.Done]);
+        var page = new WindowsTuningViewModel(Shipped, new FakeReader(), () => null, () => UserProfile.Development,
+            new ImmediateDispatcher(), new KeyLocalizer(), elevated: elevated);
+        await page.RefreshAsync();
+        page.ApplyMachineCommand.Execute(null);
+        await WaitIdle(page);
+
+        Row(page).RestoreCommand!.Execute(null);
+        await WaitIdle(page);
+        Assert.True(Row(page).IsDrifted);
+
+        Row(page).RestoreAnywayCommand!.Execute(null);
+        await WaitIdle(page);
+        Assert.False(Row(page).IsDrifted);
+        Assert.Equal(
+            [("restore", false), ("restore", true)],
+            elevated.Calls.Skip(1).Select(call => (call.Action, call.OverwriteDrift)));
+
+        static WindowsTuningRowViewModel Row(WindowsTuningViewModel page) => Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths");
+    }
+
     private sealed class FakeElevated(IEnumerable<int?> exits) : IElevatedTuning
     {
         private readonly Queue<int?> _exits = new(exits);
         private readonly HashSet<string> _applied = new(StringComparer.Ordinal);
 
-        public List<(string Action, IReadOnlyList<string> Ids, bool WithoutRestorePoint)> Calls { get; } = [];
+        public List<(string Action, IReadOnlyList<string> Ids, bool WithoutRestorePoint, bool OverwriteDrift)> Calls { get; } = [];
 
-        public int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint)
+        public int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false)
         {
-            Calls.Add((action, settingIds, withoutRestorePoint));
+            Calls.Add((action, settingIds, withoutRestorePoint, overwriteDrift));
             var exit = _exits.Dequeue();
             if (exit == (int)ElevatedTuningExit.Done && action == ElevatedTuning.Apply)
             {

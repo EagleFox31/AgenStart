@@ -14,7 +14,10 @@ public enum ElevatedTuningExit
     Done = 0,
     SomeFailed = 1,
     Refused = 2,
-    NoRestorePoint = 3
+    NoRestorePoint = 3,
+
+    /// <summary>Restore only: a setting changed since AgenStart applied it and was left as is.</summary>
+    Drifted = 4
 }
 
 /// <summary>
@@ -27,9 +30,10 @@ public static class ElevatedTuning
     public const string Apply = "apply";
     public const string Restore = "restore";
     public const string WithoutRestorePoint = "--without-restore-point";
+    public const string OverwriteDrift = "--overwrite-drift";
 
-    public static IReadOnlyList<string> Arguments(string action, IEnumerable<string> settingIds, bool withoutRestorePoint = false) =>
-        [Verb, action, .. settingIds, .. withoutRestorePoint ? new[] { WithoutRestorePoint } : []];
+    public static IReadOnlyList<string> Arguments(string action, IEnumerable<string> settingIds, bool withoutRestorePoint = false, bool overwriteDrift = false) =>
+        [Verb, action, .. settingIds, .. withoutRestorePoint ? new[] { WithoutRestorePoint } : [], .. overwriteDrift ? new[] { OverwriteDrift } : []];
 
     /// <summary>Runs one batch. Nothing is written unless every id is a known, machine-writable setting.</summary>
     public static ElevatedTuningExit Run(IReadOnlyList<string> arguments, TuningCatalogue catalogue, TuningApplier machineApplier, IRestorePoint restorePoint)
@@ -47,18 +51,21 @@ public static class ElevatedTuning
         var action = arguments[1];
         var rest = arguments.Skip(2).ToArray();
         var withoutRestorePoint = rest.Contains(WithoutRestorePoint, StringComparer.Ordinal);
-        var ids = rest.Where(argument => argument != WithoutRestorePoint).ToArray();
+        var overwriteDrift = rest.Contains(OverwriteDrift, StringComparer.Ordinal);
+        var ids = rest.Where(argument => argument is not (WithoutRestorePoint or OverwriteDrift)).ToArray();
         var settings = ids.Select(id => catalogue.Settings.FirstOrDefault(setting => setting.Id == id)).ToArray();
         if (ids.Length == 0 || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length
-            || settings.Any(setting => setting is null || !TuningApplier.IsMachineWritable(setting)))
+            || settings.Any(setting => setting is null || !TuningApplier.IsMachineWritable(setting))
+            || overwriteDrift && action != Restore)
         {
             return ElevatedTuningExit.Refused;
         }
 
         if (action == Restore)
         {
-            return settings.All(setting => machineApplier.Restore(setting!).Outcome is TuningActionOutcome.Restored or TuningActionOutcome.NothingToRestore)
-                ? ElevatedTuningExit.Done
+            var outcomes = settings.Select(setting => machineApplier.Restore(setting!, overwriteDrift).Outcome).ToArray();
+            return outcomes.All(outcome => outcome is TuningActionOutcome.Restored or TuningActionOutcome.NothingToRestore) ? ElevatedTuningExit.Done
+                : outcomes.All(outcome => outcome is TuningActionOutcome.Restored or TuningActionOutcome.NothingToRestore or TuningActionOutcome.Drifted) ? ElevatedTuningExit.Drifted
                 : ElevatedTuningExit.SomeFailed;
         }
 
