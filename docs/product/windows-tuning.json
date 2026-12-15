@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogueVersion": "2026.12.11-p1",
+  "catalogueVersion": "2026.12.15-p1",
   "machineTiers": {
     "modest": { "maxRamMiB": 4096, "hddMaxRamMiB": 8192, "maxLogicalProcessors": 2 }
   },
@@ -231,6 +231,148 @@
             "kind": "api-documented",
             "url": "https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
           }
+        }
+      ]
+    },
+    {
+      "id": "visual.shell-animations",
+      "titleKey": "Tuning.Setting.ShellAnimations.Title",
+      "explanationKey": "Tuning.Setting.ShellAnimations.Explanation",
+      "risk": "low",
+      "restartRequired": "sign-out",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewAlphaSelect",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewShadow",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\DWM",
+          "name": "EnableAeroPeek",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        }
+      ]
+    },
+    {
+      "id": "visual.transparency",
+      "titleKey": "Tuning.Setting.Transparency.Title",
+      "explanationKey": "Tuning.Setting.Transparency.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        }
+      ]
+    },
+    {
+      "id": "gaming.background-recording",
+      "titleKey": "Tuning.Setting.BackgroundRecording.Title",
+      "explanationKey": "Tuning.Setting.BackgroundRecording.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "gaming", "level": "optional", "reasonKey": "Tuning.Reason.BackgroundRecording.Gaming" }
+      ],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        }
+      ]
+    },
+    {
+      "id": "suggestions.windows-tips",
+      "titleKey": "Tuning.Setting.WindowsTips.Title",
+      "explanationKey": "Tuning.Setting.WindowsTips.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Suggestions" },
+        { "profile": "business", "level": "optional", "reasonKey": "Tuning.Reason.Suggestions" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
+        },
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["26300"] }
         }
       ]
     },

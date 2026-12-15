@@ -415,3 +415,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Merged with merge commits in stack order, then #130 after resolving a PASSATION-only conflict (both entries kept, chronological).
 - main: all 7 test projects green (900 tests), Desktop builds, whitespace format clean.
 - Open: issue #135 (WSL restore before the DISM reboot: needs a real-machine check of WMI while the enable is pending, before the first release that ships features.wsl; machine folder DACL; HKLM registry view). Real-machine test of the tuning page still to do.
+
+## 2026-12-15 08:51 — Windows tuning: candidate settings from an external optimiser script
+
+- Branch feat/windows-tuning-more-settings: catalogue 2026.12.15-p1 adds four HKCU settings (visual.shell-animations, visual.transparency, gaming.background-recording, suggestions.windows-tips), en/fr strings, one applier test per setting (apply then restore every value).
+- verifiedOn is 26300 only: values read, never written, on this machine. Read them on 19045 and 26100 before claiming those builds.
+- Policies (B) not added: policy-value is not writable and any present policy reads as managed; see issue #137. Services #138, scheduled tasks #139, power plan and hibernation #140.
+- Sorting of every candidate (added, deferred with trigger, refused): docs/design/2026-12-15-windows-tuning-candidates.md.
+- Checks: all 7 test suites green (Tuning 101), whitespace format clean. Nothing applied on the real machine.

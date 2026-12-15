@@ -130,6 +130,28 @@ public sealed class TuningApplierTests : IDisposable
         Assert.False(_reader.Registry.ContainsKey(Extensions));
     }
 
+    [Theory]
+    [InlineData("visual.shell-animations", true)]
+    [InlineData("visual.transparency", true)]
+    [InlineData("gaming.background-recording", true)]
+    [InlineData("suggestions.windows-tips", false)]
+    public void Each_added_user_setting_is_writable_tiered_and_restores_every_value(string id, bool modestTier)
+    {
+        var setting = Setting(id);
+        Assert.True(TuningApplier.IsWritable(setting));
+        Assert.Equal(modestTier, setting.Tiers.Contains(MachineTier.Modest));
+        foreach (var target in setting.Targets)
+        {
+            _reader.Registry[$"{target.Path}\\{target.ValueName}"] = RegistryRead.Dword(1);
+        }
+
+        Assert.Equal(TuningActionOutcome.Applied, _applier.Apply(setting).Outcome);
+        Assert.All(setting.Targets, target => Assert.Equal(RegistryRead.Dword(0), _reader.Registry[$"{target.Path}\\{target.ValueName}"]));
+
+        Assert.Equal(TuningActionOutcome.Restored, _applier.Restore(id).Outcome);
+        Assert.All(setting.Targets, target => Assert.Equal(RegistryRead.Dword(1), _reader.Registry[$"{target.Path}\\{target.ValueName}"]));
+    }
+
     [Fact]
     public void Only_the_system_parameters_that_differ_are_written_and_restored()
     {
