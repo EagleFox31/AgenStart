@@ -619,3 +619,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Un réglage sans recommandation ni palier n'est jamais affiché (TuningEvaluator) : le test ajouté le couvre.
 - Preuve : Tuning 177/177, Desktop 209/209. Non vérifié sur machine réelle (aucun service modifié ici).
 - Candidats écartés exprès : wisvc (Insider), DoSvc, InstallService, services *_xxxx par utilisateur.
+
+## 2026-12-15 10:45 — #119 P4 : restes côté utilisateur vers la Corbeille
+
+- Livré : #159 (cœur : `ILeftoverRemover`, `LeftoverCleanupSession`) et #161 (Windows `RecycleBinRemover` + interface bureau), fusionnées.
+- Comportement : après une désinstallation officielle réussie, les restes cochés (fichiers, dossiers, raccourcis côté utilisateur) partent à la Corbeille après confirmation ; consentements séparés pour les données personnelles et les gros volumes ; un élément que la Corbeille ne peut pas recevoir reste en place (veto `PreDeleteItem`, LL-018).
+- Garde-fous : `IFileOperation` autorisé uniquement dans `RecycleBinRemover.cs`, `SHFileOperation` interdit ; tests purs, jamais la vraie Corbeille.
+- Reste pour #119 (laissée ouverte) : P5, restes côté machine (registre, tâches, pare-feu) via l'exe élevé.
