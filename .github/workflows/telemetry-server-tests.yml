@@ -1,0 +1,48 @@
+name: Telemetry server tests
+
+on:
+  push:
+    paths:
+      - "telemetry-server/**"
+      - "functions/**"
+      - "docs/product/telemetry-allowlist.json"
+      - "tests/AgenStart.Telemetry.Tests/TelemetryContractTests.cs"
+      - ".github/workflows/telemetry-server-tests.yml"
+  pull_request:
+    paths:
+      - "telemetry-server/**"
+      - "functions/**"
+      - "docs/product/telemetry-allowlist.json"
+      - "tests/AgenStart.Telemetry.Tests/TelemetryContractTests.cs"
+      - ".github/workflows/telemetry-server-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: telemetry-server
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: telemetry-server/package-lock.json
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Test on a local D1
+        run: npm test
+
+      - name: Build the Pages Functions
+        run: npx wrangler pages functions build ../functions --outdir "$RUNNER_TEMP/functions"

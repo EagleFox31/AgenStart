@@ -1,0 +1,22 @@
+# Daily retention and aggregation job for opt-in telemetry (ADR-0011, design 6.4 and 7).
+# The ingestion endpoints are Pages Functions in /functions, bound to the same D1 database.
+name = "agenstart-telemetry-cron"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["15 0 * * *"]
+
+[vars]
+GITHUB_REPOSITORY = "EagleFox31/AgenStart"
+
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "TELEMETRY_DB"
+database_name = "agenstart-telemetry"
+# Set to the id printed by `wrangler d1 create agenstart-telemetry` before the first deploy.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
