@@ -16,9 +16,10 @@ coverage*.xml
 *.rsuser
 *.DotSettings.user
 
-# Node / Vercel (landing page and OG endpoint)
+# Node / landing build output (node site/build-assets.mjs)
 node_modules/
-.vercel/
+site/assets/generated-logos/
+site/assets/generated-brand/
 
 # OS
 Thumbs.db

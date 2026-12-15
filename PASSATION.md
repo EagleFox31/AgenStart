@@ -634,3 +634,21 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Tests : fakes uniquement (aucun UAC, `reg.exe`, suppression registre ni Corbeille réels). Application 121, Platform.Windows 278, Desktop 221, tous verts.
 - Non vérifié : vraie invite UAC, `reg import` de restauration et clés WOW6432Node, à faire sur la machine jetable (critère d'acceptation P5 encore ouvert).
 - Reste : P5b (tâches planifiées, pare-feu) → #165. #119 reste ouverte.
+
+## 2026-12-15 14:17 — Landing : migration Vercel → Cloudflare Pages (intégration Git native)
+- Contexte : Vercel bloqué (`402 DEPLOYMENT_DISABLED`), site hors ligne. Voie retenue par le propriétaire : intégration GitHub native de Cloudflare Pages (pas d'OIDC AppFactory, réservé à `Trigenys/` ; pas de secrets Cloudflare dans le dépôt). ADR-0008.
+- Fait : projet Pages `agenstart` créé (dépôt EagleFox31/AgenStart, branche `main`, build `node site/build-assets.mjs`, sortie `site`) → https://agenstart.pages.dev qualifié (assets générés, robots/sitemap, liens de téléchargement résolus vers v0.4.1 `win-x64.exe`, canonical, OG, Twitter).
+- Branche `chore/cloudflare-pages` : ADR-0008, README et site/README mis à jour, `vercel.json`, `api/og.js`, `package.json` supprimés, sorties de build ignorées.
+- Ancien projet Pages `agenstart-landing` (source `Trigenys/agenstart-landing`, sans domaine) : laissé tel quel, retrait à décider.
+- Backlog AppFactory : Trigenys/appfactory#308 (dépôts externes en liste blanche, permissions par dépôt, workflow et ressource).
+- Reste : ajouter le domaine `agenstart.trigenys.com` au projet Pages puis passer le CNAME chez Spaceship (actuellement vers Vercel) à `agenstart.pages.dev` ; fusionner la PR seulement après qualification du domaine.
+
+## 2026-12-15 14:19 — Landing : domaine personnalisé ajouté sur Cloudflare Pages
+- Fait : `agenstart.trigenys.com` ajouté au projet Pages `agenstart` (méthode « My DNS provider »), statut en attente du DNS.
+- Action propriétaire : chez Spaceship, enregistrement CNAME `agenstart` → `agenstart.pages.dev` (remplace la cible Vercel actuelle), puis « Check DNS records » dans Cloudflare (Custom domains).
+- Ensuite : vérifier `curl -sI https://agenstart.trigenys.com` (200, servi par Cloudflare), puis fusionner la PR #167 et retirer l'app GitHub Vercel du dépôt.
+
+## 2026-12-15 14:27 — Landing : agenstart.trigenys.com servi par Cloudflare Pages
+- DNS Spaceship changé par le propriétaire : CNAME `agenstart` → `agenstart.pages.dev` (vérifié via 8.8.8.8 et launch1.spaceship.net).
+- Domaine qualifié : HTTPS valide, 200, `Server: cloudflare`, page, robots, sitemap et assets générés en 200. Certains résolveurs servent encore l'ancienne cible Vercel le temps du TTL.
+- Reste : fusionner la PR #167 (accord du propriétaire), puis retirer l'app GitHub Vercel du dépôt (check « Vercel » rouge) ; décider du sort de `agenstart-landing`.

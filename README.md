@@ -178,7 +178,7 @@ The initial catalogue is expected to contain roughly **40–60 carefully selecte
 
 ## Public site and Windows distribution
 
-AgenStart has a public bilingual landing page at **https://agenstart.trigenys.com/**, deployed on Vercel.
+AgenStart has a public bilingual landing page at **https://agenstart.trigenys.com/**, deployed on Cloudflare Pages.
 
 The site is intentionally lightweight and dependency-free. It:
 
@@ -186,7 +186,7 @@ The site is intentionally lightweight and dependency-free. It:
 - reuses the canonical AgenStart icon and bundled application logos instead of maintaining duplicate brand assets;
 - resolves the latest published GitHub release at runtime;
 - prefers the standalone **win-x64 EXE** artifact, falls back to the ZIP package, then to the stable GitHub release page;
-- is deployed on **Vercel** from the repository, with `agenstart.trigenys.com` as its canonical production domain.
+- is deployed on **Cloudflare Pages** from the repository (native Git integration, no secret in the repository), with `agenstart.trigenys.com` as its canonical production domain.
 
 The current stable release is **v0.4.0**, published on **2026-09-22**, with a standalone Windows executable and SHA-256 checksum artifacts.
 
@@ -339,7 +339,7 @@ The current application already includes:
 - explainable, merged recommendations with visible pipeline progress and compatibility checks;
 - trusted WinGet package preparation and sequential installation;
 - setup profile import/export, local history, settings and installation reports;
-- a bilingual public landing page with direct latest-release resolution and Vercel deployment under `agenstart.trigenys.com`;
+- a bilingual public landing page with direct latest-release resolution and Cloudflare Pages deployment under `agenstart.trigenys.com`;
 - continuous GitHub project-governance reconciliation, including GitHub App / OAuth-broker based synchronization;
 - automated tests covering the application, catalogue, recommendation and Windows platform layers.
 
