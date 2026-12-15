@@ -7,6 +7,7 @@ Free Cloudflare plan only.
 |---|---|---|
 | `POST /v1/events` | `functions/v1/events.js` (Pages Functions of the `agenstart` project) | validates the whole batch against `docs/product/telemetry-allowlist.json`; any invalid field rejects it with 400 |
 | `DELETE /v1/installations/{id}` | `functions/v1/installations/[id].js` | deletes every raw row of that installation |
+| `GET /v1/metrics` | `functions/v1/metrics.js` | public numbers rebuilt from `daily_aggregates` only, cached 1 h, CORS open; categories under 20 installations merge into `other`, device breakdowns wait for 100 installations, no cross-dimension combinations; an installation counts only once it sent `setup_started` |
 | Daily cron | `src/worker.js` (Worker `agenstart-telemetry-cron`, 00:15 UTC) | rebuilds daily aggregates, deletes raw rows older than 30 days, sums GitHub Releases installer downloads |
 | Schema | `migrations/` | D1 database `agenstart-telemetry` |
 

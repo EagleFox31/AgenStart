@@ -44,6 +44,16 @@ export async function rollUp(db, now = new Date()) {
   await db.batch([
     db.prepare("DELETE FROM daily_aggregates WHERE day >= ? AND day < ?").bind(cutoff, today),
     ...DIMENSIONS.map((dimension) => aggregateStatement(db, dimension, cutoff, today)),
+    // An installation counts in public numbers only once it started a setup (ADR-0011, 6.2).
+    db
+      .prepare(
+        `INSERT INTO daily_aggregates (day, metric, value, events, installations)
+         SELECT day, 'activated', '', COUNT(*), COUNT(DISTINCT installation_id) FROM events AS r
+         WHERE day >= ? AND day < ? AND name = 'installation_registered'
+           AND EXISTS (SELECT 1 FROM events AS s WHERE s.installation_id = r.installation_id AND s.name = 'setup_started')
+         GROUP BY day`,
+      )
+      .bind(cutoff, today),
     db.prepare("DELETE FROM events WHERE day < ?").bind(cutoff),
   ]);
 }

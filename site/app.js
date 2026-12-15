@@ -148,6 +148,8 @@ const FRENCH = new Map([
   ["An AgenStudio project by EagleFox31", "Un projet AgenStudio par EagleFox31"],
   ["Releases", "Versions"],
   ["Docs", "Docs"],
+  ["Privacy", "Confidentialité"],
+  ["How usage statistics work", "Comment fonctionnent les statistiques d’usage"],
 ]);
 
 const header = document.querySelector("[data-header]");
@@ -159,6 +161,15 @@ const originalText = new WeakMap();
 
 let currentLanguage = "en";
 let latestRelease = null;
+
+const METRICS_API = "/v1/metrics";
+const METRIC_LABELS = [
+  ["downloads", "Downloads", "Téléchargements"],
+  ["uniqueInstallations", "Installations", "Installations"],
+  ["successfulSetups", "Completed setups", "Configurations terminées"],
+  ["appsInstalled", "Apps installed", "Applications installées"],
+];
+let latestMetrics = null;
 
 const setHeaderState = () => {
   header?.classList.toggle("is-scrolled", window.scrollY > 18);
@@ -295,6 +306,7 @@ function applyLanguage(language, { updateHistory = true } = {}) {
   updateMetadata(language);
   updateAccessibility(language);
   renderRelease();
+  renderMetrics();
 
   if (languageToggle) {
     languageToggle.dataset.language = language;
@@ -371,3 +383,36 @@ async function resolveLatestRelease() {
 }
 
 resolveLatestRelease();
+
+function renderMetrics() {
+  const block = document.querySelector("[data-metrics]");
+  const list = document.querySelector("[data-metrics-list]");
+  // Nothing to show (endpoint missing, failing or still empty): the section stays hidden.
+  if (!block || !list || !latestMetrics?.uniqueInstallations) return;
+  const format = new Intl.NumberFormat(currentLanguage);
+  list.replaceChildren(
+    ...METRIC_LABELS.filter(([key]) => Number.isFinite(latestMetrics[key])).map(([key, en, fr]) => {
+      const wrapper = document.createElement("div");
+      const term = document.createElement("dt");
+      const value = document.createElement("dd");
+      term.textContent = currentLanguage === "fr" ? fr : en;
+      value.textContent = format.format(latestMetrics[key]);
+      wrapper.append(term, value);
+      return wrapper;
+    }),
+  );
+  block.hidden = false;
+}
+
+async function resolveMetrics() {
+  try {
+    const response = await fetch(METRICS_API, { headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    latestMetrics = await response.json();
+    renderMetrics();
+  } catch {
+    // Public metrics are optional: the page reads the same without them.
+  }
+}
+
+resolveMetrics();
