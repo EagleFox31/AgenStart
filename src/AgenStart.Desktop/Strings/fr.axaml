@@ -599,6 +599,8 @@
   <x:String x:Key="Uninstall.Leftovers.Result.Changed">Ces éléments ont changé depuis la revue : rien n'a été déplacé. Préparez le plan à nouveau.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.NoOp">Rien à déplacer : les éléments cochés ont déjà disparu.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.Failed">Certains restes n'ont pas pu être déplacés ({0}). Rien n'a été supprimé définitivement.</x:String>
+  <x:String x:Key="Uninstall.Leftovers.Result.Exported">{0} élément(s) envoyés à la Corbeille, {1} clé(s) de registre machine sauvegardées puis supprimées.</x:String>
+  <x:String x:Key="Uninstall.Leftovers.Result.AdministratorDeclined">L'autorisation administrateur a été refusée : les restes à l'échelle de la machine n'ont pas été touchés.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.Error">Le nettoyage n'a pas pu démarrer. Rien n'a été modifié.</x:String>
   <x:String x:Key="Uninstall.Plan.RulesInvalid">Les règles de restes n'ont pas pu être lues : seule la désinstallation officielle est affichée.</x:String>
   <x:String x:Key="Uninstall.Plan.Running.One">{0} processus lié est en cours : {1}. Il faudrait d'abord le fermer.</x:String>

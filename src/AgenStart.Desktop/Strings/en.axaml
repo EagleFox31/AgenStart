@@ -599,6 +599,8 @@
   <x:String x:Key="Uninstall.Leftovers.Result.Changed">These items changed since the review, so nothing was moved. Prepare the plan again.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.NoOp">Nothing to move: the ticked items are already gone.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.Failed">Some leftovers could not be moved ({0}). Nothing was deleted for good.</x:String>
+  <x:String x:Key="Uninstall.Leftovers.Result.Exported">{0} item(s) moved to the Recycle Bin, {1} machine registry key(s) backed up, then removed.</x:String>
+  <x:String x:Key="Uninstall.Leftovers.Result.AdministratorDeclined">Administrator approval was declined: machine-wide leftovers were left untouched.</x:String>
   <x:String x:Key="Uninstall.Leftovers.Result.Error">The cleanup could not be started. Nothing was changed.</x:String>
   <x:String x:Key="Uninstall.Plan.RulesInvalid">The leftover rules could not be read, so only the official uninstall is shown.</x:String>
   <x:String x:Key="Uninstall.Plan.Running.One">{0} related process is running: {1}. It would have to be closed first.</x:String>

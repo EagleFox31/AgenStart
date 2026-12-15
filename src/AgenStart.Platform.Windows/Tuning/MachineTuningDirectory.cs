@@ -23,13 +23,17 @@ public static class MachineTuningDirectory
     public static string DefaultPath() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AgenStart", "tuning");
 
-    public static string Prepare(string root)
+    public static string Prepare(string root) => Prepare(root, "tuning");
+
+    /// <summary>The same trusted folder for another elevated helper, such as <c>uninstall</c> (P5).</summary>
+    public static string Prepare(string root, string area)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(area);
         var product = Path.Combine(root, "AgenStart");
-        var tuning = Path.Combine(product, "tuning");
+        var folder = Path.Combine(product, area);
         EnsureTrusted(product);
-        EnsureTrusted(tuning);
-        return tuning;
+        EnsureTrusted(folder);
+        return folder;
     }
 
     public static bool IsTrustedOwner(SecurityIdentifier? owner) => owner == Administrators || owner == LocalSystem;
@@ -64,12 +68,12 @@ public static class MachineTuningDirectory
         if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint)
             || !IsTrustedOwner(directory.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier))
         {
-            throw new UnauthorizedAccessException($"'{path}' is not owned by Administrators or SYSTEM; the tuning journal is not used.");
+            throw new UnauthorizedAccessException($"'{path}' is not owned by Administrators or SYSTEM; the elevated journal is not used.");
         }
 
         if (LetsStandardUsersWrite(directory.GetAccessControl(AccessControlSections.Access).GetAccessRules(true, true, typeof(SecurityIdentifier))))
         {
-            throw new UnauthorizedAccessException($"Standard users can write to '{path}'; the tuning journal is not used.");
+            throw new UnauthorizedAccessException($"Standard users can write to '{path}'; the elevated journal is not used.");
         }
     }
 

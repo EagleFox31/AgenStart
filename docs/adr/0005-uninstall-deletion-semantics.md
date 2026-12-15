@@ -46,7 +46,11 @@ Before deleting a key or value, AgenStart exports it with `reg export` to
 export fails. The report shows the backup path, and restoring it is a double-click on the `.reg`
 file.
 
-### 4. Scheduled tasks are exported before deletion (P5)
+As built (P5a): only `HKLM` keys are deleted, by the elevated helper, so their backups go to
+`%ProgramData%\AgenStart\uninstall\backups\<sessionId>\` (64-bit view, `reg export /reg:64`).
+Restore with `reg import <file> /reg:64` from an elevated prompt.
+
+### 4. Scheduled tasks are exported before deletion (P5b, not built yet)
 
 AgenStart exports the task XML to the same backup folder before removing the task. Firewall rules
 are recorded in the journal with all their properties, so they can be recreated.
