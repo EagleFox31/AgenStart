@@ -668,3 +668,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - P6c (#174, ferme #170) : test figeant le renvoi d'un jeu Steam à Steam (interactif) ; Epic hors périmètre (pas d'entrée de désinstallation).
 - Suivi ouvert : #173 (`WinGetPackageId` jamais rempli pour les entrées du registre).
 - Non vérifié : inventaire des orphelins sur la vraie machine (faux positifs possibles, sans risque tant que rien n'est supprimable).
+
+## 2026-12-15 15:56 — #173 corrélation winget des entrées du registre livrée
+
+- PR #176 fusionnée (Closes #173) : `WinGetInstalledPackageSource` lit `winget list --source winget --details --output-locale en-US` (lecture seule, ~1,3 s) ; `WinGetCorrelatedInventory` remplit `WinGetPackageId` quand une seule clé ARP (portée, vue X64/X86, nom de clé) correspond, sinon la commande éditeur reste.
+- Composée seulement avec la désinstallation expérimentale : la page par défaut reste sans processus (garde-fou Desktop inchangé, vert).
+- Tests : Uninstall 416, Platform.Windows 288, Application 124, Desktop 221 ; CI verte.
+- Prochaine étape : aucune sur ce sujet. Non vérifié : désinstallation winget réelle via lapp (interdit ici).
