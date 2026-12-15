@@ -711,3 +711,13 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Not checked: the app was not launched by hand; no real endpoint exists yet, so no network call was exercised.
 - Locks: none.
 - Next: #185 (server validating against the allow-list), #186.
+
+## 2026-12-15 22:29 — #185 serveur de collecte de télémétrie livré
+
+- PR #192 fusionnée (issue #185 fermée). `POST /v1/events` et `DELETE /v1/installations/{id}` en Pages Functions (`functions/v1/`), logique et cron Worker dans `telemetry-server/`, schéma D1 dans `telemetry-server/migrations/`.
+- Validation stricte contre `docs/product/telemetry-allowlist.json`, lot rejeté en entier (400) ; aucune IP, aucun User-Agent ni en-tête stocké ; limites 30 req/min par IP (mémoire d'isolat) et 200 lignes/jour par installation.
+- Cron quotidien 00:15 UTC : agrégats journaliers (dont installations uniques), purge des lignes brutes après 30 jours, somme des téléchargements des installeurs GitHub Releases.
+- La liste autorisée est servie au bundler par `telemetry-server/src/allowlist.js`, généré (`npm run sync-allowlist`) ; un test échoue s'il diverge du JSON. Raison : le build Cloudflare Pages refusait `import … with { type: "json" }`.
+- Tests : `cd telemetry-server && npm test` (15, D1 local via wrangler), dont la charge utile exacte du test C# « golden ». CI : `telemetry-server-tests.yml`.
+- **Reste à faire par le titulaire du compte Cloudflare** (non fait ici) : `wrangler d1 create agenstart-telemetry`, reporter l'id dans `telemetry-server/wrangler.toml`, `npm run migrate:remote`, `npm run deploy:cron`, lier `TELEMETRY_DB` au projet Pages `agenstart` (prod + preview), éventuellement une règle WAF de limitation sur `/v1/*`. Détail dans `telemetry-server/README.md`. Sans liaison, les endpoints répondent 503 et le client garde sa file locale.
+- Suite : #186 (Telemetry 4/4).
