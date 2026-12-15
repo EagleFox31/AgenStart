@@ -480,7 +480,11 @@ Chaque phase doit passer :
   officielle, donc aucun nettoyage proposé, et le helper élevé ne connaît pas la source `orphan`. La
   suppression viendra dans une phase distincte, avec revérification sur un inventaire frais et contrôle
   des chemins de services.
-- Launchers Steam et Epic.
+- Launchers Steam et Epic (**livré, P6c, sans code nouveau**) : un jeu Steam a sa propre entrée de
+  désinstallation (`steam.exe steam://uninstall/<appid>`) ; AgenStart la rend à Steam, en mode
+  interactif, jamais en silencieux, et le dossier de Steam reste interdit (`PathSafetyPolicy`). Comportement
+  figé par `LauncherGameTests`. Epic Games n'écrit pas d'entrée de désinstallation pour ses jeux : ils
+  restent gérés depuis le launcher Epic, hors du périmètre d'AgenStart.
 
 À chaque phase : entrée PASSATION (en ajout seulement), CHANGELOG, et section « RAIDER review »
 dans la PR.
