@@ -660,3 +660,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Restauration documentée (ADR-0005 §4) : `schtasks /create /tn "<chemin>" /xml <fichier>` ; `reg import <fichier> /reg:64` puis redémarrage de `mpssvc` ou de Windows. Jamais exécutée sur une machine jetable.
 - TaskScheduler NuGet : Learn, non adopté.
 - Risques : XML de tâche à caractères non ASCII possiblement altéré (page de code de schtasks) ; export/suppression réels jamais lancés.
+
+## 2026-12-15 15:42 — #170 P6 désinstallation : MSIX, orphelins, launchers
+
+- P6a (#171, fusionnée) : applications MSIX de l'utilisateur listées depuis le dépôt AppModel de HKCU, retrait par `winget uninstall --id MSIX\…` ; frameworks, ressources, apps système, winget, Store et Sécurité Windows exclus.
+- P6b (#172, fusionnée) : dossiers de `Program Files` non revendiqués listés avec la source `orphan`, en lecture seule (aucune étape officielle, confiance plafonnée à Moyenne, jamais présélectionnés, helper élevé ne connaît pas `orphan`). Suppression = phase future : revérifier sur un inventaire frais + chemins d'image des services.
+- P6c (#174, ferme #170) : test figeant le renvoi d'un jeu Steam à Steam (interactif) ; Epic hors périmètre (pas d'entrée de désinstallation).
+- Suivi ouvert : #173 (`WinGetPackageId` jamais rempli pour les entrées du registre).
+- Non vérifié : inventaire des orphelins sur la vraie machine (faux positifs possibles, sans risque tant que rien n'est supprimable).
