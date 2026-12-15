@@ -36,7 +36,7 @@
     <Border Classes="notice" IsVisible="{Binding HasNotice}">
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
         <TextBlock Classes="glyph" Text="&#xE7BA;" Foreground="{DynamicResource AgenBadgeWarningBrush}" VerticalAlignment="Top" Margin="0,2,0,0" />
-        <TextBlock Grid.Column="1" Classes="rowHint" Text="{Binding Notice}" TextWrapping="Wrap" Margin="0" />
+        <TextBlock Grid.Column="1" Classes="rowHint" AutomationProperties.LiveSetting="Polite" Text="{Binding Notice}" TextWrapping="Wrap" Margin="0" />
       </Grid>
     </Border>
 
@@ -200,7 +200,12 @@
                 <Border Height="1" Background="{DynamicResource AgenSeparatorBrush}" />
 
                 <StackPanel Spacing="6" IsVisible="{Binding IsReady}">
-                  <Button Classes="primary" HorizontalAlignment="Left" Content="{DynamicResource Uninstall.Run.Action}" Command="{Binding StartCommand}" IsEnabled="{Binding IsAvailable}" />
+                  <Button Classes="primary" HorizontalAlignment="Left" Command="{Binding StartCommand}" IsEnabled="{Binding IsAvailable}" AutomationProperties.Name="{DynamicResource Uninstall.Run.Action}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBlock Classes="glyph" Text="&#xEA18;" FontSize="14" Foreground="{Binding $parent[Button].Foreground}" IsVisible="{Binding ShowElevationNote}" />
+                      <TextBlock Text="{DynamicResource Uninstall.Run.Action}" />
+                    </StackPanel>
+                  </Button>
                   <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Run.Unavailable}" IsVisible="{Binding !IsAvailable}" TextWrapping="Wrap" Margin="0" />
                 </StackPanel>
 
@@ -216,7 +221,12 @@
                     </StackPanel>
                     <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Run.Irreversible}" TextWrapping="Wrap" Margin="0" Foreground="{DynamicResource AgenWarningBrush}" />
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                      <Button Classes="primary" Content="{DynamicResource Uninstall.Run.Confirm}" Command="{Binding ConfirmCommand}" />
+                      <Button Classes="primary" Command="{Binding ConfirmCommand}" AutomationProperties.Name="{DynamicResource Uninstall.Run.Confirm}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                          <TextBlock Classes="glyph" Text="&#xEA18;" FontSize="14" Foreground="{Binding $parent[Button].Foreground}" IsVisible="{Binding ShowElevationNote}" />
+                          <TextBlock Text="{DynamicResource Uninstall.Run.Confirm}" />
+                        </StackPanel>
+                      </Button>
                       <Button Classes="secondary" Content="{DynamicResource Uninstall.Run.Cancel}" Command="{Binding CancelCommand}" />
                     </StackPanel>
                   </StackPanel>
@@ -228,7 +238,7 @@
                 </StackPanel>
 
                 <StackPanel Spacing="6" IsVisible="{Binding IsFinished}">
-                  <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding ResultText}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   <TextBlock Classes="rowHint" Text="{Binding LeftRunningText}" IsVisible="{Binding HasLeftRunning}" TextWrapping="Wrap" Margin="0" />
                   <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Run.LeftoversLater}" IsVisible="{Binding Succeeded}" TextWrapping="Wrap" Margin="0" />
                   <SelectableTextBlock Classes="rowHint" Text="{Binding JournalText}" IsVisible="{Binding HasJournal}" TextWrapping="Wrap" Margin="0" />
