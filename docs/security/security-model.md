@@ -93,7 +93,7 @@ Standard-user operations include:
 - invoking WinGet without self-elevation;
 - verifying post-installation state;
 - writing AgenStart user-scoped logs/configuration;
-- opt-in telemetry described by #15.
+- opt-in telemetry described by #15 (ADR-0011).
 
 ### Installer elevation
 
@@ -389,7 +389,7 @@ Normal logs must not intentionally include:
 
 Provider stdout/stderr may contain paths/usernames or installer-specific data. It must therefore not be uploaded automatically. If retained locally for troubleshooting, retention and redaction must be bounded; explicit diagnostic export is preferred for detailed raw logs.
 
-Telemetry remains governed by #15 and must use a restricted telemetry DTO rather than serializing machine inventory or logs wholesale.
+Telemetry is governed by ADR-0011 (`docs/design/2026-12-15-privacy-first-telemetry.md`) and must use a restricted telemetry DTO rather than serializing machine inventory or logs wholesale.
 
 ## Installation verification
 
