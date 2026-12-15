@@ -25,19 +25,19 @@ Remarque : sources vues en extrait de recherche, sauf la page Microsoft sur les 
 | # | Recommandation | Source | Statut |
 |---|---|---|---|
 | 1 | Guide « Windows protège votre PC » (SmartScreen, Exécuter quand même, SHA-256, Smart App Control) dans le README et le site | S8, S9 | Fait, lot 1 (`feat/ux-research-smartscreen`). Les versions publient bien un `.exe.sha256.txt` (vérifié sur v0.4.1). |
-| 2 | `AutomationProperties.LiveSetting="Polite"` sur les états qui changent | S1 | Lot 2 (`feat/ux-accessibility`). La propriété existe dans Avalonia 12.1.2. |
-| 3 | Cibles de clic ≥ 24 × 24 | S2 | Lot 2. |
-| 4 | Pas d'information portée par la seule couleur | S3 | Lot 2. Les badges de recommandation ont déjà icône et texte. |
-| 5 | Contraste du gris « muted » | S4 | Lot 2. Seule la palette Apple passe sous 4,5:1 (fond SoftTeal). |
-| 6 | Bouclier sur les actions qui demandent l'élévation | S7 | Lot 2, seulement dans la désinstallation : c'est la seule vue dont le view-model connaît l'élévation. |
-| 7 | Progression numérotée « 3 sur 12 » avec l'élément et la phase | S10 | Lot 3 (`feat/ux-install-feedback`). Élément et phase existent déjà (#124, #126) ; il manque le numéro. |
-| 8 | Erreurs WinGet en langage clair, cause et action, détails repliés | S6 | Lot 3. |
-| 9 | Espace disque requis / libre avant l'installation | S10 | Lot 3, seulement si la taille des paquets est connue avant l'installation. |
-| 10 | Raison de recommandation non tronquée | S10 | Lot 4 (`feat/ux-clarity`). |
-| 11 | États vides utiles, jamais « vide » pendant le chargement | S11 | Lot 4. La désinstallation a déjà ses états chargement et aucun résultat. |
+| 2 | `AutomationProperties.LiveSetting="Polite"` sur les états qui changent | S1 | Fait, lot 2 (#145). La propriété existe dans Avalonia 12.1.2. |
+| 3 | Cibles de clic ≥ 24 × 24 | S2 | Fait, lot 2 (#145) : cases à cocher portées à 24 px, les boutons l'étaient déjà. |
+| 4 | Pas d'information portée par la seule couleur | S3 | Déjà couvert, vérifié au lot 2. Les badges de recommandation ont déjà icône et texte. |
+| 5 | Contraste du gris « muted » | S4 | Fait, lot 2 (#145) : #6E6E73 → #636368. Seule la palette Apple passe sous 4,5:1 (fond SoftTeal). |
+| 6 | Bouclier sur les actions qui demandent l'élévation | S7 | Fait, lot 2 (#145), seulement dans la désinstallation : c'est la seule vue dont le view-model connaît l'élévation. |
+| 7 | Progression numérotée « 3 sur 12 » avec l'élément et la phase | S10 | Fait, lot 3 (#147). Élément et phase existaient déjà (#124, #126). |
+| 8 | Erreurs WinGet en langage clair, cause et action, détails repliés | S6 | Fait, lot 3 (#147). Le message brut et le code restent dans « Détails techniques », replié. |
+| 9 | Espace disque requis / libre avant l'installation | S10 | Non fait : aucune taille de paquet n'est connue avant l'installation (catalogue sans taille, `BytesRequired` seulement au téléchargement). |
+| 10 | Raison de recommandation non tronquée | S10 | Fait, lot 4 (#149). |
+| 11 | États vides utiles, jamais « vide » pendant le chargement | S11 | Fait, lot 4 (#149). La désinstallation a déjà ses états chargement et aucun résultat. |
 | 12 | « Exporter cette configuration » | — | Déjà livré (#130) : le bouton est activé par `MainWindow` dès qu'il y a un rapport. |
-| 13 | Lien « Signaler un problème » vers un ticket GitHub prérempli, sans donnée personnelle | S6 | Lot 4. |
-| 14 | « applications » plutôt que « paquets » côté utilisateur | S5 | Lot 4. |
+| 13 | Lien « Signaler un problème » vers un ticket GitHub prérempli, sans donnée personnelle | S6 | Fait, lot 4 (#149). |
+| 14 | « applications » plutôt que « paquets » côté utilisateur | S5 | Fait, lot 4 (#149). |
 
 ## Hors périmètre
 
