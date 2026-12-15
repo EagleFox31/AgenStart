@@ -1,0 +1,32 @@
+{
+  "$comment": "Closed allow-list of opt-in telemetry (ADR-0011, docs/design/2026-12-15-privacy-first-telemetry.md section 2). Client and server both validate against this file; tests keep it equal to the client DTOs.",
+  "schema": 1,
+  "maxEventsPerBatch": 50,
+  "maxCount": 500,
+  "envelope": ["schema", "installationId", "appVersion", "platform", "osFamily", "architecture", "events"],
+  "events": {
+    "installation_registered": ["day", "device"],
+    "setup_started": ["day", "profileId"],
+    "setup_completed": ["day", "profileId", "appsSucceeded", "appsFailed"],
+    "profile_selected": ["day", "profileId"],
+    "package_install_succeeded": ["day", "applicationId", "provider"],
+    "package_install_failed": ["day", "applicationId", "provider", "failureCategory"]
+  },
+  "device": ["manufacturer", "formFactor", "ramBucket", "storageKind", "gpuClass"],
+  "values": {
+    "platform": ["unknown", "windows", "macos"],
+    "osFamily": ["other", "windows-10", "windows-11", "windows-other"],
+    "architecture": ["unknown", "x64", "arm64", "x86"],
+    "manufacturer": ["other", "lenovo", "dell", "hp", "asus", "acer", "microsoft", "apple", "msi", "samsung", "huawei", "gigabyte", "razer", "dynabook", "fujitsu", "medion"],
+    "formFactor": ["unknown", "laptop", "desktop", "virtual"],
+    "ramBucket": ["unknown", "<8", "8-15", "16-31", "32-63", "64+"],
+    "storageKind": ["unknown", "ssd", "hdd"],
+    "gpuClass": ["unknown", "integrated", "dedicated"],
+    "provider": ["winget", "homebrew"],
+    "failureCategory": ["Succeeded", "AlreadyInstalled", "NotFound", "Ambiguous", "NoApplicableInstaller", "SourceUnavailable", "AgreementRequired", "RequiresElevation", "BlockedByPolicy", "IntegrityFailure", "NetworkFailure", "RebootRequired", "CancelledByUser", "Cancelled", "TimedOut", "ProviderUnavailable", "Failed"]
+  },
+  "patterns": {
+    "catalogueId": "^[a-z0-9][a-z0-9.-]{0,63}$",
+    "appVersion": "^\\d{1,4}\\.\\d{1,4}\\.\\d{1,6}(-[0-9A-Za-z.]{1,32})?$"
+  }
+}

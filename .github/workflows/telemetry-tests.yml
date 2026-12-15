@@ -1,0 +1,47 @@
+name: Telemetry tests
+
+on:
+  push:
+    paths:
+      - "src/AgenStart.Telemetry/**"
+      - "src/AgenStart.Core/**"
+      - "src/AgenStart.PackageManagement/**"
+      - "tests/AgenStart.Telemetry.Tests/**"
+      - "docs/product/telemetry-allowlist.json"
+      - ".github/workflows/telemetry-tests.yml"
+      - "global.json"
+  pull_request:
+    paths:
+      - "src/AgenStart.Telemetry/**"
+      - "src/AgenStart.Core/**"
+      - "src/AgenStart.PackageManagement/**"
+      - "tests/AgenStart.Telemetry.Tests/**"
+      - "docs/product/telemetry-allowlist.json"
+      - ".github/workflows/telemetry-tests.yml"
+      - "global.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore
+        run: dotnet restore tests/AgenStart.Telemetry.Tests/AgenStart.Telemetry.Tests.csproj
+
+      - name: Build
+        run: dotnet build tests/AgenStart.Telemetry.Tests/AgenStart.Telemetry.Tests.csproj --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --project tests/AgenStart.Telemetry.Tests/AgenStart.Telemetry.Tests.csproj --configuration Release --no-build
