@@ -1,0 +1,14 @@
+{
+  "name": "agenstart-telemetry-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "migrate:local": "wrangler d1 migrations apply agenstart-telemetry --local",
+    "migrate:remote": "wrangler d1 migrations apply agenstart-telemetry --remote",
+    "deploy:cron": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.148.0"
+  }
+}
