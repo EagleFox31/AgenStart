@@ -683,3 +683,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Tests : Platform.Windows 305 (14 nouveaux, fakes), autres suites inchangées et vertes ; CI verte. Essai réel en lecture seule (index + manifeste) OK.
 - Limites connues : dépendances, accords et `ExpectedReturnCodes` des manifestes non gérés ; repli seulement si le client manque (pas s'il est en panne).
 - Verrous : aucun. Prochaine étape : aucune sur ce sujet. Non vérifié : installation réelle sur une machine sans winget.
+
+## 2026-12-15 17:11 — #15 conception télémétrie livrée
+
+- PR #181 fusionnée (docs seulement) : `docs/design/2026-12-15-privacy-first-telemetry.md`, `docs/adr/0011-privacy-first-telemetry.md`, renvoi dans `docs/security/security-model.md`. #15 fermée.
+- Décisions : opt-in par défaut off, liste fermée de champs (pas de modèle, pas d IP), assemblage `AgenStart.Telemetry` sans dépendance Windows, UUID aléatoire, Pages Functions + D1 gratuit, brut 30 j, publication k >= 20.
+- Aucun code écrit. Prochaine étape : les 4 étapes de livraison (section 9 du design), à ouvrir en issues si validé.
+- Verrous : aucun.
