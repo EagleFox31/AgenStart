@@ -21,7 +21,8 @@ public sealed record WinGetProviderOptions(
     IWinGetComClient? ComClient = null,
     string? PreparationRoot = null,
     Action<string>? OnDownloadFallback = null,
-    TimeSpan? DownloadTimeout = null)
+    TimeSpan? DownloadTimeout = null,
+    IWinGetCatalogueSource? Catalogue = null)
 {
     internal void Validate()
     {
