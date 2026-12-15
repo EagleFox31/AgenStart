@@ -43,7 +43,9 @@ public sealed class OnboardingTests
         var outcomes = Track(onboarding);
         await onboarding.StartAsync(firstRun: true);
 
-        onboarding.ContinueToUsageCommand.Execute(null);
+        onboarding.ContinueCommand.Execute(null);
+        Assert.Equal(OnboardingStep.Consent, onboarding.Step);
+        onboarding.DeclineTelemetryCommand.Execute(null);
         Assert.Equal(OnboardingStep.Usage, onboarding.Step);
         await onboarding.ScanAndBuildAsync();
 
@@ -118,7 +120,7 @@ public sealed class OnboardingTests
 
         await onboarding.ScanAndBuildAsync();
         Assert.Equal(OnboardingStep.BuildFailed, onboarding.Step);
-        Assert.Equal(4, onboarding.StepNumber);
+        Assert.Equal(5, onboarding.StepNumber);
 
         onboarding.BackToUsageCommand.Execute(null);
         Assert.Equal(OnboardingStep.Usage, onboarding.Step);
@@ -155,18 +157,40 @@ public sealed class OnboardingTests
     public async Task Commands_only_work_on_their_own_step()
     {
         var (onboarding, _, _, _) = Create();
-        Assert.False(onboarding.ContinueToUsageCommand.CanExecute(null));
-        onboarding.ContinueToUsageCommand.Execute(null);
+        Assert.False(onboarding.ContinueCommand.CanExecute(null));
+        onboarding.ContinueCommand.Execute(null);
         Assert.Equal(OnboardingStep.Splash, onboarding.Step);
 
         await onboarding.StartAsync(firstRun: true);
-        Assert.True(onboarding.ContinueToUsageCommand.CanExecute(null));
+        Assert.True(onboarding.ContinueCommand.CanExecute(null));
+        Assert.False(onboarding.ShareTelemetryCommand.CanExecute(null));
         Assert.False(onboarding.BackToLanguageCommand.CanExecute(null));
         Assert.False(onboarding.RetryBuildCommand.CanExecute(null));
 
-        onboarding.ContinueToUsageCommand.Execute(null);
+        await ToUsage(onboarding);
         onboarding.BackToLanguageCommand.Execute(null);
         Assert.Equal(OnboardingStep.Language, onboarding.Step);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_consent_step_offers_share_and_not_now_and_is_off_until_share(bool share)
+    {
+        var (onboarding, settings, _, _) = Create();
+        await onboarding.StartAsync(firstRun: true);
+        onboarding.ContinueCommand.Execute(null);
+
+        Assert.Equal(OnboardingStep.Consent, onboarding.Step);
+        Assert.Equal(2, onboarding.StepNumber);
+        Assert.False(settings.TelemetryEnabled);
+        Assert.True(onboarding.ShareTelemetryCommand.CanExecute(null));
+        Assert.True(onboarding.DeclineTelemetryCommand.CanExecute(null));
+
+        (share ? onboarding.ShareTelemetryCommand : onboarding.DeclineTelemetryCommand).Execute(null);
+
+        Assert.Equal(OnboardingStep.Usage, onboarding.Step);
+        Assert.Equal(share, settings.TelemetryEnabled);
     }
 
     [Fact]
@@ -222,8 +246,13 @@ public sealed class OnboardingTests
 
     private static async Task ToUsage(OnboardingViewModel onboarding)
     {
-        await onboarding.StartAsync(firstRun: true);
-        onboarding.ContinueToUsageCommand.Execute(null);
+        if (onboarding.Step == OnboardingStep.Splash)
+        {
+            await onboarding.StartAsync(firstRun: true);
+        }
+
+        onboarding.ContinueCommand.Execute(null);
+        onboarding.DeclineTelemetryCommand.Execute(null);
     }
 
     private static List<OnboardingOutcome> Track(OnboardingViewModel onboarding)
@@ -251,6 +280,8 @@ public sealed class OnboardingTests
         public IReadOnlyList<LanguageOption> LanguageOptions { get; } = [new("en", "English"), new("fr", "Français")];
 
         public LanguageOption SelectedLanguage { get; set; } = new("en", "English");
+
+        public bool TelemetryEnabled { get; set; }
 
         public int Completions { get; private set; }
 

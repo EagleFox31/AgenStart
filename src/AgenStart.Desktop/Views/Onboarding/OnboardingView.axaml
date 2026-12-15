@@ -29,7 +29,7 @@
           <TextBlock Classes="hint" VerticalAlignment="Center" Margin="12,0,0,0">
             <Run Text="{DynamicResource Onboarding.Step}" />
             <Run Text="{Binding StepNumber}" />
-            <Run Text="/ 4" />
+            <Run Text="/ 5" />
           </TextBlock>
         </StackPanel>
 
@@ -48,11 +48,24 @@
               </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Classes="primary large" Content="{DynamicResource Onboarding.Continue}" Command="{Binding ContinueToUsageCommand}" />
+              <Button Classes="primary large" Content="{DynamicResource Onboarding.Continue}" Command="{Binding ContinueCommand}" />
             </StackPanel>
           </StackPanel>
 
-          <!-- 2. Uses -->
+          <!-- 2. Consent: both answers carry the same weight, nothing is shared by default -->
+          <StackPanel IsVisible="{Binding IsConsent}" Spacing="20">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="pageTitle" Text="{DynamicResource Onboarding.Consent.Title}" />
+              <TextBlock Classes="subtitle" Text="{DynamicResource Onboarding.Consent.Body}" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Classes="hint" Text="{DynamicResource Onboarding.Consent.Detail}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="secondary large" Content="{DynamicResource Onboarding.Consent.Share}" Command="{Binding ShareTelemetryCommand}" />
+              <Button Classes="secondary large" Content="{DynamicResource Onboarding.Consent.NotNow}" Command="{Binding DeclineTelemetryCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 3. Uses -->
           <StackPanel IsVisible="{Binding IsUsage}" Spacing="20">
             <StackPanel Spacing="6">
               <TextBlock Classes="pageTitle" Text="{DynamicResource Onboarding.Usage.Title}" />
@@ -81,7 +94,7 @@
             </StackPanel>
           </StackPanel>
 
-          <!-- 3-4. Scan, then recommendations -->
+          <!-- 4-5. Scan, then recommendations -->
           <StackPanel IsVisible="{Binding IsWorking}" Spacing="14">
             <TextBlock Classes="pageTitle" Text="{Binding ProgressTitle}" />
             <TextBlock Classes="subtitle" Text="{Binding ProgressLabel}" TextWrapping="Wrap" />

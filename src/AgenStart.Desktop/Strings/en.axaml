@@ -165,6 +165,11 @@
   <x:String x:Key="Onboarding.BuildFailed.Detail">Try again, or change your uses.</x:String>
   <x:String x:Key="Onboarding.BuildFailed.Title">Recommendations could not be prepared</x:String>
   <x:String x:Key="Onboarding.Building.Title">Preparing your recommendations</x:String>
+  <x:String x:Key="Onboarding.Consent.Body">Help improve AgenStart by sharing anonymous usage and hardware statistics. AgenStart never sends personal files, account information, serial numbers or browsing data.</x:String>
+  <x:String x:Key="Onboarding.Consent.Detail">Nothing is shared unless you choose Share. In Settings you can turn it off at any time and see exactly what would be sent.</x:String>
+  <x:String x:Key="Onboarding.Consent.NotNow">Not now</x:String>
+  <x:String x:Key="Onboarding.Consent.Share">Share</x:String>
+  <x:String x:Key="Onboarding.Consent.Title">Help improve AgenStart?</x:String>
   <x:String x:Key="Onboarding.Continue">Continue</x:String>
   <x:String x:Key="Onboarding.GoHome">Go to Home</x:String>
   <x:String x:Key="Onboarding.Language.Subtitle">You can change it later in Settings.</x:String>
@@ -326,7 +331,6 @@
   <x:String x:Key="Settings.LocalFirst">Local-first</x:String>
   <x:String x:Key="Settings.Manage">Manage</x:String>
   <x:String x:Key="Settings.ManageExportedSetups">Manage exported setups</x:String>
-  <x:String x:Key="Settings.NotAvailableYetNoTelemetry">Not available yet. No telemetry is sent by this build. Privacy-first telemetry is tracked in #15.</x:String>
   <x:String x:Key="Settings.PackageAgreements">App agreements</x:String>
   <x:String x:Key="Settings.PackageProvider">Package provider</x:String>
   <x:String x:Key="Settings.Privacy">Privacy</x:String>
@@ -340,6 +344,9 @@
   <x:String x:Key="Settings.Status.SaveFailed">AgenStart could not save the local preference.</x:String>
   <x:String x:Key="Settings.Status.Saved">Preferences saved locally.</x:String>
   <x:String x:Key="Settings.Status.StoredOnDevice">Stored only on this device.</x:String>
+  <x:String x:Key="Settings.TelemetryHint">Off unless you opt in. Anonymous usage and hardware statistics only: never personal files, account information, serial numbers or browsing data.</x:String>
+  <x:String x:Key="Settings.TelemetryPreview">View what AgenStart shares</x:String>
+  <x:String x:Key="Settings.TelemetryPreviewEmpty">Nothing is waiting to be sent.</x:String>
   <x:String x:Key="Settings.Theme">Theme</x:String>
   <x:String x:Key="Settings.ThinkSharpBuildWhatMatters">Think sharp. Build what matters.</x:String>
   <x:String x:Key="Settings.ThisRemovesSetupHistoryAnd">This removes setup history and resets local preferences. Installed applications are not touched.</x:String>

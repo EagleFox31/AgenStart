@@ -12,6 +12,7 @@ public enum OnboardingStep
 {
     Splash,
     Language,
+    Consent,
     Usage,
     Scanning,
     ScanFailed,
@@ -34,6 +35,9 @@ public interface IOnboardingSettings
 
     /// <summary>Setting it applies the language at once and saves it.</summary>
     LanguageOption SelectedLanguage { get; set; }
+
+    /// <summary>Anonymous usage statistics; off until the user chooses Share (ADR-0011).</summary>
+    bool TelemetryEnabled { get; set; }
 
     Task CompleteOnboardingAsync();
 }
@@ -92,7 +96,9 @@ public sealed class OnboardingViewModel : StepViewModelBase
             Options[0].IsSelected = true;
         }
 
-        ContinueToUsageCommand = new RelayCommand(() => GoTo(OnboardingStep.Language, OnboardingStep.Usage), () => Step == OnboardingStep.Language);
+        ContinueCommand = new RelayCommand(() => GoTo(OnboardingStep.Language, OnboardingStep.Consent), () => Step == OnboardingStep.Language);
+        ShareTelemetryCommand = new RelayCommand(() => AnswerConsent(share: true), () => Step == OnboardingStep.Consent);
+        DeclineTelemetryCommand = new RelayCommand(() => AnswerConsent(share: false), () => Step == OnboardingStep.Consent);
         BackToLanguageCommand = new RelayCommand(() => GoTo(OnboardingStep.Usage, OnboardingStep.Language), () => Step == OnboardingStep.Usage);
         StartScanCommand = new RelayCommand(() => _ = ScanAndBuildAsync(), () => Step == OnboardingStep.Usage && SelectedProfiles != UserProfile.None);
         RetryScanCommand = new RelayCommand(() => _ = ScanAndBuildAsync(), () => Step == OnboardingStep.ScanFailed);
@@ -119,6 +125,7 @@ public sealed class OnboardingViewModel : StepViewModelBase
             OnPropertyChanged(nameof(IsActive));
             OnPropertyChanged(nameof(IsSplash));
             OnPropertyChanged(nameof(IsLanguage));
+            OnPropertyChanged(nameof(IsConsent));
             OnPropertyChanged(nameof(IsUsage));
             OnPropertyChanged(nameof(IsWorking));
             OnPropertyChanged(nameof(IsScanning));
@@ -136,6 +143,8 @@ public sealed class OnboardingViewModel : StepViewModelBase
 
     public bool IsLanguage => Step == OnboardingStep.Language;
 
+    public bool IsConsent => Step == OnboardingStep.Consent;
+
     public bool IsUsage => Step == OnboardingStep.Usage;
 
     public bool IsScanning => Step == OnboardingStep.Scanning;
@@ -149,13 +158,14 @@ public sealed class OnboardingViewModel : StepViewModelBase
 
     public bool IsBuildFailed => Step == OnboardingStep.BuildFailed;
 
-    /// <summary>1-based position in the four visible steps (language, uses, scan, recommendations).</summary>
+    /// <summary>1-based position in the five visible steps (language, consent, uses, scan, recommendations).</summary>
     public int StepNumber => Step switch
     {
         OnboardingStep.Language => 1,
-        OnboardingStep.Usage => 2,
-        OnboardingStep.Scanning or OnboardingStep.ScanFailed => 3,
-        OnboardingStep.Building or OnboardingStep.BuildFailed => 4,
+        OnboardingStep.Consent => 2,
+        OnboardingStep.Usage => 3,
+        OnboardingStep.Scanning or OnboardingStep.ScanFailed => 4,
+        OnboardingStep.Building or OnboardingStep.BuildFailed => 5,
         _ => 0
     };
 
@@ -189,7 +199,11 @@ public sealed class OnboardingViewModel : StepViewModelBase
 
     public bool ProgressIndeterminate => !IsBuilding || _buildProgress.Indeterminate;
 
-    public RelayCommand ContinueToUsageCommand { get; }
+    public RelayCommand ContinueCommand { get; }
+
+    public RelayCommand ShareTelemetryCommand { get; }
+
+    public RelayCommand DeclineTelemetryCommand { get; }
 
     public RelayCommand BackToLanguageCommand { get; }
 
@@ -354,9 +368,17 @@ public sealed class OnboardingViewModel : StepViewModelBase
         }
     }
 
+    private void AnswerConsent(bool share)
+    {
+        _settings.TelemetryEnabled = share;
+        GoTo(OnboardingStep.Consent, OnboardingStep.Usage);
+    }
+
     private void RefreshCommands()
     {
-        ContinueToUsageCommand.RaiseCanExecuteChanged();
+        ContinueCommand.RaiseCanExecuteChanged();
+        ShareTelemetryCommand.RaiseCanExecuteChanged();
+        DeclineTelemetryCommand.RaiseCanExecuteChanged();
         BackToLanguageCommand.RaiseCanExecuteChanged();
         StartScanCommand.RaiseCanExecuteChanged();
         RetryScanCommand.RaiseCanExecuteChanged();

@@ -17,9 +17,11 @@ using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels;
 using AgenStart.Desktop.ViewModels.Onboarding;
 using AgenStart.Desktop.ViewModels.Steps;
+using AgenStart.Platform.Windows.Inventory;
 using AgenStart.Platform.Windows.Tuning;
 using AgenStart.Platform.Windows.Uninstall;
 using AgenStart.Recommendations;
+using AgenStart.Telemetry;
 using AgenStart.Tuning;
 
 namespace AgenStart.Desktop.Views;
@@ -35,6 +37,7 @@ public sealed partial class MainWindow : Window
     private readonly MainWindowViewModel _viewModel;
     private readonly LocalExperienceViewModel _localExperience;
     private readonly OnboardingViewModel _onboarding;
+    private ComputerSystemInfo? _computerSystem;
     private bool _firstRun;
     private readonly SetupProfileSerializer _setupProfileSerializer = new();
     private readonly SoftwareCatalogueLoader _catalogueLoader = new();
@@ -52,7 +55,8 @@ public sealed partial class MainWindow : Window
         _localExperience = new LocalExperienceViewModel(
             themes: AvaloniaThemeService.Shared,
             localization: AvaloniaLocalizationService.Shared,
-            initialSettings: initialSettings);
+            initialSettings: initialSettings,
+            telemetry: new TelemetryClient(HttpTelemetrySender.FromEnvironment()));
         _viewModel = new MainWindowViewModel(
             uninstallPlanExportTarget: new StorageProviderUninstallPlanExportTarget(
                 () => StorageProvider,
@@ -82,6 +86,7 @@ public sealed partial class MainWindow : Window
         DataContext = _viewModel;
 
         OnboardingControl.DataContext = _onboarding;
+        _viewModel.Overview.PropertyChanged += Overview_OnPropertyChanged;
         _onboarding.Completed += Onboarding_OnCompleted;
         HistoryControl.DataContext = _localExperience;
         SettingsControl.DataContext = _localExperience;
@@ -652,8 +657,26 @@ public sealed partial class MainWindow : Window
         }, DispatcherPriority.Loaded);
     }
 
+    private async void Overview_OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not ("" or nameof(OverviewViewModel.Snapshot)) || _viewModel.Overview.Snapshot is not { } snapshot)
+        {
+            return;
+        }
+
+        // Read-only WMI query, once per session, off the UI thread.
+        _computerSystem ??= await Task.Run(WindowsComputerSystemReader.Read).ConfigureAwait(true);
+        _localExperience.ReportMachine(
+            snapshot,
+            _computerSystem.Manufacturer,
+            TelemetryDeviceMapper.MapFormFactor(_computerSystem.PcSystemType, _computerSystem.Manufacturer, _computerSystem.Model));
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
+        _viewModel.Overview.PropertyChanged -= Overview_OnPropertyChanged;
+        // Best effort: what is queued gets one bounded attempt (5 s timeout per try) before the process ends.
+        _localExperience.FlushTelemetryAtExitAsync().Wait(TimeSpan.FromSeconds(6));
         _viewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
         _viewModel.GuideAnchorRequested -= ViewModel_OnGuideAnchorRequested;
         _viewModel.Review.PropertyChanged -= ViewModel_OnPropertyChanged;
