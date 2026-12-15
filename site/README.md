@@ -23,8 +23,8 @@ The primary CTA resolves the latest published GitHub release at runtime and pref
 
 ## Deployment
 
-The primary production deployment is **Vercel**, with `https://agenstart.trigenys.com/` as the canonical public URL.
+Production is served by **Cloudflare Pages** (project `agenstart`, `https://agenstart.pages.dev/`) through Cloudflare's native GitHub integration, with `https://agenstart.trigenys.com/` as the canonical public URL. See [ADR-0008](../docs/adr/0008-landing-cloudflare-pages-git-integration.md).
 
-The repository-level `vercel.json` prepares the canonical landing assets with `node site/build-assets.mjs` and publishes the `site/` directory as a static site. Connect the GitHub repository to Vercel so pushes to `main` deploy automatically.
+Cloudflare builds every push: production branch `main`, build command `node site/build-assets.mjs`, output directory `site`. Other branches get preview deployments. No deployment secret or workflow lives in this repository; the settings live in the Cloudflare project.
 
 The existing `.github/workflows/landing-pages.yml` workflow can remain as a GitHub Pages mirror/fallback, but all canonical metadata points to the Trigenys domain.
