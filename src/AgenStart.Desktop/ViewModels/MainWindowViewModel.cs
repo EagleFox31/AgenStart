@@ -95,7 +95,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         // nothing that can uninstall, delete, launch or write to the registry. The official uninstall
         // runner is only passed in when the experimental setting is on (see MainWindow).
         Uninstall = new UninstallViewModel(
-            programInventory ?? new WindowsInstalledProgramInventory(),
+            programInventory ?? new OrphanFolderInventory(new WindowsInstalledProgramInventory(), new WindowsFileSystemProbe(), new WindowsKnownFolderResolver()),
             ui,
             _text,
             uninstallPlanSource ?? new UninstallPlanService(

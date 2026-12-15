@@ -24,6 +24,7 @@ public static class InstalledProgramId
         ProgramSource.Registry => "registry",
         ProgramSource.WinGet => "winget",
         ProgramSource.Msix => "msix",
+        ProgramSource.Orphan => "orphan",
         _ => throw new ArgumentOutOfRangeException(nameof(source), source, "Unknown program source.")
     };
 }

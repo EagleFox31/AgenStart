@@ -52,6 +52,21 @@ public static class ConfidenceScorer
         _ => ConfidenceLevel.Low
     };
 
+    /// <summary>The best score an orphan folder's leftover may reach: no uninstall entry vouches for it.</summary>
+    public const int OrphanCeiling = HighThreshold - 1;
+
+    /// <summary>
+    /// Caps the score of a leftover of an orphan folder at Medium, so it is never pre-selected (P6b). The
+    /// reason "orphan-folder" carries the difference, so the reasons still add up to the score.
+    /// </summary>
+    public static ConfidenceScore CapForOrphan(ConfidenceScore confidence)
+    {
+        ArgumentNullException.ThrowIfNull(confidence);
+        return confidence.Score <= OrphanCeiling
+            ? confidence
+            : new ConfidenceScore(OrphanCeiling, LevelOf(OrphanCeiling), [.. confidence.Reasons, new ConfidenceReason("orphan-folder", OrphanCeiling - confidence.Score)]);
+    }
+
     /// <summary>Only high-confidence items are pre-selected, and user data never is.</summary>
     public static bool IsPreselected(ConfidenceScore confidence, DataClass dataClass)
     {

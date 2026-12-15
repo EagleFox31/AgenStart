@@ -472,7 +472,14 @@ Chaque phase doit passer :
 - MSIX / Appx (**livré, P6a**) : inventaire HKCU en lecture seule, retrait par winget (`MSIX\…`),
   sans `--source` ni `--scope` ; frameworks, paquets de ressources, applications système, winget,
   Store et Sécurité Windows exclus.
-- Orphelins de `Program Files`.
+- Orphelins de `Program Files` (**livré en lecture seule, P6b**) : un dossier enfant de `Program Files` ou
+  `Program Files (x86)` qu'aucun programme inventorié ne revendique (emplacement, commande de
+  désinstallation, nom ou éditeur) apparaît avec la source `orphan`. Dossiers de Windows, des runtimes et
+  des pilotes exclus (liste dans `OrphanFolderInventory`), liens ignorés, zones interdites de
+  `PathSafetyPolicy` respectées. Confiance plafonnée à Moyenne, jamais présélectionné ; aucune étape
+  officielle, donc aucun nettoyage proposé, et le helper élevé ne connaît pas la source `orphan`. La
+  suppression viendra dans une phase distincte, avec revérification sur un inventaire frais et contrôle
+  des chemins de services.
 - Launchers Steam et Epic.
 
 À chaque phase : entrée PASSATION (en ajout seulement), CHANGELOG, et section « RAIDER review »
