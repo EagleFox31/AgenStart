@@ -591,3 +591,13 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - 4 nouvelles clés dans les 4 palettes (`AgenWindowBrush`, `AgenPillRadius`, `AgenTitleWeight`, `AgenCheckOnBrush`) ; les autres thèmes gardent leur rendu.
 - Accent gardé à #0071E3 (contraste AA avec texte blanc) au lieu de #007AFF.
 - Non fait : curseur glissant animé du contrôle segmenté, transitions à ressort, séparateurs décalés ; Mica non vérifié sur une vraie fenêtre Windows.
+
+## 2026-12-15 10:18 — Optimisation : mode d'alimentation et fichier d'hibernation (#140, PR #155)
+
+- `power.high-performance` : mode Performances élevées via `PowerSetActiveScheme`, en portée utilisateur (sans élévation). Le GUID d'origine est journalisé. Recommandé pour Gaming.
+- `power.hibernation-file-reduced` : nouveau mécanisme `hibernation-file-type`. Il passe par `powercfg /hibernate /type reduced`, en portée machine élevée, et journalise le type précédent. Réservé aux machines modestes.
+- Nouvelle applicabilité `requiresNoBattery` (`GetSystemPowerStatus`) : une batterie, ou une lecture inconnue, masque les deux réglages.
+- Mode absent ou hibernation désactivée : « non disponible ». État illisible : « inconnu ». Catalogue `2026.12.15-p4`, ADR-0009 amendé.
+- Rien n'a été écrit sur la machine (aucun `powercfg /h`, aucun `/setactive`). Les écritures sont couvertes par des faux.
+- Preuves : Tuning 174, Platform.Windows 265 et Desktop 201 tests verts. `dotnet format` propre, CI verte.
+- Non vérifié en réel : l'effet de `PowerSetActiveScheme` sur une machine Modern Standby, où le mode est masqué. Dans ce cas, le réglage est classé « non disponible ».
