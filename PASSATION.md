@@ -561,3 +561,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Corrigé : l'Expander « Détails techniques » utilisait le style Fluent par défaut (en-tête noir en sombre) ; ses clés Fluent sont maintenant reliées à la palette dans `Styles/AgenStartTheme.axaml`.
 - Corrigé : logos Firefox et GOG monochromes (noirs, invisibles en sombre) ; couleur de marque ajoutée au `path`.
 - Restent (mineurs, non traités) : ligne en échec du rapport sans cause ni couleur ; compteur de désinstallation qui compte les résultats filtrés ; « 0 s » avant le premier chronométrage.
+
+## 2026-12-15 09:49 — Trois correctifs UX mineurs (fix/minor-ux)
+
+- Rapport : une ligne en échec affiche la cause (même texte que la file d'installation) et le résultat en rouge.
+- Désinstallation : avec une recherche active, l'en-tête affiche « x sur N programmes · taille ».
+- Installation : le chronomètre de phase reste vide avant la première seconde (plus de « 0 s »).
+- Preuve : 7 projets de tests verts (1 066), dotnet format sans écart.

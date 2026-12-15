@@ -84,7 +84,7 @@ public sealed partial class UninstallViewModelTests
         page.SearchText = "alpha";
         Assert.Null(page.SelectedProgram);
         Assert.False(page.HasSelection);
-        Assert.Equal("1 program · 2 GB", page.HeaderText);
+        Assert.Equal("1 of 3 programs · 2 GB", page.HeaderText);
 
         page.SearchText = "zzz";
         Assert.True(page.ShowNoMatch);
@@ -301,6 +301,7 @@ public sealed partial class UninstallViewModelTests
             {
                 ["Uninstall.Summary.One"] = "{0} program · {1}",
                 ["Uninstall.Summary.Other"] = "{0} programs · {1}",
+                ["Uninstall.Summary.Filtered.Other"] = "{1} of {0} programs · {2}",
                 ["Units.Gigabytes"] = "{0:0.#} GB",
                 ["Units.Megabytes"] = "{0:0.0} MB",
                 ["Units.Kilobytes"] = "{0:0.0} KB",

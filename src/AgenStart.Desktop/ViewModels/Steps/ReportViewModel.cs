@@ -107,7 +107,10 @@ public sealed class ReportViewModel : StepViewModelBase
                 result,
                 alreadyInstalled,
                 item.InstalledVersion,
-                item.RequiresReboot));
+                item.RequiresReboot,
+                item.State == InstallationQueueItemState.Failed
+                    ? InstallationQueueStatus.FailureHint(item.LastOperationStatus, item.DiagnosticCode)
+                    : null));
             included.Add(item.ApplicationId);
         }
 

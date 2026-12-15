@@ -1,4 +1,5 @@
 using AgenStart.Application.Installation;
+using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels;
 using AgenStart.Desktop.Views;
 
@@ -66,6 +67,31 @@ public sealed class DownloadSpeedGraphTests
         Assert.Empty(SpeedSparkline.Layout([3d], width: 50, height: 20, inset: 2));
         Assert.Empty(SpeedSparkline.Layout([1d, 2d], width: 0, height: 20, inset: 2));
         Assert.Empty(SpeedSparkline.Layout([1d, 2d], width: 50, height: 4, inset: 2));
+    }
+
+    [Fact]
+    public void Row_ShowsNoElapsedTimeUntilTheFirstSecond()
+    {
+        var row = new InstallationRowViewModel("git", "Git", "G");
+        row.Apply(Snapshot(InstallationItemActivity.Downloading, 0), Start);
+
+        row.Tick(Start.AddMilliseconds(400));
+        Assert.Equal(string.Empty, row.Elapsed);
+
+        row.Tick(Start.AddSeconds(2));
+        Assert.NotEqual(string.Empty, row.Elapsed);
+    }
+
+    [Fact]
+    public void ReportRow_ExplainsOnlyFailures()
+    {
+        var failed = new ReportRowViewModel("git", "Git", "G", UiText.Key("Report.Result.Failed"), false, null, false, UiText.Key("Installation.Failure.Generic"));
+        var installed = new ReportRowViewModel("vlc", "VLC", "V", UiText.Key("Report.Result.Installed"), false, "3.0", false);
+
+        Assert.True(failed.IsFailed);
+        Assert.NotEqual(string.Empty, failed.FailureHint);
+        Assert.False(installed.IsFailed);
+        Assert.Equal(string.Empty, installed.FailureHint);
     }
 
     [Fact]

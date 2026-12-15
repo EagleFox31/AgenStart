@@ -47,8 +47,11 @@
               <Border Classes="row" Padding="14,10">
                 <Grid ColumnDefinitions="Auto,*,Auto,140" ColumnSpacing="14">
                   <views:AppRowLogoView VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Classes="rowTitle" Text="{Binding Name}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="2" Text="{Binding Result}" FontSize="13" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Classes="rowTitle" Text="{Binding Name}" />
+                    <TextBlock Classes="rowHint" Text="{Binding FailureHint}" IsVisible="{Binding IsFailed}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Classes="failedMetric" Classes.hasFailures="{Binding IsFailed}" Text="{Binding Result}" FontSize="13" VerticalAlignment="Center" />
                   <TextBlock Grid.Column="3" Text="{Binding InstalledVersion}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="13" TextAlignment="Right" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                 </Grid>
               </Border>
