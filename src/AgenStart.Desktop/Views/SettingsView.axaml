@@ -90,6 +90,17 @@
               <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalUninstall, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" AutomationProperties.Name="{DynamicResource Settings.ExperimentalUninstall}" />
             </Grid>
           </Border>
+          <Border Classes="row">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+              <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE713;" /></Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Classes="rowTitle" Text="{DynamicResource Settings.ExperimentalWindowsTuning}" />
+                <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalWindowsTuningHint}" />
+                <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalWindowsTuningWarning}" Foreground="{DynamicResource AgenWarningBrush}" />
+              </StackPanel>
+              <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalWindowsTuning, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" AutomationProperties.Name="{DynamicResource Settings.ExperimentalWindowsTuning}" />
+            </Grid>
+          </Border>
         </StackPanel>
       </Border>
     </StackPanel>

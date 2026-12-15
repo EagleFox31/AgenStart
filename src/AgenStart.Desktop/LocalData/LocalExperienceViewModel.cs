@@ -60,6 +60,7 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     private SetupHistoryRowViewModel? _selectedHistory;
     private bool _analyzeOnStartup = true;
     private bool _experimentalUninstall;
+    private bool _experimentalWindowsTuning;
     private bool _clearConfirmationVisible;
     private string _storageStatusKey = TextKeys.SettingsStatusStoredOnDevice;
     private bool _initialized;
@@ -132,6 +133,22 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         }
     }
 
+    /// <summary>
+    /// Experimental: lets the Windows settings page apply and restore user-scope settings. Off by
+    /// default; read once at startup, so a change applies after a restart.
+    /// </summary>
+    public bool ExperimentalWindowsTuning
+    {
+        get => _experimentalWindowsTuning;
+        set
+        {
+            if (SetField(ref _experimentalWindowsTuning, value))
+            {
+                _ = SaveSettingsSafeAsync(_settings with { ExperimentalWindowsTuning = value });
+            }
+        }
+    }
+
     public IReadOnlyList<string> ThemeOptions => AppThemes.All;
 
     public string Theme
@@ -196,6 +213,8 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         OnPropertyChanged(nameof(AnalyzeOnStartup));
         _experimentalUninstall = settings.ExperimentalUninstall;
         OnPropertyChanged(nameof(ExperimentalUninstall));
+        _experimentalWindowsTuning = settings.ExperimentalWindowsTuning;
+        OnPropertyChanged(nameof(ExperimentalWindowsTuning));
         SetThemeWithoutSaving(settings.Theme);
         if (settings.Language is not null)
         {
@@ -276,6 +295,8 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         OnPropertyChanged(nameof(AnalyzeOnStartup));
         _experimentalUninstall = false;
         OnPropertyChanged(nameof(ExperimentalUninstall));
+        _experimentalWindowsTuning = false;
+        OnPropertyChanged(nameof(ExperimentalWindowsTuning));
         SetThemeWithoutSaving(AppThemes.Default);
         OnPropertyChanged(nameof(OnboardingCompleted));
         OnPropertyChanged(nameof(HasHistory));

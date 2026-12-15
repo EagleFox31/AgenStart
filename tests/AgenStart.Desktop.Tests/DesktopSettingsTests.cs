@@ -39,6 +39,8 @@ public sealed class DesktopSettingsTests : IDisposable
 
         Assert.False(settings.ExperimentalUninstall);
         Assert.False(new DesktopSettings().ExperimentalUninstall);
+        Assert.False(settings.ExperimentalWindowsTuning);
+        Assert.False(new DesktopSettings().ExperimentalWindowsTuning);
     }
 
     [Fact]
@@ -68,7 +70,7 @@ public sealed class DesktopSettingsTests : IDisposable
     public async Task Settings_round_trip_every_field()
     {
         var store = new LocalExperienceStore(_directory);
-        var saved = new DesktopSettings(AnalyzeOnStartup: false, Theme: "Dark", Language: "fr", OnboardingCompleted: true, ExperimentalUninstall: true);
+        var saved = new DesktopSettings(AnalyzeOnStartup: false, Theme: "Dark", Language: "fr", OnboardingCompleted: true, ExperimentalUninstall: true, ExperimentalWindowsTuning: true);
 
         await store.SaveSettingsAsync(saved, TestContext.Current.CancellationToken);
 

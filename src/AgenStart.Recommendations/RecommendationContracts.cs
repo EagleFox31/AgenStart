@@ -19,7 +19,8 @@ public sealed record RecommendationRequest(
     UserProfile Profile,
     MachineSnapshot Machine,
     SoftwareDetectionResult Software,
-    IReadOnlyList<ApplicationDefinition> Applications);
+    IReadOnlyList<ApplicationDefinition> Applications,
+    bool ModestMachine = false);
 
 public sealed record RecommendationReason(
     string Code,

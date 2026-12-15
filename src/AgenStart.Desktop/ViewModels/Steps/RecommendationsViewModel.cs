@@ -6,6 +6,7 @@ using AgenStart.Desktop.LocalData;
 using AgenStart.Desktop.Services;
 using AgenStart.Recommendations;
 using AgenStart.SoftwareInventory;
+using AgenStart.Tuning;
 
 namespace AgenStart.Desktop.ViewModels.Steps;
 
@@ -16,6 +17,7 @@ public sealed class RecommendationsViewModel : StepViewModelBase
     private readonly RecommendationEngine _recommendationEngine;
     private readonly SoftwareCatalogueLoader _catalogueLoader;
     private readonly ISessionState _session;
+    private readonly Func<TuningCatalogue>? _tuningCatalogue;
 
     private bool _hasRecommendations;
     private bool _isBusy;
@@ -28,9 +30,11 @@ public sealed class RecommendationsViewModel : StepViewModelBase
         RecommendationEngine recommendationEngine,
         SoftwareCatalogueLoader catalogueLoader,
         ISessionState session,
-        ILocalizer? text = null)
+        ILocalizer? text = null,
+        Func<TuningCatalogue>? tuningCatalogue = null)
         : base(text)
     {
+        _tuningCatalogue = tuningCatalogue;
         _softwareInventory = softwareInventory;
         _softwareStateResolver = softwareStateResolver;
         _recommendationEngine = recommendationEngine;
@@ -121,7 +125,8 @@ public sealed class RecommendationsViewModel : StepViewModelBase
                 profile,
                 _session.Snapshot,
                 softwareState,
-                catalogue.Definitions));
+                catalogue.Definitions,
+                IsModestMachine()));
 
             ClearRows();
             _session.SetCatalogue(catalogue);
@@ -220,6 +225,20 @@ public sealed class RecommendationsViewModel : StepViewModelBase
         for (var i = 0; i < Recommendations.Count; i++)
         {
             Recommendations[i].OrderLabel = $"{i + 1:00}";
+        }
+    }
+
+    /// <summary>Same tier as the Windows settings page; without its catalogue the plan stays the standard one.</summary>
+    private bool IsModestMachine()
+    {
+        try
+        {
+            return _tuningCatalogue is not null
+                && MachineTierCalculator.Assess(_session.Snapshot, _tuningCatalogue().Modest).Tier == MachineTier.Modest;
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            return false;
         }
     }
 }
