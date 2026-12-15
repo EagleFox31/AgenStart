@@ -129,4 +129,9 @@
   <Thickness x:Key="AgenNavItemMargin">0,1</Thickness>
   <Thickness x:Key="AgenNavItemPadding">16,0</Thickness>
   <x:Double x:Key="AgenNavItemHeight">36</x:Double>
+  <!-- Window backdrop: Transparent lets the Mica material show through translucent surfaces; opaque hides it. -->
+  <SolidColorBrush x:Key="AgenWindowBrush" Color="#F8FAFD" />
+  <CornerRadius x:Key="AgenPillRadius">20</CornerRadius>
+  <FontWeight x:Key="AgenTitleWeight">SemiBold</FontWeight>
+  <SolidColorBrush x:Key="AgenCheckOnBrush" Color="#0B57D0" />
 </ResourceDictionary>

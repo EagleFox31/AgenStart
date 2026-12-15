@@ -13,6 +13,7 @@
         Height="920"
         MinWidth="1040"
         MinHeight="680"
+        TransparencyLevelHint="Mica, None"
         WindowStartupLocation="CenterScreen">
   <Panel>
     <Grid x:Name="ShellRoot" RowDefinitions="Auto,*" IsVisible="False">

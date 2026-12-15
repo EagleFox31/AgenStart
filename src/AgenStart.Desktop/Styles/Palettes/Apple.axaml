@@ -1,8 +1,8 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <!-- Apple palette: macOS grouped settings, translucent-grey sidebar, white grouped cards with soft shadows. Every theme defines the same keys. -->
-  <Color x:Key="AgenNavColor">#EFEFF2</Color>
-  <SolidColorBrush x:Key="AgenNavBrush" Color="#EFEFF2" />
+  <!-- Apple palette: grouped inset lists on #F2F2F7, white borderless cards, Inter, bold large titles, capsule buttons, translucent tab bar over Mica. Accent stays #0071E3 (4.7:1 with white text) rather than #007AFF (4.0:1). Every theme defines the same keys. -->
+  <Color x:Key="AgenNavColor">#B3F2F2F7</Color>
+  <SolidColorBrush x:Key="AgenNavBrush" Color="#B3F2F2F7" />
   <Color x:Key="AgenNavHoverColor">#1F787880</Color>
   <SolidColorBrush x:Key="AgenNavHoverBrush" Color="#1F787880" />
   <Color x:Key="AgenNavActiveColor">#2E787880</Color>
@@ -31,8 +31,8 @@
   <SolidColorBrush x:Key="AgenBrandTextBrush" Color="#1D1D1F" />
   <Color x:Key="AgenBrandSubtitleColor">#8E8E93</Color>
   <SolidColorBrush x:Key="AgenBrandSubtitleBrush" Color="#8E8E93" />
-  <Color x:Key="AgenSurfaceColor">#F5F5F7</Color>
-  <SolidColorBrush x:Key="AgenSurfaceBrush" Color="#F5F5F7" />
+  <Color x:Key="AgenSurfaceColor">#F2F2F7</Color>
+  <SolidColorBrush x:Key="AgenSurfaceBrush" Color="#F2F2F7" />
   <Color x:Key="AgenCardColor">#FFFFFF</Color>
   <SolidColorBrush x:Key="AgenCardBrush" Color="#FFFFFF" />
   <Color x:Key="AgenCardBorderColor">#0F000000</Color>
@@ -71,8 +71,8 @@
   <SolidColorBrush x:Key="AgenFillBrush" Color="#1F787880" />
   <Color x:Key="AgenFillHoverColor">#2E787880</Color>
   <SolidColorBrush x:Key="AgenFillHoverBrush" Color="#2E787880" />
-  <Color x:Key="AgenSeparatorColor">#1F3C3C43</Color>
-  <SolidColorBrush x:Key="AgenSeparatorBrush" Color="#1F3C3C43" />
+  <Color x:Key="AgenSeparatorColor">#D1D1D6</Color>
+  <SolidColorBrush x:Key="AgenSeparatorBrush" Color="#D1D1D6" />
   <Color x:Key="AgenDividerColor">#E5E5EA</Color>
   <SolidColorBrush x:Key="AgenDividerBrush" Color="#E5E5EA" />
   <Color x:Key="AgenIconTileColor">#E6F0FC</Color>
@@ -115,7 +115,7 @@
   <SolidColorBrush x:Key="AgenRecommendationStickyBrush" Color="#F2F5F5F7" />
   <Color x:Key="AgenFluentAccentColor">#0071E3</Color>
   <x:String x:Key="AgenThemeVariant">Light</x:String>
-  <FontFamily x:Key="AgenFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+  <FontFamily x:Key="AgenFontFamily">avares://Avalonia.Fonts.Inter/Assets#Inter, Segoe UI Variable Text, Segoe UI</FontFamily>
   <BoxShadows x:Key="AgenCardShadow">0 1 2 0 #0A000000, 0 8 24 0 #0F000000</BoxShadows>
   <Thickness x:Key="AgenCardBorderThickness">0</Thickness>
   <CornerRadius x:Key="AgenSmallRadius">8</CornerRadius>
@@ -129,4 +129,9 @@
   <Thickness x:Key="AgenNavItemMargin">0,1</Thickness>
   <Thickness x:Key="AgenNavItemPadding">10,0</Thickness>
   <x:Double x:Key="AgenNavItemHeight">32</x:Double>
+  <!-- Window backdrop: Transparent lets the Mica material show through translucent surfaces; opaque hides it. -->
+  <SolidColorBrush x:Key="AgenWindowBrush" Color="#00000000" />
+  <CornerRadius x:Key="AgenPillRadius">999</CornerRadius>
+  <FontWeight x:Key="AgenTitleWeight">Bold</FontWeight>
+  <SolidColorBrush x:Key="AgenCheckOnBrush" Color="#34C759" />
 </ResourceDictionary>
