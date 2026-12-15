@@ -696,3 +696,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Issues ouvertes depuis la section 9 du design #15 : #183 (assemblage Telemetry, DTO, tests de fuite), #184 (consentement, réglages, file locale, dépend de #183), #185 (backend Pages Functions + D1), #186 (API publique et section landing, dépend de #185).
 - Aucun code écrit. Prochaine étape : traiter #183.
 - Verrous : aucun.
+
+## 2026-12-15 21:40 — #183 telemetry contract delivered
+
+- State: PR #188 merged, #183 closed. New `src/AgenStart.Telemetry` (DTO, `TelemetryDeviceMapper`, `TelemetryJsonContext`), tests `tests/AgenStart.Telemetry.Tests` (45/45), allow-list `docs/product/telemetry-allowlist.json`, workflow `telemetry-tests.yml`. No network code.
+- Notes: the golden JSON follows System.Text.Json order (base fields `name`, `day` first, then derived properties; `appVersion` last in the envelope because it is a guarded body property). Manufacturer and form factor are mapper parameters; the Windows platform must supply them.
+- Locks: none.
+- Next: #184 (opt-in consent, installation id, local queue, platform wiring of manufacturer and form factor), then #185 (server validating against the allow-list), #186.
