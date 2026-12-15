@@ -67,6 +67,9 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
     public int InstallationRemainingCount => InstallationItems.Count(row => row.State is InstallationQueueItemState.Queued or InstallationQueueItemState.Running);
     public int InstallationTotalCount => InstallationItems.Count;
 
+    public string CurrentPosition =>
+        InstallationQueueStatus.Position(InstallationItems.Select(row => row.ToQueueEntry()).ToArray())?.Resolve(Text) ?? string.Empty;
+
     public bool CanPauseAllDownloads => IsInstalling && InstallationItems.Any(row => row.CanPauseDownload);
     public bool CanResumeAllDownloads => IsInstalling && InstallationItems.Any(row => row.CanResumeDownload);
 
@@ -281,6 +284,7 @@ public sealed class InstallationViewModel : StepViewModelBase, IDisposable
         OnPropertyChanged(nameof(InstallationFailedCount));
         OnPropertyChanged(nameof(InstallationRemainingCount));
         OnPropertyChanged(nameof(InstallationTotalCount));
+        OnPropertyChanged(nameof(CurrentPosition));
         RaiseDownloadControls();
     }
 

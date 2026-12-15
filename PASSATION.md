@@ -522,3 +522,21 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Couleur seule : rien à corriger. Les badges, les statuts « Échec » et les tuiles ont tous un texte ou une icône.
 - Bouclier : ajouté sur « Désinstaller » et sur sa confirmation quand `ShowElevationNote` est vrai. C'est le seul view-model qui connaît l'élévation.
 - Preuves : 1004 tests verts sur 7 projets. `dotnet format` Desktop propre.
+
+## 2026-12-15 09:21 — UX lot 3 : retour d'installation
+
+- Branche `feat/ux-install-feedback` (depuis `origin/main` a02dfdf).
+- Progression numérotée :
+  - « Application 3 sur 12 » sous « Tâche en cours » (`InstallationQueueStatus.Position`) ;
+  - le nom et la phase existaient déjà (#124/#126).
+- Échecs en langage clair : `InstallationQueueStatus.FailureHint` traduit le statut normalisé (`PackageOperationStatus`, issu de `WinGetResultNormalizer`) en cause et action :
+  - réseau ;
+  - droits ou stratégie ;
+  - application introuvable ;
+  - contrat refusé ;
+  - WinGet absent ;
+  - vérification ;
+  - message générique.
+  Sans statut, il se rabat sur le code d'orchestration. Le message brut et le code passent dans un `Expander` « Détails techniques » replié.
+- Espace disque : non fait. Aucune taille de paquet n'est connue avant l'installation : le catalogue n'a pas de champ taille, et WinGet ne donne `BytesRequired` qu'au téléchargement. Bloqueur : il faudrait une source de taille, par exemple l'en-tête HTTP de l'installeur à la résolution.
+- Preuves : 1025 tests verts sur 7 projets, dont 14 nouveaux. `dotnet format` propre (Desktop et Desktop.Tests).

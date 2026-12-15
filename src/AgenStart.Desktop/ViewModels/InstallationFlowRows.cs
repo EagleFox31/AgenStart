@@ -47,6 +47,7 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     private InstallationItemActivity _activity;
     private UiText _status = UiText.Key("Installation.Item.Waiting");
     private string? _message;
+    private UiText _failureHint = UiText.Key("Installation.Failure.Generic");
     private bool _canRetry;
     private string? _installedVersion;
     private bool _requiresReboot;
@@ -146,6 +147,11 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     public bool IsReady => Activity == InstallationItemActivity.Ready;
     public bool IsInstalling => Activity == InstallationItemActivity.Installing;
     public bool HasFailure => State == InstallationQueueItemState.Failed;
+    public bool ShowMessage => !HasFailure && !string.IsNullOrEmpty(Message);
+    public string FailureHint => _failureHint.Resolve(Text);
+
+    /// <summary>The engine message and diagnostic code, kept for the collapsed technical details.</summary>
+    public string FailureDetails { get; private set; } = string.Empty;
     public bool IsPaused => Activity == InstallationItemActivity.Paused;
     public bool IsSucceeded => State == InstallationQueueItemState.Succeeded;
     public bool IsCancelled => State == InstallationQueueItemState.Cancelled;
@@ -280,6 +286,8 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         _status = ResolveStatus(snapshot);
         OnPropertyChanged(nameof(Status));
         Message = snapshot.Message;
+        _failureHint = InstallationQueueStatus.FailureHint(snapshot.LastOperationStatus, snapshot.DiagnosticCode);
+        FailureDetails = string.Join(Environment.NewLine, new[] { snapshot.Message, snapshot.DiagnosticCode }.Where(part => !string.IsNullOrEmpty(part)));
         CanRetry = snapshot.CanRetry;
         InstalledVersion = snapshot.InstalledVersion;
         RequiresReboot = snapshot.RequiresReboot;
@@ -288,6 +296,9 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         OnPropertyChanged(nameof(IsReady));
         OnPropertyChanged(nameof(IsInstalling));
         OnPropertyChanged(nameof(HasFailure));
+        OnPropertyChanged(nameof(ShowMessage));
+        OnPropertyChanged(nameof(FailureHint));
+        OnPropertyChanged(nameof(FailureDetails));
         OnPropertyChanged(nameof(IsPaused));
         OnPropertyChanged(nameof(IsSucceeded));
         OnPropertyChanged(nameof(IsCancelled));
