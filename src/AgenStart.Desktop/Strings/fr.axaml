@@ -457,6 +457,9 @@
   <x:String x:Key="Uninstall.Plan.Kind.Shortcut">Raccourci</x:String>
   <x:String x:Key="Uninstall.Plan.LargeSelection">Cette sélection est volumineuse. Vérifiez-la attentivement avant tout futur nettoyage.</x:String>
   <x:String x:Key="Uninstall.Plan.Leftovers">Restes trouvés</x:String>
+  <x:String x:Key="Uninstall.Menu.CopyName">Copier le nom</x:String>
+  <x:String x:Key="Uninstall.Menu.OpenFolder">Ouvrir le dossier d'installation</x:String>
+  <x:String x:Key="Uninstall.Menu.SearchOnline">Rechercher en ligne</x:String>
   <x:String x:Key="Uninstall.Plan.LowConfidence.One">{0} élément incertain figure seulement dans l'export.</x:String>
   <x:String x:Key="Uninstall.Plan.LowConfidence.Other">{0} éléments incertains figurent seulement dans l'export.</x:String>
   <x:String x:Key="Uninstall.Plan.NeedsAdmin">Admin</x:String>
