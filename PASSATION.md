@@ -675,3 +675,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Composée seulement avec la désinstallation expérimentale : la page par défaut reste sans processus (garde-fou Desktop inchangé, vert).
 - Tests : Uninstall 416, Platform.Windows 288, Application 124, Desktop 221 ; CI verte.
 - Prochaine étape : aucune sur ce sujet. Non vérifié : désinstallation winget réelle via l'app (interdit ici).
+
+## 2026-12-15 17:05 — #178 installation sans client winget livrée
+
+- PR #179 fusionnée (Closes #178) : sans `winget.exe`, `WinGetProvider` passe en mode catalogue (`winget.catalogue-fallback`) : index `source2.msix` → `Public/index.db`, manifeste installeur `microsoft/winget-pkgs`, téléchargement https + SHA256 vérifié, installation par le chemin « préparé » existant. ADR-0010.
+- Installeurs acceptés : msi, wix, inno, nullsoft, burn, exe avec switch silencieux ; msix/zip/portable refusés (`winget-catalogue.no-silent-installer`).
+- Tests : Platform.Windows 305 (14 nouveaux, fakes), autres suites inchangées et vertes ; CI verte. Essai réel en lecture seule (index + manifeste) OK.
+- Limites connues : dépendances, accords et `ExpectedReturnCodes` des manifestes non gérés ; repli seulement si le client manque (pas s'il est en panne).
+- Verrous : aucun. Prochaine étape : aucune sur ce sujet. Non vérifié : installation réelle sur une machine sans winget.
