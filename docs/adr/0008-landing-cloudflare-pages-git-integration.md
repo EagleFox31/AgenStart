@@ -55,4 +55,4 @@ Use option 3.
   `api/og.js` endpoint was never referenced.
 - Long term, AppFactory could accept explicitly allowlisted external repositories with permissions
   scoped per repository, workflow and resource; tracked in the AppFactory backlog, not implemented
-  here.
+  here: https://github.com/Trigenys/appfactory/issues/308.
