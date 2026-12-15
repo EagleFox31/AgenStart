@@ -493,3 +493,21 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Correctif : `InstallationOrchestrator` teste `attempt.IsCancellationRequested` (seule la pause annule ce jeton, hors annulation de l'appelant).
 - Prévention : test déterministe `ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload` (échoue sans le correctif, dans les deux variantes) ; 40 passages de `DownloadManagerTests` sans échec.
 - Leçon : pour savoir pourquoi une opération s'est arrêtée, lire le jeton de cette opération, pas un drapeau que l'utilisateur peut changer entre-temps.
+
+## 2026-12-15 09:21 — UX lot 3 : retour d'installation
+
+- Branche `feat/ux-install-feedback` (depuis `origin/main` a02dfdf).
+- Progression numérotée :
+  - « Application 3 sur 12 » sous « Tâche en cours » (`InstallationQueueStatus.Position`) ;
+  - le nom et la phase existaient déjà (#124/#126).
+- Échecs en langage clair : `InstallationQueueStatus.FailureHint` traduit le statut normalisé (`PackageOperationStatus`, issu de `WinGetResultNormalizer`) en cause et action :
+  - réseau ;
+  - droits ou stratégie ;
+  - application introuvable ;
+  - contrat refusé ;
+  - WinGet absent ;
+  - vérification ;
+  - message générique.
+  Sans statut, il se rabat sur le code d'orchestration. Le message brut et le code passent dans un `Expander` « Détails techniques » replié.
+- Espace disque : non fait. Aucune taille de paquet n'est connue avant l'installation : le catalogue n'a pas de champ taille, et WinGet ne donne `BytesRequired` qu'au téléchargement. Bloqueur : il faudrait une source de taille, par exemple l'en-tête HTTP de l'installeur à la résolution.
+- Preuves : 1025 tests verts sur 7 projets, dont 14 nouveaux. `dotnet format` propre (Desktop et Desktop.Tests).

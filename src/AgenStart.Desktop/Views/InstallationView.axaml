@@ -16,6 +16,7 @@
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="24">
           <StackPanel Spacing="10" VerticalAlignment="Center">
             <TextBlock Classes="eyebrow" Text="{DynamicResource Install.CurrentTask}" />
+            <TextBlock Text="{Binding CurrentPosition}" IsVisible="{Binding CurrentPosition, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" />
             <TextBlock Text="{Binding CurrentInstallationName}" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding DownloadSummary}" IsVisible="{Binding HasDownloadSummary}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" />
           </StackPanel>
@@ -61,7 +62,13 @@
                       <Ellipse Classes="stateDot" />
                       <TextBlock Classes="rowTitle" Text="{Binding Name}" />
                     </StackPanel>
-                    <TextBlock Text="{Binding Message}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding Message}" IsVisible="{Binding ShowMessage}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12.5" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                    <StackPanel IsVisible="{Binding HasFailure}" Spacing="4" Margin="0,2,0,0">
+                      <TextBlock Text="{Binding FailureHint}" FontSize="12.5" TextWrapping="Wrap" />
+                      <Expander Header="{DynamicResource Installation.Failure.Details}" IsVisible="{Binding FailureDetails, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" HorizontalAlignment="Stretch">
+                        <SelectableTextBlock Text="{Binding FailureDetails}" Foreground="{DynamicResource AgenMutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                      </Expander>
+                    </StackPanel>
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="0,6,0,0" IsVisible="{Binding ShowProgress}">
                       <StackPanel VerticalAlignment="Center">
                         <ProgressBar Classes="downloadBar" IsIndeterminate="{Binding IsProgressIndeterminate}" Minimum="0" Maximum="100" Value="{Binding ProgressPercent}" />
