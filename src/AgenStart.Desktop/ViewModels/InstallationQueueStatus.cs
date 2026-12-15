@@ -1,5 +1,6 @@
 using AgenStart.Application.Installation;
 using AgenStart.Desktop.Services;
+using AgenStart.PackageManagement;
 
 namespace AgenStart.Desktop.ViewModels;
 
@@ -92,6 +93,44 @@ public static class InstallationQueueStatus
             InstallationItemActivity.Ready or
             InstallationItemActivity.Installing or
             InstallationItemActivity.Verifying;
+
+    /// <summary>
+    /// Where the queue stands, as "3 of 12": finished packages plus the one in progress, or
+    /// <see langword="null"/> when nothing is pending.
+    /// </summary>
+    public static UiText? Position(IReadOnlyList<InstallationQueueEntry> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+
+        var pending = entries.Count(entry => IsPending(entry.State));
+        return pending == 0
+            ? null
+            : UiText.Key("Installation.Current.Position", entries.Count - pending + 1, entries.Count);
+    }
+
+    /// <summary>
+    /// A plain-language cause and next step for a failed package, from the normalised provider
+    /// status and, when the status is missing, the orchestrator diagnostic code.
+    /// </summary>
+    public static UiText FailureHint(PackageOperationStatus? status, string? diagnosticCode) => status switch
+    {
+        PackageOperationStatus.NetworkFailure or PackageOperationStatus.SourceUnavailable or PackageOperationStatus.TimedOut
+            => UiText.Key("Installation.Failure.Network"),
+        PackageOperationStatus.RequiresElevation or PackageOperationStatus.BlockedByPolicy
+            => UiText.Key("Installation.Failure.Rights"),
+        PackageOperationStatus.NotFound or PackageOperationStatus.Ambiguous or PackageOperationStatus.NoApplicableInstaller
+            => UiText.Key("Installation.Failure.NotFound"),
+        PackageOperationStatus.AgreementRequired => UiText.Key("Installation.Failure.Agreement"),
+        PackageOperationStatus.ProviderUnavailable => UiText.Key("Installation.Failure.Provider"),
+        _ => diagnosticCode switch
+        {
+            "installation.provider-unavailable" or "installation.provider-not-registered"
+                => UiText.Key("Installation.Failure.Provider"),
+            _ when diagnosticCode?.Contains("verification", StringComparison.Ordinal) == true
+                => UiText.Key("Installation.Failure.Verification"),
+            _ => UiText.Key("Installation.Failure.Generic")
+        }
+    };
 
     /// <summary>Download progress from 0 to 100 when the total size is known, otherwise <see langword="null"/>.</summary>
     public static double? DownloadPercent(long? downloaded, long? required)

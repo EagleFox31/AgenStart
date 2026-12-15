@@ -75,6 +75,7 @@
   <x:String x:Key="Installation.Current.Installing">Installation de {0}</x:String>
   <x:String x:Key="Installation.Current.InstallingSilent">Installation de {0} (installeur silencieux)</x:String>
   <x:String x:Key="Installation.Current.Paused">Téléchargement de {0} en pause</x:String>
+  <x:String x:Key="Installation.Current.Position">Application {0} sur {1}</x:String>
   <x:String x:Key="Installation.Current.Preparing">Préparation de la file d'installation</x:String>
   <x:String x:Key="Installation.Current.Resolving">Recherche de {0}</x:String>
   <x:String x:Key="Installation.Current.Verifying">Vérification de {0}</x:String>
@@ -85,6 +86,14 @@
   <x:String x:Key="Installation.Downloads.SummaryRate.Other">{0} téléchargements en cours · {1}/s au total</x:String>
   <x:String x:Key="Installation.Downloads.Speed">{0}/s</x:String>
   <x:String x:Key="Installation.Downloads.SpeedCaption">Débit total</x:String>
+  <x:String x:Key="Installation.Failure.Agreement">Le contrat de licence de l'application n'a pas été accepté. Revenez à l'étape précédente, autorisez l'acceptation des contrats, puis réessayez.</x:String>
+  <x:String x:Key="Installation.Failure.Details">Détails techniques</x:String>
+  <x:String x:Key="Installation.Failure.Generic">L'installation n'a pas abouti. Réessayez ; si l'échec persiste, les détails techniques ci-dessous aideront à le signaler.</x:String>
+  <x:String x:Key="Installation.Failure.Network">Connexion impossible pendant le téléchargement. Vérifiez votre accès à Internet, puis réessayez.</x:String>
+  <x:String x:Key="Installation.Failure.NotFound">Cette application n'est pas disponible pour ce PC dans le catalogue WinGet. Ignorez-la ou installez-la depuis le site de l'éditeur.</x:String>
+  <x:String x:Key="Installation.Failure.Provider">WinGet n'est pas disponible. Installez ou mettez à jour « Programme d'installation d'application » depuis le Microsoft Store, puis réessayez.</x:String>
+  <x:String x:Key="Installation.Failure.Rights">Windows a refusé l'installation : droits administrateur nécessaires ou stratégie de l'organisation. Acceptez la demande d'autorisation, ou demandez à votre service informatique.</x:String>
+  <x:String x:Key="Installation.Failure.Verification">L'installation s'est terminée, mais l'application n'a pas été retrouvée ensuite. Redémarrez le PC, puis réessayez si elle manque toujours.</x:String>
   <x:String x:Key="Installation.Item.AlreadyInstalled">Déjà installé</x:String>
   <x:String x:Key="Installation.Item.Cancelled">Annulé</x:String>
   <x:String x:Key="Installation.Item.DownloadedRate">{0} · {1}/s</x:String>
@@ -360,6 +369,7 @@
   <x:String x:Key="Tuning.Outcome.NotWritable">Ce réglage demande les droits administrateur : pas encore disponible.</x:String>
   <x:String x:Key="Tuning.Outcome.Managed">Géré par votre organisation : AgenStart ne le modifie pas.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">La valeur actuelle n'a pas pu être lue, donc rien n'a été modifié.</x:String>
+  <x:String x:Key="Tuning.Policy.OrganisationNotice">Appliqué comme stratégie Windows : jusqu'à sa restauration, les Paramètres de Windows indiqueront que certains paramètres sont gérés par votre organisation.</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">La modification n'a pas abouti. Rien d'autre n'a été touché.</x:String>
   <x:String x:Key="Tuning.Machine.Include">Inclure dans l’application administrateur</x:String>
   <x:String x:Key="Tuning.Machine.Hint">Les réglages cochés concernent tout le PC : Windows demandera une seule fois l’autorisation administrateur, et un point de restauration est créé avant toute modification.</x:String>

@@ -75,6 +75,7 @@
   <x:String x:Key="Installation.Current.Installing">Installing {0}</x:String>
   <x:String x:Key="Installation.Current.InstallingSilent">Installing {0} (silent installer)</x:String>
   <x:String x:Key="Installation.Current.Paused">Download of {0} paused</x:String>
+  <x:String x:Key="Installation.Current.Position">App {0} of {1}</x:String>
   <x:String x:Key="Installation.Current.Preparing">Preparing installation queue</x:String>
   <x:String x:Key="Installation.Current.Resolving">Looking up {0}</x:String>
   <x:String x:Key="Installation.Current.Verifying">Verifying {0}</x:String>
@@ -85,6 +86,14 @@
   <x:String x:Key="Installation.Downloads.SummaryRate.Other">{0} downloads in progress · {1}/s in total</x:String>
   <x:String x:Key="Installation.Downloads.Speed">{0}/s</x:String>
   <x:String x:Key="Installation.Downloads.SpeedCaption">Total speed</x:String>
+  <x:String x:Key="Installation.Failure.Agreement">The app's license agreement was not accepted. Go back one step, allow agreements to be accepted, then try again.</x:String>
+  <x:String x:Key="Installation.Failure.Details">Technical details</x:String>
+  <x:String x:Key="Installation.Failure.Generic">The installation did not complete. Try again; if it keeps failing, the technical details below help to report it.</x:String>
+  <x:String x:Key="Installation.Failure.Network">The download could not connect. Check your internet access, then try again.</x:String>
+  <x:String x:Key="Installation.Failure.NotFound">This app is not available for this PC in the WinGet catalog. Skip it or install it from the publisher's website.</x:String>
+  <x:String x:Key="Installation.Failure.Provider">WinGet is not available. Install or update "App Installer" from the Microsoft Store, then try again.</x:String>
+  <x:String x:Key="Installation.Failure.Rights">Windows refused the installation: administrator rights are needed or an organization policy blocks it. Accept the permission prompt, or ask your IT department.</x:String>
+  <x:String x:Key="Installation.Failure.Verification">The installation finished, but the app could not be found afterwards. Restart the PC, then try again if it is still missing.</x:String>
   <x:String x:Key="Installation.Item.AlreadyInstalled">Already installed</x:String>
   <x:String x:Key="Installation.Item.Cancelled">Cancelled</x:String>
   <x:String x:Key="Installation.Item.DownloadedRate">{0} · {1}/s</x:String>
@@ -360,6 +369,7 @@
   <x:String x:Key="Tuning.Outcome.NotWritable">This setting needs administrator rights: not available yet.</x:String>
   <x:String x:Key="Tuning.Outcome.Managed">Managed by your organisation: AgenStart does not change it.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">The current value could not be read, so nothing was changed.</x:String>
+  <x:String x:Key="Tuning.Policy.OrganisationNotice">Applied as a Windows policy: until you restore it, Windows Settings will say "Some settings are managed by your organization".</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">The change did not go through. Nothing else was touched.</x:String>
   <x:String x:Key="Tuning.Machine.Include">Include in the administrator run</x:String>
   <x:String x:Key="Tuning.Machine.Hint">Ticked settings apply to the whole PC: Windows asks for administrator approval once, and a restore point is created before anything changes.</x:String>

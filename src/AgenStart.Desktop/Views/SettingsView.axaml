@@ -20,7 +20,7 @@
                 <TextBlock Classes="rowTitle" Text="{DynamicResource Settings.AnalyseThisPCWhenAgenStart}" />
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.RunsTheSameReadOnly}" />
               </StackPanel>
-              <CheckBox Grid.Column="2" IsChecked="{Binding AnalyzeOnStartup, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" />
+              <CheckBox Grid.Column="2" IsChecked="{Binding AnalyzeOnStartup, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="24" />
             </Grid>
           </Border>
           <Border Classes="row">
@@ -87,7 +87,7 @@
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalUninstallHint}" />
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalUninstallWarning}" Foreground="{DynamicResource AgenWarningBrush}" />
               </StackPanel>
-              <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalUninstall, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" AutomationProperties.Name="{DynamicResource Settings.ExperimentalUninstall}" />
+              <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalUninstall, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="24" AutomationProperties.Name="{DynamicResource Settings.ExperimentalUninstall}" />
             </Grid>
           </Border>
           <Border Classes="row">
@@ -98,7 +98,7 @@
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalWindowsTuningHint}" />
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.ExperimentalWindowsTuningWarning}" Foreground="{DynamicResource AgenWarningBrush}" />
               </StackPanel>
-              <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalWindowsTuning, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="0" AutomationProperties.Name="{DynamicResource Settings.ExperimentalWindowsTuning}" />
+              <CheckBox Grid.Column="2" IsChecked="{Binding ExperimentalWindowsTuning, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="24" AutomationProperties.Name="{DynamicResource Settings.ExperimentalWindowsTuning}" />
             </Grid>
           </Border>
         </StackPanel>
@@ -116,7 +116,7 @@
                 <TextBlock Classes="rowTitle" Text="{DynamicResource Settings.AnonymousProductAnalytics}" />
                 <TextBlock Classes="rowHint" Text="{DynamicResource Settings.NotAvailableYetNoTelemetry}" />
               </StackPanel>
-              <CheckBox Grid.Column="2" IsChecked="False" IsEnabled="{Binding TelemetryAvailable}" VerticalAlignment="Center" MinWidth="0" />
+              <CheckBox Grid.Column="2" IsChecked="False" IsEnabled="{Binding TelemetryAvailable}" VerticalAlignment="Center" MinWidth="24" />
             </Grid>
           </Border>
           <Border Classes="row">

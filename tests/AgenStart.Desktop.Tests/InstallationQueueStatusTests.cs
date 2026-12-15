@@ -1,6 +1,7 @@
 using AgenStart.Application.Installation;
 using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels;
+using AgenStart.PackageManagement;
 
 namespace AgenStart.Desktop.Tests;
 
@@ -10,6 +11,7 @@ public sealed class InstallationQueueStatusTests
     {
         ["Installation.Current.Downloading"] = "Téléchargement de {0}",
         ["Installation.Current.Installing"] = "Installation de {0}",
+        ["Installation.Current.Position"] = "Application {0} sur {1}",
         ["Installation.Current.InstallingSilent"] = "Installation de {0} (installeur silencieux)",
         ["Installation.Current.Resolving"] = "Recherche de {0}",
         ["Installation.Current.Verifying"] = "Vérification de {0}",
@@ -129,6 +131,51 @@ public sealed class InstallationQueueStatusTests
         bool expected)
     {
         Assert.Equal(expected, InstallationQueueStatus.IsActive(state, activity));
+    }
+
+    [Fact]
+    public void Position_CountsFinishedPackagesPlusTheOneInProgress()
+    {
+        InstallationQueueEntry[] entries =
+        [
+            Entry("Git", InstallationQueueItemState.Succeeded, InstallationItemActivity.Completed),
+            Entry("Python", InstallationQueueItemState.Failed, InstallationItemActivity.Failed),
+            Entry("VS Code", InstallationQueueItemState.Running, InstallationItemActivity.Installing),
+            Entry("Node.js", InstallationQueueItemState.Queued, InstallationItemActivity.Downloading)
+        ];
+
+        Assert.Equal("Application 3 sur 4", InstallationQueueStatus.Position(entries)?.Resolve(French));
+    }
+
+    [Fact]
+    public void Position_IsNullOnceNothingIsPending()
+    {
+        InstallationQueueEntry[] entries =
+        [
+            Entry("Git", InstallationQueueItemState.Succeeded, InstallationItemActivity.Completed),
+            Entry("Python", InstallationQueueItemState.Skipped, InstallationItemActivity.Skipped)
+        ];
+
+        Assert.Null(InstallationQueueStatus.Position(entries));
+        Assert.Null(InstallationQueueStatus.Position([]));
+    }
+
+    [Theory]
+    [InlineData(PackageOperationStatus.NetworkFailure, null, "Installation.Failure.Network")]
+    [InlineData(PackageOperationStatus.SourceUnavailable, "winget.download-failed", "Installation.Failure.Network")]
+    [InlineData(PackageOperationStatus.RequiresElevation, "winget.command-requires-admin", "Installation.Failure.Rights")]
+    [InlineData(PackageOperationStatus.BlockedByPolicy, null, "Installation.Failure.Rights")]
+    [InlineData(PackageOperationStatus.NotFound, "winget.no-applications-found", "Installation.Failure.NotFound")]
+    [InlineData(PackageOperationStatus.NoApplicableInstaller, null, "Installation.Failure.NotFound")]
+    [InlineData(PackageOperationStatus.AgreementRequired, "winget.package-agreement-required", "Installation.Failure.Agreement")]
+    [InlineData(PackageOperationStatus.ProviderUnavailable, null, "Installation.Failure.Provider")]
+    [InlineData(null, "installation.provider-not-registered", "Installation.Failure.Provider")]
+    [InlineData(null, "installation.verification-not-installed", "Installation.Failure.Verification")]
+    [InlineData(PackageOperationStatus.Failed, "installation.provider-failed", "Installation.Failure.Generic")]
+    [InlineData(null, null, "Installation.Failure.Generic")]
+    public void FailureHint_MapsTheCauseToAPlainLanguageMessage(PackageOperationStatus? status, string? code, string expectedKey)
+    {
+        Assert.Equal(expectedKey, InstallationQueueStatus.FailureHint(status, code).Resolve(French));
     }
 
     private static InstallationQueueEntry Entry(
