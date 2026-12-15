@@ -9,6 +9,7 @@ internal sealed class FakeTuningReader : ITuningStateReader
     public Dictionary<string, RegistryRead> Registry { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, bool?> Parameters { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, OptionalFeatureState> Features { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ScheduledTaskState> Tasks { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Guid? PowerScheme { get; set; }
     public bool? DomainJoined { get; set; } = false;
     public bool? MdmEnrolled { get; set; } = false;
@@ -47,6 +48,12 @@ internal sealed class FakeTuningReader : ITuningStateReader
     {
         Calls++;
         return Startup;
+    }
+
+    public ScheduledTaskState ReadScheduledTask(string path)
+    {
+        Calls++;
+        return Tasks.GetValueOrDefault(path, ScheduledTaskState.Absent);
     }
 }
 

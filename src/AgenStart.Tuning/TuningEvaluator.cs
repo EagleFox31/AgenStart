@@ -183,6 +183,10 @@ public static class TuningEvaluator
                     { Status: RegistryReadStatus.Absent } => (TuningStatus.NotAvailable, null),
                     _ => (TuningStatus.Unknown, "Tuning.Unknown.ServiceUnreadable")
                 };
+            case TuningMechanism.ScheduledTask:
+                return ScheduledTaskTuning.Read(reader, target.Task!) is { } taskState
+                    ? (Compare(taskState, target.Desired), null)
+                    : (TuningStatus.Unknown, "Tuning.Unknown.TaskUnreadable");
             case TuningMechanism.PowerScheme:
                 return reader.ReadActivePowerScheme() is { } scheme
                     ? (Compare(scheme.ToString("D"), target.Desired), null)
