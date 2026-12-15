@@ -652,3 +652,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - DNS Spaceship changé par le propriétaire : CNAME `agenstart` → `agenstart.pages.dev` (vérifié via 8.8.8.8 et launch1.spaceship.net).
 - Domaine qualifié : HTTPS valide, 200, `Server: cloudflare`, page, robots, sitemap et assets générés en 200. Certains résolveurs servent encore l'ancienne cible Vercel le temps du TTL.
 - Reste : fusionner la PR #167 (accord du propriétaire), puis retirer l'app GitHub Vercel du dépôt (check « Vercel » rouge) ; décider du sort de `agenstart-landing`.
+
+## 2026-12-15 15:18 — Désinstallation P5b (#165) : tâches planifiées et règles de pare-feu
+- Fusionné : PR #168 (merge `f302a03`), #165 fermée. #119 : P5 complet (P5a + P5b).
+- Le planificateur propose une tâche dont toutes les actions lancent un programme du dossier désinstallé et une règle qui nomme un tel programme (élevées). Tâches `\Microsoft\`, règles Windows ou d'app empaquetée : interdites.
+- Seul l'assistant élevé agit : export (`<itemId>.xml` via `schtasks /query /xml`, `<itemId>.firewall.reg`) dans `%ProgramData%\AgenStart\uninstall\backups\<session>\`, puis suppression (`schtasks /delete`, WMI `MSFT_NetFirewallRule.Delete()`). Aucun effacement si l'export échoue.
+- Restauration documentée (ADR-0005 §4) : `schtasks /create /tn "<chemin>" /xml <fichier>` ; `reg import <fichier> /reg:64` puis redémarrage de `mpssvc` ou de Windows. Jamais exécutée sur une machine jetable.
+- TaskScheduler NuGet : Learn, non adopté.
+- Risques : XML de tâche à caractères non ASCII possiblement altéré (page de code de schtasks) ; export/suppression réels jamais lancés.
