@@ -171,6 +171,22 @@ public sealed class OfficialUninstallerTests
     }
 
     [Fact]
+    public async Task A_packaged_app_is_removed_from_the_installed_source_with_the_reviewed_preview()
+    {
+        var machine = new Machine();
+        var program = WinGet(ProgramScope.User) with { Source = ProgramSource.Msix, WinGetPackageId = PackagedId };
+        var step = machine.Select(program);
+
+        await machine.Uninstaller().UninstallAsync(program, step, TestContext.Current.CancellationToken);
+
+        var request = Assert.Single(machine.WinGet.Requests);
+        Assert.Equal(OfficialStrategySelector.InstalledSource, request.Package.Source);
+        Assert.Equal(step.Arguments, WinGetCommandBuilder.BuildUninstall(request).Arguments);
+    }
+
+    private const string PackagedId = @"MSIX\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe";
+
+    [Fact]
     public async Task Without_a_winget_provider_nothing_runs()
     {
         var machine = new Machine { WithWinGet = false };

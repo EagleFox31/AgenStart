@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using AgenStart.PackageManagement;
+using AgenStart.Uninstall;
 
 namespace AgenStart.Platform.Windows.WinGet;
 
@@ -137,6 +138,11 @@ public static partial class WinGetCommandBuilder
     {
         ArgumentNullException.ThrowIfNull(request);
         ValidateApplicationId(request.ApplicationId);
+        if (string.Equals(request.Package.Source, OfficialStrategySelector.InstalledSource, StringComparison.OrdinalIgnoreCase))
+        {
+            return BuildPackagedAppUninstall(request);
+        }
+
         ValidateReference(request.Package);
 
         var arguments = new List<string>
@@ -150,6 +156,31 @@ public static partial class WinGetCommandBuilder
 
         AddScope(arguments, request.Package.ScopePreference, nameof(request));
 
+        if (request.Silent)
+        {
+            arguments.Add("--silent");
+        }
+
+        arguments.Add("--accept-source-agreements");
+        return new WinGetCommand(arguments);
+    }
+
+    /// <summary>
+    /// A packaged app (ADR-0004): only the exact <c>MSIX\&lt;full name&gt;</c> id the local inventory gave,
+    /// resolved by winget's "installed" source, which takes no <c>--source</c> or <c>--scope</c>.
+    /// </summary>
+    private static WinGetCommand BuildPackagedAppUninstall(PackageUninstallRequest request)
+    {
+        var id = request.Package.PackageId;
+        if (!string.Equals(request.Package.ProviderId, PackageProviderIds.WinGet, StringComparison.OrdinalIgnoreCase)
+            || id is null
+            || !id.StartsWith(AppxInstalledProgramInventory.MsixIdPrefix, StringComparison.Ordinal)
+            || !AppxInstalledProgramInventory.IsPackageFullName(id[AppxInstalledProgramInventory.MsixIdPrefix.Length..]))
+        {
+            throw new ArgumentException("Only an MSIX package full name can be uninstalled from the installed source.", nameof(request));
+        }
+
+        var arguments = new List<string> { "uninstall", "--id", id, "--exact", "--disable-interactivity" };
         if (request.Silent)
         {
             arguments.Add("--silent");

@@ -121,6 +121,22 @@ public sealed class WinGetCommandBuilderTests
     }
 
     [Fact]
+    public void BuildUninstall_FromTheInstalledSourceTakesOnlyAnMsixFullName()
+    {
+        var command = WinGetCommandBuilder.BuildUninstall(Installed(@"MSIX\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe"));
+
+        Assert.Equal(
+            ["uninstall", "--id", @"MSIX\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe", "--exact", "--disable-interactivity", "--silent", "--accept-source-agreements"],
+            command.Arguments);
+        Assert.Throws<ArgumentException>(() => WinGetCommandBuilder.BuildUninstall(Installed("Microsoft.VisualStudioCode")));
+        Assert.Throws<ArgumentException>(() => WinGetCommandBuilder.BuildUninstall(Installed(@"MSIX\Bad Name_1.0_x64__8wekyb3d8bbwe")));
+        Assert.Throws<ArgumentException>(() => WinGetCommandBuilder.ValidateReference(Installed(@"MSIX\Microsoft.WindowsNotepad_11.2609.11.0_x64__8wekyb3d8bbwe").Package));
+    }
+
+    private static PackageUninstallRequest Installed(string id) =>
+        new(id, new ProviderPackageReference(PackageProviderIds.WinGet, id, "installed", PackageScope.User));
+
+    [Fact]
     public void BuildUninstall_UsesExactTrustedPackageSilentlyWithSourceAgreement()
     {
         var request = new PackageUninstallRequest(
