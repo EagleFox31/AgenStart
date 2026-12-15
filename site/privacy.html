@@ -11,7 +11,8 @@
 </head>
 <body>
   <main class="privacy-page" id="main">
-    <p><a class="text-link" href="./">← AgenStart</a></p>
+    <p><a class="text-link" href="./">← AgenStart</a> · <a href="?lang=en" hreflang="en" lang="en">English</a> · <a href="?lang=fr" hreflang="fr" lang="fr">Français</a></p>
+    <article lang="en" data-privacy="en">
     <h1>Privacy and usage statistics</h1>
     <p>AgenStart works without sending anything. Usage statistics are off until you turn them on, and you can turn them off again at any time in the settings.</p>
 
@@ -34,7 +35,53 @@
 
     <h2>Your rights</h2>
     <p>Under the GDPR, the random id together with the IP address seen during the request make these events pseudonymous personal data. Your consent, given by opting in, is the legal basis. Turning statistics off deletes the events already sent under your id; whatever happens, they are gone after 30 days.</p>
-    <p>Questions: <a href="https://github.com/EagleFox31/AgenStart/issues">open an issue on GitHub</a>.</p>
+    <p>You can ask to access or delete your data, or withdraw your consent, at any time. You can also complain to your data protection authority (in France, the CNIL).</p>
+
+    <h2>Who is responsible</h2>
+    <p>Jennifer Aka’a, publisher of AgenStart (AgenStudio), is the data controller. Contact: <a href="https://github.com/EagleFox31/AgenStart/issues">open an issue on GitHub</a>.</p>
+    </article>
+    <article lang="fr" data-privacy="fr" hidden>
+    <h1>Confidentialité et statistiques d’usage</h1>
+    <p>AgenStart fonctionne sans rien envoyer. Les statistiques d’usage sont désactivées tant que vous ne les activez pas, et vous pouvez les désactiver à tout moment dans les réglages.</p>
+
+    <h2>Ce qui est envoyé, seulement si vous acceptez</h2>
+    <ul>
+      <li>Un identifiant d’installation aléatoire. Il n’est pas tiré de votre matériel et il est remplacé quand vous refusez les statistiques ou effacez vos données.</li>
+      <li>La version d’AgenStart, Windows 10 ou 11, et l’architecture du processeur.</li>
+      <li>Une seule fois : la marque du PC parmi une liste fixe, portable ou fixe, une tranche de mémoire, SSD ou HDD, carte graphique intégrée ou dédiée. Jamais le modèle ni le numéro de série.</li>
+      <li>Le profil choisi, les applications du catalogue installées ou en échec, et le type d’échec.</li>
+      <li>La date de chaque événement, jamais l’heure.</li>
+    </ul>
+    <p>Rien d’autre : ni noms de fichiers, ni journaux, ni historique de navigation, ni compte, ni adresse MAC. Avant que vous acceptiez, AgenStart vous montre exactement les données qu’il enverrait.</p>
+
+    <h2>Ce qui est publié</h2>
+    <p>Les chiffres de la page d’accueil viennent des installations qui ont accepté les statistiques : ils sous-estiment donc l’usage réel. Ils sont calculés uniquement à partir de totaux journaliers. Un groupe de moins de 20 installations est fondu dans « autre », les groupes ne sont jamais croisés entre eux, et aucune répartition par matériel n’apparaît avant 100 installations.</p>
+    <p>Le nombre de téléchargements vient des compteurs publics des versions GitHub. Ce site ne dépose aucun cookie de mesure d’audience.</p>
+
+    <h2>Durée de conservation</h2>
+    <p>Les événements liés à l’identifiant aléatoire sont supprimés après 30 jours. Ensuite, seuls des totaux journaliers sans identifiant sont conservés. Votre adresse IP sert à limiter le débit pendant le traitement de la requête et n’est jamais enregistrée.</p>
+
+    <h2>Vos droits</h2>
+    <p>Au sens du RGPD, l’identifiant aléatoire et l’adresse IP vue pendant la requête font de ces événements des données personnelles pseudonymisées. La base légale est votre consentement, donné en activant les statistiques. Les désactiver supprime les événements déjà envoyés sous votre identifiant ; dans tous les cas, ils disparaissent après 30 jours.</p>
+    <p>Vous pouvez à tout moment demander l’accès à vos données ou leur suppression, ou retirer votre consentement. Vous pouvez aussi saisir l’autorité de protection des données de votre pays (en France, la CNIL).</p>
+
+    <h2>Responsable du traitement</h2>
+    <p>Jennifer Aka’a, éditrice d’AgenStart (AgenStudio), est responsable du traitement. Contact : <a href="https://github.com/EagleFox31/AgenStart/issues">ouvrir une issue sur GitHub</a>.</p>
+    </article>
   </main>
+  <script>
+    // Same language rule as the landing page: ?lang, then the stored choice, else English.
+    (() => {
+      let language = new URLSearchParams(location.search).get("lang");
+      if (language !== "fr" && language !== "en") {
+        try { language = localStorage.getItem("agenstart-language"); } catch {}
+      }
+      if (language !== "fr") return;
+      document.documentElement.lang = "fr";
+      document.title = "AgenStart — Confidentialité et statistiques d’usage";
+      document.querySelector('[data-privacy="en"]').hidden = true;
+      document.querySelector('[data-privacy="fr"]').hidden = false;
+    })();
+  </script>
 </body>
 </html>
