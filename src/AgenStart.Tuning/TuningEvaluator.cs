@@ -62,7 +62,9 @@ public static class TuningEvaluator
         foreach (var setting in catalogue.Settings)
         {
             if (setting.Applicability.MinBuild is { } minBuild && windowsBuild is { } build && build < minBuild
-                || setting.Applicability.RequiresHardDisk && !tier.SystemDriveIsHardDisk)
+                || setting.Applicability.RequiresHardDisk && !tier.SystemDriveIsHardDisk
+                // Unknown counts as a battery: a laptop never gets these.
+                || setting.Applicability.RequiresNoBattery && reader.HasSystemBattery() != false)
             {
                 continue;
             }
@@ -188,9 +190,23 @@ public static class TuningEvaluator
                     ? (Compare(taskState, target.Desired), null)
                     : (TuningStatus.Unknown, "Tuning.Unknown.TaskUnreadable");
             case TuningMechanism.PowerScheme:
-                return reader.ReadActivePowerScheme() is { } scheme
-                    ? (Compare(scheme.ToString("D"), target.Desired), null)
-                    : (TuningStatus.Unknown, "Tuning.Unknown.PowerSchemeUnreadable");
+                if (reader.ReadActivePowerScheme() is not { } scheme)
+                {
+                    return (TuningStatus.Unknown, "Tuning.Unknown.PowerSchemeUnreadable");
+                }
+
+                // A scheme that is not installed (High performance is hidden on Modern Standby machines) cannot be applied.
+                return Compare(scheme.ToString("D"), target.Desired) == TuningStatus.Differs
+                    && reader.HasPowerScheme(Guid.Parse(target.Desired)) == false
+                    ? (TuningStatus.NotAvailable, null)
+                    : (Compare(scheme.ToString("D"), target.Desired), null);
+            case TuningMechanism.HibernationFile:
+                return reader.ReadHibernationFileType() switch
+                {
+                    "off" => (TuningStatus.NotAvailable, null),
+                    { } fileType => (Compare(fileType, target.Desired), null),
+                    null => (TuningStatus.Unknown, "Tuning.Unknown.HibernationUnreadable")
+                };
             case TuningMechanism.StartupApproval:
                 // The desired state applies to every entry: "disabled" is met once nothing starts at sign-in.
                 return startup is null

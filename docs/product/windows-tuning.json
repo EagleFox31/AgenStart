@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogueVersion": "2026.12.15-p3",
+  "catalogueVersion": "2026.12.15-p4",
   "machineTiers": {
     "modest": { "maxRamMiB": 4096, "hddMaxRamMiB": 8192, "maxLogicalProcessors": 2 }
   },
@@ -127,6 +127,41 @@
           "feature": "VirtualMachinePlatform",
           "desired": "enabled",
           "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows/wsl/install-manual" }
+        }
+      ]
+    },
+    {
+      "id": "power.high-performance",
+      "titleKey": "Tuning.Setting.HighPerformance.Title",
+      "explanationKey": "Tuning.Setting.HighPerformance.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "gaming", "level": "recommended", "reasonKey": "Tuning.Reason.HighPerformance.Gaming" }
+      ],
+      "applicability": { "platforms": ["windows"], "requiresNoBattery": true },
+      "targets": [
+        {
+          "method": "power-scheme",
+          "desired": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows/win32/api/powersetting/nf-powersetting-powersetactivescheme" }
+        }
+      ]
+    },
+    {
+      "id": "power.hibernation-file-reduced",
+      "titleKey": "Tuning.Setting.HibernationFile.Title",
+      "explanationKey": "Tuning.Setting.HibernationFile.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"], "requiresNoBattery": true },
+      "targets": [
+        {
+          "method": "hibernation-file-type",
+          "desired": "reduced",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-hardware/design/device-experiences/powercfg-command-line-options" }
         }
       ]
     },

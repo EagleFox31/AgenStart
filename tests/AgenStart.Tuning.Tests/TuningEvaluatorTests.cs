@@ -11,6 +11,9 @@ internal sealed class FakeTuningReader : ITuningStateReader
     public Dictionary<string, OptionalFeatureState> Features { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, ScheduledTaskState> Tasks { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Guid? PowerScheme { get; set; }
+    public HashSet<Guid> InstalledSchemes { get; } = [];
+    public bool? Battery { get; set; } = false;
+    public string? HibernationFile { get; set; } = "full";
     public bool? DomainJoined { get; set; } = false;
     public bool? MdmEnrolled { get; set; } = false;
     public IReadOnlyList<StartupEntry>? Startup { get; set; } = [];
@@ -54,6 +57,16 @@ internal sealed class FakeTuningReader : ITuningStateReader
     {
         Calls++;
         return Tasks.GetValueOrDefault(path, ScheduledTaskState.Absent);
+    }
+
+    public bool? HasPowerScheme(Guid scheme) => InstalledSchemes.Contains(scheme);
+
+    public bool? HasSystemBattery() => Battery;
+
+    public string? ReadHibernationFileType()
+    {
+        Calls++;
+        return HibernationFile;
     }
 }
 

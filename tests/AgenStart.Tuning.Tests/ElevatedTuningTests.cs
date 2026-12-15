@@ -68,6 +68,12 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
         state.Tasks[path] = enabled ? ScheduledTaskState.Enabled : ScheduledTaskState.Disabled;
     }
 
+    public void SetHibernationFileType(string fileType)
+    {
+        Touch(RegistryHive.LocalMachine);
+        state.HibernationFile = fileType;
+    }
+
     private void Touch(RegistryHive hive)
     {
         Assert.Equal(RegistryHive.LocalMachine, hive);

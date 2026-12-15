@@ -16,6 +16,9 @@ namespace AgenStart.Platform.Windows.Tuning;
 /// </summary>
 public sealed class WindowsTuningStateReader : ITuningStateReader
 {
+    private const string PowerKey = @"SYSTEM\CurrentControlSet\Control\Power";
+    private const string PowerSchemesKey = PowerKey + @"\User\PowerSchemes\";
+
     internal static readonly Dictionary<string, uint> SpiGetCodes = new(StringComparer.Ordinal)
     {
         ["SPI_SETCLIENTAREAANIMATION"] = 0x1042,
@@ -158,6 +161,61 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
             return null;
         }
     }
+
+    public bool? HasPowerScheme(Guid scheme) =>
+        ReadRegistryValue(TuningHive.LocalMachine, PowerSchemesKey + scheme.ToString("D"), "FriendlyName").Status switch
+        {
+            RegistryReadStatus.Present => true,
+            RegistryReadStatus.Absent => false,
+            _ => null
+        };
+
+    public bool? HasSystemBattery()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return null;
+        }
+
+        try
+        {
+            return GetSystemPowerStatus(out var status) ? BatteryPresent(status.BatteryFlag) : null;
+        }
+        catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>SYSTEM_POWER_STATUS.BatteryFlag: 128 means no system battery, 255 unknown.</summary>
+    public static bool? BatteryPresent(byte batteryFlag) => batteryFlag switch
+    {
+        255 => null,
+        _ when (batteryFlag & 128) != 0 => false,
+        _ => true
+    };
+
+    public string? ReadHibernationFileType() => HibernationFileType(
+        ReadRegistryValue(TuningHive.LocalMachine, PowerKey, "HibernateEnabled"),
+        ReadRegistryValue(TuningHive.LocalMachine, PowerKey, "HiberFileType"));
+
+    /// <summary>
+    /// HiberFileType holds HIBERFILE_TYPE_NONE (0), _REDUCED (1) or _FULL (2) from winnt.h. Windows writes it only
+    /// once <c>powercfg /h /type</c> ran: absent is the default full file (checked against hiberfil.sys size).
+    /// </summary>
+    public static string? HibernationFileType(RegistryRead enabled, RegistryRead fileType) => (enabled, fileType) switch
+    {
+        ({ Status: RegistryReadStatus.Present, DWord: 0 }, _) => "off",
+        ({ Status: RegistryReadStatus.Present, DWord: not null }, { Status: RegistryReadStatus.Absent }) => "full",
+        ({ Status: RegistryReadStatus.Present, DWord: not null }, { Status: RegistryReadStatus.Present, DWord: { } type }) => type switch
+        {
+            0 => "off",
+            1 => "reduced",
+            2 => "full",
+            _ => null
+        },
+        _ => null
+    };
 
     public bool? IsDomainJoined()
     {
@@ -328,6 +386,21 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
 
     [DllImport("powrprof.dll")]
     private static extern uint PowerGetActiveScheme(IntPtr userRootPowerKey, out IntPtr activePolicyGuid);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetSystemPowerStatus(out SystemPowerStatus status);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SystemPowerStatus
+    {
+        public byte AcLineStatus;
+        public byte BatteryFlag;
+        public byte BatteryLifePercent;
+        public byte SystemStatusFlag;
+        public int BatteryLifeTime;
+        public int BatteryFullLifeTime;
+    }
 
     [DllImport("kernel32.dll")]
     private static extern IntPtr LocalFree(IntPtr memory);

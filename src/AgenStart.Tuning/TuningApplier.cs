@@ -28,6 +28,14 @@ public interface ITuningStateWriter
     void SetScheduledTaskEnabled(string path, bool enabled) =>
         throw new NotSupportedException("Scheduled tasks need the elevated helper.");
 
+    /// <summary>User scope: the active power scheme belongs to the session, no elevation needed.</summary>
+    void SetActivePowerScheme(Guid scheme) =>
+        throw new NotSupportedException("This writer does not change the power scheme.");
+
+    /// <summary>Machine scope only: <paramref name="fileType"/> is "full" or "reduced".</summary>
+    void SetHibernationFileType(string fileType) =>
+        throw new NotSupportedException("The hibernation file needs the elevated helper.");
+
     void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value);
 }
 
@@ -154,6 +162,8 @@ public sealed class TuningApplier(
     private const string ServiceMechanism = "service-start-type";
     // And the task path too.
     private const string TaskMechanism = "scheduled-task";
+    private const string PowerMechanism = "power-scheme";
+    private const string HibernationMechanism = "hibernation-file-type";
 
     // The flags Task Manager writes; the eight bytes after the first four hold the time it was turned off, zero here.
     private const string StartupDisabled = "030000000000000000000000";
@@ -169,6 +179,7 @@ public sealed class TuningApplier(
                 && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
                 || target.Mechanism == TuningMechanism.SystemParameter && TuningSystemParameters.IsKnown(target.Action)
                 && bool.TryParse(target.Desired, out _)
+                || target.Mechanism == TuningMechanism.PowerScheme && Guid.TryParse(target.Desired, out _)
                 || StartupTuning.IsApprovalTarget(target, RegistryHive.CurrentUser)));
 
     /// <summary>What the elevated helper may write: HKLM DWORDs (Group Policy values included) and optional features, never anything per user.</summary>
@@ -183,6 +194,7 @@ public sealed class TuningApplier(
                 && ServiceTuning.StartTypes.Contains(target.Desired)
                 || target.Mechanism == TuningMechanism.ScheduledTask && ScheduledTaskTuning.IsSafePath(target.Task)
                 && target.Desired is "enabled" or "disabled"
+                || target.Mechanism == TuningMechanism.HibernationFile && target.Desired is "full" or "reduced"
                 || StartupTuning.IsApprovalTarget(target, RegistryHive.LocalMachine)));
 
     public IReadOnlySet<string> AppliedSettingIds()
@@ -340,7 +352,9 @@ public sealed class TuningApplier(
     private static string Normalise(TuningTarget target) => target.Mechanism switch
     {
         TuningMechanism.SystemParameter => bool.Parse(target.Desired) ? "true" : "false",
-        TuningMechanism.OptionalFeature or TuningMechanism.ServiceStartType or TuningMechanism.ScheduledTask => target.Desired,
+        TuningMechanism.OptionalFeature or TuningMechanism.ServiceStartType or TuningMechanism.ScheduledTask
+            or TuningMechanism.HibernationFile => target.Desired,
+        TuningMechanism.PowerScheme => Guid.Parse(target.Desired).ToString("D"),
         TuningMechanism.StartupApproval => target.Desired == "disabled" ? StartupDisabled : StartupEnabled,
         _ => uint.Parse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
     };
@@ -356,6 +370,8 @@ public sealed class TuningApplier(
         TuningMechanism.OptionalFeature => new(settingId, FeatureMechanism, null, null, null, target.Feature, original, Normalise(target)),
         TuningMechanism.ServiceStartType => new(settingId, ServiceMechanism, null, null, null, target.Service, original, Normalise(target)),
         TuningMechanism.ScheduledTask => new(settingId, TaskMechanism, null, null, null, target.Task, original, Normalise(target)),
+        TuningMechanism.PowerScheme => new(settingId, PowerMechanism, null, null, null, null, original, Normalise(target)),
+        TuningMechanism.HibernationFile => new(settingId, HibernationMechanism, null, null, null, null, original, Normalise(target)),
         TuningMechanism.StartupApproval => new(settingId, StartupMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target)),
         _ => new(settingId, RegistryMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target))
     };
@@ -388,6 +404,8 @@ public sealed class TuningApplier(
         TuningMechanism.OptionalFeature => ReadFeature(target.Feature!),
         TuningMechanism.ServiceStartType => ReadService(target.Service!),
         TuningMechanism.ScheduledTask => ReadTask(target.Task!),
+        TuningMechanism.PowerScheme => ReadPowerScheme(),
+        TuningMechanism.HibernationFile => ReadHibernationFile(),
         TuningMechanism.StartupApproval => ReadBinary(target.Hive!.Value, target.Path!, target.ValueName!),
         _ => ReadRegistry(target.Hive!.Value, target.Path!, target.ValueName!)
     };
@@ -398,6 +416,8 @@ public sealed class TuningApplier(
         FeatureMechanism when scope == TuningScope.Machine => ReadFeature(entry.Action!),
         ServiceMechanism when scope == TuningScope.Machine => ReadService(entry.Action!),
         TaskMechanism when scope == TuningScope.Machine => ReadTask(entry.Action!),
+        PowerMechanism when scope == TuningScope.User => ReadPowerScheme(),
+        HibernationMechanism when scope == TuningScope.Machine => ReadHibernationFile(),
         RegistryMechanism => ReadRegistry(EntryHive(entry), entry.Path!, entry.ValueName!),
         StartupMechanism => ReadBinary(EntryHive(entry), entry.Path!, entry.ValueName!),
         _ => throw new InvalidDataException($"Unknown journal entry '{entry.Mechanism}'.")
@@ -423,6 +443,13 @@ public sealed class TuningApplier(
 
     private (string? Text, bool Unreadable) ReadTask(string path) =>
         ScheduledTaskTuning.Read(reader, path) is { } state ? (state, false) : (null, true);
+
+    private (string? Text, bool Unreadable) ReadPowerScheme() =>
+        reader.ReadActivePowerScheme() is { } scheme ? (scheme.ToString("D"), false) : (null, true);
+
+    // Hibernation turned off reads as unreadable: there is no file type to change or to restore.
+    private (string? Text, bool Unreadable) ReadHibernationFile() =>
+        reader.ReadHibernationFileType() is { } fileType and ("full" or "reduced") ? (fileType, false) : (null, true);
 
     private (string? Text, bool Unreadable) ReadRegistry(RegistryHive hive, string path, string valueName)
     {
@@ -466,6 +493,14 @@ public sealed class TuningApplier(
         {
             writer.SetScheduledTaskEnabled(target.Task!, value == "enabled");
         }
+        else if (target.Mechanism == TuningMechanism.PowerScheme)
+        {
+            writer.SetActivePowerScheme(Guid.Parse(value));
+        }
+        else if (target.Mechanism == TuningMechanism.HibernationFile)
+        {
+            writer.SetHibernationFileType(value);
+        }
         else
         {
             writer.WriteRegistryDword(target.Hive!.Value, target.Path!, target.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
@@ -489,6 +524,14 @@ public sealed class TuningApplier(
         else if (entry.Mechanism == TaskMechanism)
         {
             writer.SetScheduledTaskEnabled(entry.Action!, value == "enabled");
+        }
+        else if (entry.Mechanism == PowerMechanism)
+        {
+            writer.SetActivePowerScheme(Guid.Parse(value ?? throw new InvalidDataException("A power scheme is never absent.")));
+        }
+        else if (entry.Mechanism == HibernationMechanism)
+        {
+            writer.SetHibernationFileType(value ?? throw new InvalidDataException("A hibernation file type is never absent."));
         }
         else if (value is null)
         {

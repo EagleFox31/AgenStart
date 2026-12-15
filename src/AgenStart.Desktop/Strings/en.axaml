@@ -351,6 +351,7 @@
   <x:String x:Key="Tuning.Reason.FileExtensions.Safety">Seeing the extension helps spot a disguised program, such as invoice.pdf.exe.</x:String>
   <x:String x:Key="Tuning.Reason.GameMode.Gaming">Smoother games while other programs run.</x:String>
   <x:String x:Key="Tuning.Reason.HiddenFiles.Development">Tools keep their settings in hidden folders such as .git or .config.</x:String>
+  <x:String x:Key="Tuning.Reason.HighPerformance.Gaming">The processor stays at full speed instead of ramping up when a game starts.</x:String>
   <x:String x:Key="Tuning.Reason.LongPaths.Development">Project folders such as node_modules often go past 260 characters.</x:String>
   <x:String x:Key="Tuning.Reason.Privacy">Sharing less data with advertisers and Microsoft.</x:String>
   <x:String x:Key="Tuning.Reason.Suggestions">Fewer suggested apps installed without asking and fewer tips in Start.</x:String>
@@ -397,8 +398,12 @@
   <x:String x:Key="Tuning.Setting.FileExtensions.Title">Show file extensions</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Explanation">Gives games priority over background tasks.</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Title">Game Mode</x:String>
+  <x:String x:Key="Tuning.Setting.HibernationFile.Explanation">Shrinks the hibernation file to what fast startup needs, which frees several gigabytes on the system drive. The Hibernate option disappears from the power menu. Only offered on a computer without a battery.</x:String>
+  <x:String x:Key="Tuning.Setting.HibernationFile.Title">Smaller hibernation file</x:String>
   <x:String x:Key="Tuning.Setting.HiddenFiles.Explanation">Shows the files and folders Windows hides by default.</x:String>
   <x:String x:Key="Tuning.Setting.HiddenFiles.Title">Show hidden files</x:String>
+  <x:String x:Key="Tuning.Setting.HighPerformance.Explanation">Switches to the High performance power plan: the processor and disks stay ready instead of saving power. Uses more electricity. Only offered on a computer without a battery.</x:String>
+  <x:String x:Key="Tuning.Setting.HighPerformance.Title">High performance power plan</x:String>
   <x:String x:Key="Tuning.Setting.LocationReview.Explanation">Review which apps can use your location in Windows Settings.</x:String>
   <x:String x:Key="Tuning.Setting.LocationReview.Title">Location access</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Explanation">Lets programs use paths longer than 260 characters.</x:String>
@@ -445,6 +450,7 @@
   <x:String x:Key="Tuning.Startup.Location.MachineRunOnce32">All users, 32-bit program, next sign-in only (RunOnce)</x:String>
   <x:String x:Key="Tuning.Startup.Location.UserStartupFolder">Your Startup folder</x:String>
   <x:String x:Key="Tuning.Startup.Location.CommonStartupFolder">Shared Startup folder</x:String>
+  <x:String x:Key="Tuning.Unknown.HibernationUnreadable">The hibernation settings could not be read.</x:String>
   <x:String x:Key="Tuning.Unknown.UnexpectedType">The value has an unexpected type, so its meaning is unclear.</x:String>
   <x:String x:Key="Tuning.Unknown.RegistryUnreadable">Windows refused to read this registry value without administrator rights.</x:String>
   <x:String x:Key="Tuning.Unknown.ParameterUnreadable">Windows did not answer the request for this display setting.</x:String>

@@ -33,6 +33,12 @@ internal sealed class FakeTuningWriter(FakeTuningReader state) : ITuningStateWri
         state.Parameters[action] = value;
     }
 
+    public void SetActivePowerScheme(Guid scheme)
+    {
+        Touch(RegistryHive.CurrentUser);
+        state.PowerScheme = scheme;
+    }
+
     private void Touch(RegistryHive hive)
     {
         Assert.Equal(RegistryHive.CurrentUser, hive);

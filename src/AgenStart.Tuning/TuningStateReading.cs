@@ -104,6 +104,15 @@ public interface ITuningStateReader
 
     /// <summary>The state of one scheduled task, by its full path (<c>\Folder\Name</c>).</summary>
     ScheduledTaskState ReadScheduledTask(string path) => ScheduledTaskState.Unreadable;
+
+    /// <summary><c>true</c> when the power scheme is installed, <c>null</c> unknown.</summary>
+    bool? HasPowerScheme(Guid scheme) => null;
+
+    /// <summary><c>false</c> when Windows reports no system battery (a desktop), <c>null</c> unknown.</summary>
+    bool? HasSystemBattery() => null;
+
+    /// <summary>"full", "reduced", "off" when hibernation is disabled, or <c>null</c> when unreadable.</summary>
+    string? ReadHibernationFileType() => null;
 }
 
 public enum ScheduledTaskState
