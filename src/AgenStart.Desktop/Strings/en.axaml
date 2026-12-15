@@ -9,7 +9,7 @@
   <x:String x:Key="History.ApplicationSummary.One">{0} application processed</x:String>
   <x:String x:Key="History.ApplicationSummary.Other">{0} applications processed</x:String>
   <x:String x:Key="History.Applications">Applications</x:String>
-  <x:String x:Key="History.CompletedInstallationsWillAppearHere">Completed installations will appear here. Summaries stay in AgenStart's local application-data folder.</x:String>
+  <x:String x:Key="History.CompletedInstallationsWillAppearHere">Completed installations will appear here: analyse this PC, then install the apps you choose. Summaries stay in AgenStart's local application-data folder.</x:String>
   <x:String x:Key="History.DateFormat">MMM d, yyyy · HH:mm</x:String>
   <x:String x:Key="History.ExportSetup">Export setup</x:String>
   <x:String x:Key="History.ExportsPortableAgenStartApplicationIDs">Exports portable AgenStart application IDs only — no machine identifiers or personal data.</x:String>
@@ -244,6 +244,8 @@
   <x:String x:Key="Report.InstallationResults">Installation results</x:String>
   <x:String x:Key="Report.Installed">installed</x:String>
   <x:String x:Key="Report.OneOrMoreInstalledApplications">One or more installed applications require Windows to restart before all features become available.</x:String>
+  <x:String x:Key="Report.ReportProblem">Report a problem</x:String>
+  <x:String x:Key="Report.ReportProblem.Hint">Opens a prefilled GitHub issue with the version, results and error codes, without personal data. You review it before sending.</x:String>
   <x:String x:Key="Report.RestartRecommended">Restart recommended</x:String>
   <x:String x:Key="Report.Result.AlreadyInstalled">Already installed</x:String>
   <x:String x:Key="Report.Result.Cancelled">Cancelled</x:String>
@@ -259,7 +261,7 @@
   <x:String x:Key="Report.Title.Ready">Your PC is ready</x:String>
 
   <x:String x:Key="Review.AgenStartWillInstallOnlyThe">AgenStart will install only the applications shown above.</x:String>
-  <x:String x:Key="Review.AllowWinGetToAcceptRequired">Allow WinGet to accept required package and source agreements for this approved setup.</x:String>
+  <x:String x:Key="Review.AllowWinGetToAcceptRequired">Allow WinGet to accept the required app and source license agreements for this approved setup.</x:String>
   <x:String x:Key="Review.AlreadyInstalled">already installed</x:String>
   <x:String x:Key="Review.BackToRecommendations">Back to recommendations</x:String>
   <x:String x:Key="Review.ConfirmYourSetup">Confirm your setup</x:String>
@@ -297,7 +299,7 @@
   <x:String x:Key="Settings.Manage">Manage</x:String>
   <x:String x:Key="Settings.ManageExportedSetups">Manage exported setups</x:String>
   <x:String x:Key="Settings.NotAvailableYetNoTelemetry">Not available yet. No telemetry is sent by this build. Privacy-first telemetry is tracked in #15.</x:String>
-  <x:String x:Key="Settings.PackageAgreements">Package agreements</x:String>
+  <x:String x:Key="Settings.PackageAgreements">App agreements</x:String>
   <x:String x:Key="Settings.PackageProvider">Package provider</x:String>
   <x:String x:Key="Settings.Privacy">Privacy</x:String>
   <x:String x:Key="Settings.Required">Required</x:String>
@@ -460,8 +462,8 @@
   <x:String x:Key="Uninstall.Installer.Generic">Other installer</x:String>
   <x:String x:Key="Uninstall.LaterNote">Uninstalling from AgenStart will come in a later version. For now this list is read-only and nothing on this PC is changed.</x:String>
   <x:String x:Key="Uninstall.Loading">Reading installed programs…</x:String>
-  <x:String x:Key="Uninstall.NoMatch">No program matches your search.</x:String>
-  <x:String x:Key="Uninstall.NoPrograms">No installed program was found.</x:String>
+  <x:String x:Key="Uninstall.NoMatch">No program matches your search. Check the spelling or clear the search.</x:String>
+  <x:String x:Key="Uninstall.NoPrograms">No installed program was found. Click "Refresh" to read the list again.</x:String>
   <x:String x:Key="Uninstall.Notice.Failed">Installed programs could not be read. Try again with Refresh.</x:String>
   <x:String x:Key="Uninstall.Notice.Partial">Some entries could not be read as the current user, so this list may be incomplete.</x:String>
   <x:String x:Key="Uninstall.Notice.Unavailable">The list of installed programs is not available on this system.</x:String>

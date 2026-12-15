@@ -540,3 +540,17 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
   Sans statut, il se rabat sur le code d'orchestration. Le message brut et le code passent dans un `Expander` « Détails techniques » replié.
 - Espace disque : non fait. Aucune taille de paquet n'est connue avant l'installation : le catalogue n'a pas de champ taille, et WinGet ne donne `BytesRequired` qu'au téléchargement. Bloqueur : il faudrait une source de taille, par exemple l'en-tête HTTP de l'installeur à la résolution.
 - Preuves : 1025 tests verts sur 7 projets, dont 14 nouveaux. `dotnet format` propre (Desktop et Desktop.Tests).
+
+## 2026-12-15 09:24 — UX lot 4 : clarté
+
+- Branche `feat/ux-clarity` (depuis `origin/main` a02dfdf).
+- Recommandations : la raison passe à la ligne au lieu d'être tronquée (liste compacte, ligne 46 de `RecommendationsView`).
+- Historique : l'état vide dépend de `ShowHistoryEmptyState` (vrai seulement une fois l'historique lu) ; il ne s'affiche donc plus pendant le chargement. Le texte dit quoi faire.
+- Désinstallation : « aucun programme » et « aucun résultat » indiquent l'action (Actualiser, ou corriger/effacer la recherche).
+- Rapport : bouton « Signaler un problème ».
+  - Il ouvre un ticket GitHub prérempli via `ReportIssueLink` : version, Windows, compteurs, puis id catalogue + état + statut + code des éléments non réussis.
+  - Pas de message moteur, qui peut contenir un chemin ou un nom de compte.
+  - Constante `ReportIssueLink.RepositoryUrl` ajoutée : le C# n'en avait pas, la seule occurrence était dans `site/app.js`.
+- Libellés « paquets » → « applications » : `Review.AllowWinGetToAcceptRequired` et `Settings.PackageAgreements`.
+- Non fait : `ExportThisSetup`, déjà livré (#130).
+- Preuves : 1013 tests verts, dont 2 nouveaux. `dotnet format` propre.

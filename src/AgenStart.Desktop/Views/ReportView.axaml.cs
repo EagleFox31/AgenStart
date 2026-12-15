@@ -1,3 +1,4 @@
+using AgenStart.Desktop.ViewModels.Steps;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
@@ -20,4 +21,12 @@ public sealed partial class ReportView : UserControl
 
     private void ExportSetupButton_OnClick(object? sender, RoutedEventArgs e) =>
         ExportSetupRequested?.Invoke(this, EventArgs.Empty);
+
+    private async void ReportProblemButton_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ReportViewModel { IssueUrl: { } url } && TopLevel.GetTopLevel(this)?.Launcher is { } launcher)
+        {
+            await launcher.LaunchUriAsync(new Uri(url));
+        }
+    }
 }

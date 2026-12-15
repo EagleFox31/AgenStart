@@ -195,6 +195,9 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     public string StorageStatus => _text[_storageStatusKey];
 
     public bool HasHistory => HistoryEntries.Count > 0;
+
+    /// <summary>The empty history message, only once the history has been read so it never shows while loading.</summary>
+    public bool ShowHistoryEmptyState => _initialized && !HasHistory;
     public bool CanExportSelectedHistory => SelectedHistory is not null;
     public bool TelemetryAvailable => false;
     public bool ExportManagementAvailable => false;
@@ -225,6 +228,7 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         OnPropertyChanged(nameof(OnboardingCompleted));
         await ReloadHistoryAsync(cancellationToken).ConfigureAwait(true);
         _initialized = true;
+        OnPropertyChanged(nameof(ShowHistoryEmptyState));
     }
 
     /// <summary>Persists the end of the first-run journey together with the language it was done in.</summary>
@@ -300,6 +304,7 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         SetThemeWithoutSaving(AppThemes.Default);
         OnPropertyChanged(nameof(OnboardingCompleted));
         OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(ShowHistoryEmptyState));
         ClearConfirmationVisible = false;
         SetStorageStatus(TextKeys.SettingsStatusCleared);
     }
@@ -324,6 +329,7 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
             ? HistoryEntries.FirstOrDefault()
             : HistoryEntries.FirstOrDefault(item => item.Id == selectedId) ?? HistoryEntries.FirstOrDefault();
         OnPropertyChanged(nameof(HasHistory));
+        OnPropertyChanged(nameof(ShowHistoryEmptyState));
     }
 
     private void OnLanguageChanged(object? sender, EventArgs e)

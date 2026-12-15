@@ -78,6 +78,17 @@ public sealed class DesktopSettingsTests : IDisposable
     }
 
     [Fact]
+    public async Task History_empty_state_waits_for_the_history_to_be_read()
+    {
+        var viewModel = new LocalExperienceViewModel(new LocalExperienceStore(_directory));
+        Assert.False(viewModel.ShowHistoryEmptyState);
+
+        await viewModel.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(viewModel.ShowHistoryEmptyState);
+    }
+
+    [Fact]
     public async Task Completing_onboarding_keeps_other_preferences_and_is_written_once()
     {
         var store = new LocalExperienceStore(_directory);
