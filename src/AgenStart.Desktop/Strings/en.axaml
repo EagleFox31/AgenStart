@@ -315,6 +315,7 @@
   <x:String x:Key="Tuning.Notice.Failed">The settings could not be read. Try again with Refresh.</x:String>
   <x:String x:Key="Tuning.Notice.NoScan">Analyse this PC first to adapt the advice to your hardware.</x:String>
   <x:String x:Key="Tuning.ReadOnlyNote">This page only reads your settings. Nothing on this PC is changed; applying settings will come in a later version.</x:String>
+  <x:String x:Key="Tuning.Reason.BackgroundRecording.Gaming">Background recording keeps capturing your games and costs frames per second.</x:String>
   <x:String x:Key="Tuning.Reason.DeveloperMode.Development">Needed for symbolic links and testing your own apps.</x:String>
   <x:String x:Key="Tuning.Reason.FileExtensions.Development">You work with code and config files: seeing their real type avoids mistakes.</x:String>
   <x:String x:Key="Tuning.Reason.FileExtensions.Safety">Seeing the extension helps spot a disguised program, such as invoice.pdf.exe.</x:String>
@@ -322,6 +323,7 @@
   <x:String x:Key="Tuning.Reason.HiddenFiles.Development">Tools keep their settings in hidden folders such as .git or .config.</x:String>
   <x:String x:Key="Tuning.Reason.LongPaths.Development">Project folders such as node_modules often go past 260 characters.</x:String>
   <x:String x:Key="Tuning.Reason.Privacy">Sharing less data with advertisers and Microsoft.</x:String>
+  <x:String x:Key="Tuning.Reason.Suggestions">Fewer suggested apps installed without asking and fewer tips in Start.</x:String>
   <x:String x:Key="Tuning.Reason.Wsl.Development">Many development tools expect a Linux environment.</x:String>
   <x:String x:Key="Settings.ExperimentalWindowsTuning">Apply Windows settings</x:String>
   <x:String x:Key="Settings.ExperimentalWindowsTuningHint">Lets the Windows settings page change and restore settings of your own account. Takes effect the next time AgenStart starts.</x:String>
@@ -356,6 +358,8 @@
   <x:String x:Key="Tuning.Risk.Medium">Medium risk</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Explanation">Lets apps show ads based on your activity.</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Title">Advertising ID</x:String>
+  <x:String x:Key="Tuning.Setting.BackgroundRecording.Explanation">Stops Game Bar from recording games in the background.</x:String>
+  <x:String x:Key="Tuning.Setting.BackgroundRecording.Title">Game background recording</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Explanation">Lets you install apps from any source and use developer features.</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Title">Developer mode</x:String>
   <x:String x:Key="Tuning.Setting.FileExtensions.Explanation">Shows the end of file names, such as .pdf or .exe, in File Explorer.</x:String>
@@ -368,10 +372,16 @@
   <x:String x:Key="Tuning.Setting.LocationReview.Title">Location access</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Explanation">Lets programs use paths longer than 260 characters.</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Title">Allow long file paths</x:String>
+  <x:String x:Key="Tuning.Setting.ShellAnimations.Explanation">Turns off taskbar animations, the translucent selection box, desktop icon label shadows and Peek. Takes effect after you sign out.</x:String>
+  <x:String x:Key="Tuning.Setting.ShellAnimations.Title">Lighter taskbar and desktop effects</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Explanation">Lets Microsoft use diagnostic data to personalise tips and offers.</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Title">Tailored experiences</x:String>
+  <x:String x:Key="Tuning.Setting.Transparency.Explanation">Makes the taskbar, Start and windows opaque, which saves graphics work.</x:String>
+  <x:String x:Key="Tuning.Setting.Transparency.Title">Transparency effects</x:String>
   <x:String x:Key="Tuning.Setting.VisualEffects.Explanation">Turns off animations and shadows to save resources.</x:String>
   <x:String x:Key="Tuning.Setting.VisualEffects.Title">Lighter visual effects</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsTips.Explanation">Stops Windows from installing suggested apps on its own and from showing tips and suggestions in Start and Settings.</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsTips.Title">Windows tips and suggested apps</x:String>
   <x:String x:Key="Tuning.Setting.Wsl.Explanation">Runs Linux tools directly on Windows.</x:String>
   <x:String x:Key="Tuning.Setting.Wsl.Title">Windows Subsystem for Linux</x:String>
   <x:String x:Key="Tuning.Settings">Settings</x:String>

@@ -416,6 +416,20 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - main: all 7 test projects green (900 tests), Desktop builds, whitespace format clean.
 - Open: issue #135 (WSL restore before the DISM reboot: needs a real-machine check of WMI while the enable is pending, before the first release that ships features.wsl; machine folder DACL; HKLM registry view). Real-machine test of the tuning page still to do.
 
+## 2026-12-15 08:51 — Windows tuning: candidate settings from an external optimiser script
+
+- Branch feat/windows-tuning-more-settings: catalogue 2026.12.15-p1 adds four HKCU settings (visual.shell-animations, visual.transparency, gaming.background-recording, suggestions.windows-tips), en/fr strings, one applier test per setting (apply then restore every value).
+- verifiedOn is 26300 only: values read, never written, on this machine. Read them on 19045 and 26100 before claiming those builds.
+- Policies (B) not added: policy-value is not writable and any present policy reads as managed; see issue #137. Services #138, scheduled tasks #139, power plan and hibernation #140.
+- Sorting of every candidate (added, deferred with trigger, refused): docs/design/2026-12-15-windows-tuning-candidates.md.
+- Checks: all 7 test suites green (Tuning 101), whitespace format clean. Nothing applied on the real machine.
+
+## 2026-12-15 08:54 — Windows tuning candidates merged
+
+- PR #141 merged into main (c213213): catalogue 2026.12.15-p1 with visual.shell-animations, visual.transparency, gaming.background-recording, suggestions.windows-tips.
+- Review fix before merge: the game recording explanation no longer claims manual recording (Win+Alt+R) still works; that was not verified.
+- Next: read the new values on 19045 and 26100 before adding them to verifiedOn; issues #137 (policy writes), #138 (services), #139 (scheduled tasks), #140 (power plan, hibernation); #135 still open.
+
 ## 2026-12-11 11:09 — Conception du module « Optimisation de Windows »
 
 - Branche `docs/windows-tuning-design` : note `docs/design/2026-12-11-windows-tuning-module.md` et ADR-0008 (Proposed), sans code et sans aucun réglage modifié sur la machine.
