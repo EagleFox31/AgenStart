@@ -1,10 +1,13 @@
 using System.Text.Json;
 using Avalonia;
+using AgenStart.Application.Uninstallation;
 using AgenStart.Catalogue;
 using AgenStart.Desktop.Icons;
 using AgenStart.Desktop.LocalData;
 using AgenStart.Platform.Windows.Tuning;
+using AgenStart.Platform.Windows.Uninstall;
 using AgenStart.Tuning;
+using AgenStart.Uninstall;
 
 namespace AgenStart.Desktop;
 
@@ -16,6 +19,11 @@ internal static class Program
         if (args.Length > 0 && args[0] == ElevatedTuning.Verb)
         {
             return RunElevatedTuning(args);
+        }
+
+        if (args.Length > 0 && args[0] == ElevatedLeftoverCleanup.Verb)
+        {
+            return RunElevatedLeftoverCleanup(args);
         }
 
         if (args.Any(argument => string.Equals(argument, "--icon-smoke", StringComparison.OrdinalIgnoreCase)))
@@ -53,6 +61,49 @@ internal static class Program
         {
             // An untrusted journal folder or an unreadable catalogue: nothing was written.
             return (int)ElevatedTuningExit.Refused;
+        }
+    }
+
+    /// <summary>
+    /// The UAC-launched copy for machine-scope leftovers (P5a): no window, re-plans the program itself, exports each
+    /// HKLM key before removing it, sends machine files to the Recycle Bin, journals under ProgramData, then exits.
+    /// </summary>
+    private static int RunElevatedLeftoverCleanup(string[] args)
+    {
+        if (!OperatingSystem.IsWindows() || !Environment.IsPrivilegedProcess)
+        {
+            return (int)ElevatedLeftoverExit.Refused;
+        }
+
+        try
+        {
+            var area = MachineTuningDirectory.Prepare(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "uninstall");
+            var product = Path.GetDirectoryName(area)!;
+            var inventory = new WindowsInstalledProgramInventory();
+            var programs = inventory.CaptureAsync().GetAwaiter().GetResult().Programs;
+            var journal = new JsonlUninstallJournal(product);
+            var planSource = new UninstallPlanService(WindowsUninstallReadPorts.Create(), PackagedUninstallRules.Load, product);
+            var exit = ElevatedLeftoverCleanup.RunAsync(
+                args,
+                path => File.Exists(path) ? File.ReadAllText(path) : null,
+                sessionId => File.Exists(journal.PathFor(sessionId)),
+                planSource,
+                programs,
+                request => new LeftoverCleanupSession(
+                    new InventoryUninstallVerifier(inventory),
+                    planSource,
+                    new RecycleBinRemover(),
+                    journal,
+                    new UninstallSessionOptions { NewSessionId = () => request.SessionId },
+                    LeftoverScopeMode.Machine,
+                    new RegistryLeftoverRemover(),
+                    Path.Combine(area, "backups"))).GetAwaiter().GetResult();
+            return (int)exit;
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or InvalidDataException or JsonException)
+        {
+            // An untrusted ProgramData folder or an unreadable request: nothing was removed.
+            return (int)ElevatedLeftoverExit.Refused;
         }
     }
 

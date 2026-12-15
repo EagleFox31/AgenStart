@@ -102,6 +102,16 @@ public sealed partial class UninstallViewModelTests
     public void Every_cleanup_outcome_has_its_own_message(UninstallOutcome outcome, string code, string expected) =>
         Assert.Equal(expected, LeftoverCleanupViewModel.Describe(Cleanup(outcome, code)).Resolve(new TestLocalizer()));
 
+    [Fact]
+    public void Machine_results_count_exported_keys_and_name_a_declined_prompt()
+    {
+        var exported = Cleanup(UninstallOutcome.Recycled, "leftovers.done", UninstallOutcome.Recycled, UninstallOutcome.ExportedAndRemoved);
+        var declined = Cleanup(UninstallOutcome.SkippedNotApproved, LeftoverCleanupRouter.AdministratorDeclined, UninstallOutcome.SkippedNotApproved);
+
+        Assert.Equal("en:Uninstall.Leftovers.Result.Exported", LeftoverCleanupViewModel.Describe(exported).Resolve(new TestLocalizer()));
+        Assert.Equal("en:Uninstall.Leftovers.Result.AdministratorDeclined", LeftoverCleanupViewModel.Describe(declined).Resolve(new TestLocalizer()));
+    }
+
     private static async Task<LeftoverCleanupViewModel> CleanupAfterRemoval(FakeRunner runner)
     {
         var (_, official) = await OfficialPage(runner);

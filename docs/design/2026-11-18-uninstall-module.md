@@ -194,6 +194,9 @@ Codes de sortie MSI :
 
 ### Exécutable élevé : `src/AgenStart.Uninstall.Elevated` (P5, console)
 
+> Livré en P5a sous une autre forme : l'exécutable AgenStart relancé avec `--uninstall-elevated`
+> (voir ADR-0004 §5). Les tâches planifiées et les règles de pare-feu restent pour P5b.
+
 - Il est lancé via `runas` **au moment de l'application uniquement**.
 - Il ne reçoit que des éléments de portée machine.
 - Il **revalide lui-même** chaque élément (`PathSafetyPolicy` et empreintes), sans faire confiance à
@@ -327,7 +330,7 @@ Chacun est couvert par un test de propriété.
     `requires-permanent-delete`.
   - Il n'est supprimé que si l'utilisateur donne un second accord explicite
     (`AllowPermanentDelete`) ; sinon il est ignoré.
-- **Registre.** Un `reg export` est fait vers `%LOCALAPPDATA%\AgenStart\uninstall\backups\<sessionId>\`
+- **Registre.** Un `reg export` est fait vers `%ProgramData%\AgenStart\uninstall\backups\<sessionId>\` (clés `HKLM`, P5a ; ADR-0005 §3)
   avant toute suppression.
 - **Tâches planifiées (P5).** Un export XML est fait avant toute suppression.
 
@@ -449,6 +452,9 @@ Chaque phase doit passer :
   - les données utilisateur restent intactes sur la machine jetable.
 
 ### P5 — Restes de portée machine (registre, tâches, pare-feu)
+
+> P5a livré : clés `HKLM` et fichiers, dossiers et raccourcis machine. P5b à faire : tâches planifiées
+> et règles de pare-feu.
 
 - **Livrables :**
   - exécutable élevé avec revalidation ;

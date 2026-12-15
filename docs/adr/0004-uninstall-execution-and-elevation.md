@@ -95,6 +95,14 @@ This applies ADR-0002 §7.
   writes its results to the journal (ADR-0007), never to a channel the UI could feed back as input.
 - **Lifetime.** The helper exits when the request is processed. It installs no service, scheduled
   task or persistent component.
+- **As built (P5a).** The helper is the AgenStart executable itself, relaunched with
+  `--uninstall-elevated <requestPath>`, the same pattern as the tuning helper; it opens no window.
+  The request holds the session id, the program, the item ids with their fingerprints and the
+  consent flags, never targets: the helper builds a fresh plan and acts only on items it finds
+  there with the same fingerprint. Its journal is `%ProgramData%\AgenStart\uninstall\journal\<sessionId>.jsonl`,
+  in a folder it refuses unless owned by Administrators or SYSTEM and closed to standard users.
+  Declining the UAC prompt leaves every machine item untouched and reported as not approved.
+  Scheduled tasks and firewall rules are not handled yet (P5b).
 
 ### 6. Running processes are closed only with consent
 

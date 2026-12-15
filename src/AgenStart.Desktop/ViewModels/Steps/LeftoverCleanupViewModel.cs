@@ -143,6 +143,10 @@ public sealed class LeftoverCleanupViewModel : INotifyPropertyChanged
     public static UiText Describe(LeftoverCleanupReport? report) => report switch
     {
         null => UiText.Key("Uninstall.Leftovers.Result.Error"),
+        { Outcome: UninstallOutcome.Recycled or UninstallOutcome.ExportedAndRemoved } when report.Items.Any(item => item.Outcome == UninstallOutcome.ExportedAndRemoved) => UiText.Key(
+            "Uninstall.Leftovers.Result.Exported",
+            report.Items.Count(item => item.Outcome == UninstallOutcome.Recycled),
+            report.Items.Count(item => item.Outcome == UninstallOutcome.ExportedAndRemoved)),
         { Outcome: UninstallOutcome.Recycled } => UiText.Key(
             "Uninstall.Leftovers.Result.Recycled",
             report.Items.Count(item => item.Outcome == UninstallOutcome.Recycled)),
@@ -150,6 +154,7 @@ public sealed class LeftoverCleanupViewModel : INotifyPropertyChanged
         { DiagnosticCode: LeftoverCleanupSession.InventoryUnavailable } => UiText.Key("Uninstall.Leftovers.Result.StillInstalled"),
         { DiagnosticCode: LeftoverCleanupSession.NoRecycleBinRoom } => UiText.Key("Uninstall.Leftovers.Result.NoRoom"),
         { DiagnosticCode: LeftoverCleanupSession.LargeVolumeNotApproved } => UiText.Key("Uninstall.Leftovers.Result.NotApproved"),
+        { DiagnosticCode: LeftoverCleanupRouter.AdministratorDeclined } => UiText.Key("Uninstall.Leftovers.Result.AdministratorDeclined"),
         { Outcome: UninstallOutcome.SkippedNotApproved } => UiText.Key("Uninstall.Leftovers.Result.NotApproved"),
         { Outcome: UninstallOutcome.SkippedChangedSinceReview } => UiText.Key("Uninstall.Leftovers.Result.Changed"),
         { Outcome: UninstallOutcome.SkippedRequiresPermanentDelete } => UiText.Key("Uninstall.Leftovers.Result.NoRoom"),
@@ -160,7 +165,7 @@ public sealed class LeftoverCleanupViewModel : INotifyPropertyChanged
     public void RefreshText() => Raise(string.Empty);
 
     private static int KeptCount(LeftoverCleanupReport? report) =>
-        report?.Items.Count(item => item.Outcome is not (UninstallOutcome.Recycled or UninstallOutcome.NoOp)) ?? 0;
+        report?.Items.Count(item => item.Outcome is not (UninstallOutcome.Recycled or UninstallOutcome.ExportedAndRemoved or UninstallOutcome.NoOp)) ?? 0;
 
     private void Start()
     {

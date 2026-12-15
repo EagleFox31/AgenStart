@@ -299,7 +299,7 @@ public sealed class LeftoverCleanupSession
 
     private bool Accepts(PlanItem item) => _mode == LeftoverScopeMode.User ? LeftoverScope.IsUserScope(item) : LeftoverScope.IsMachineScope(item);
 
-    private static UninstallOutcome Overall(IReadOnlyList<LeftoverItemResult> results, string code)
+    internal static UninstallOutcome Overall(IReadOnlyList<LeftoverItemResult> results, string code)
     {
         if (results.Any(result => result.Outcome == UninstallOutcome.Recycled))
         {

@@ -151,6 +151,8 @@ public sealed class UninstallReadAdapterTests
         var executionSurface = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["RecycleBinRemover.cs"] = ["IFileOperation"],
+            // P5a: runs only inside the UAC-approved helper; exports with reg.exe before deleting the HKLM tree.
+            ["RegistryLeftoverRemover.cs"] = ["Directory.CreateDirectory", "ProcessStartInfo", "ShellExecute", "Process.Start", ".Kill(", "DeleteSubKey"],
             ["UninstallJournal.cs"] = ["Directory.CreateDirectory", "FileMode.Append", "FileAccess.Write"],
             ["UninstallProcessRunner.cs"] = ["ProcessStartInfo", "ShellExecute", "Process.Start"],
             ["WindowsProcessCloser.cs"] = [".Kill("]
