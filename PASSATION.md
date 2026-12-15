@@ -703,3 +703,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Notes: the golden JSON follows System.Text.Json order (base fields `name`, `day` first, then derived properties; `appVersion` last in the envelope because it is a guarded body property). Manufacturer and form factor are mapper parameters; the Windows platform must supply them.
 - Locks: none.
 - Next: #184 (opt-in consent, installation id, local queue, platform wiring of manufacturer and form factor), then #185 (server validating against the allow-list), #186.
+
+## 2026-12-15 22:02 — #184 telemetry consent delivered
+
+- Done: PR #190 merged (closes #184). Onboarding has a consent step (Share / Not now, equal weight), Settings toggle is live with "View what AgenStart shares" (exact next batch). Installation id lives in settings (`TelemetryInstallationId`), created at opt-in, removed on opt-out (best-effort `DELETE /v1/installations/{id}`) and on clear local data.
+- `TelemetryClient` (queue 200, hourly flush, exit flush, 5 s timeout, one retry) and `HttpTelemetrySender` (endpoint from `AGENSTART_TELEMETRY_ENDPOINT`, https or loopback http; unset = nothing sent). Manufacturer and form factor come from `WindowsComputerSystemReader` (read-only WMI).
+- Not checked: the app was not launched by hand; no real endpoint exists yet, so no network call was exercised.
+- Locks: none.
+- Next: #185 (server validating against the allow-list), #186.
