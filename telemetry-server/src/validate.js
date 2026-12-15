@@ -1,4 +1,4 @@
-import allowlist from "../../docs/product/telemetry-allowlist.json" with { type: "json" };
+import allowlist from "./allowlist.js";
 
 // Server side of the shared allow-list (docs/product/telemetry-allowlist.json): anything outside it
 // rejects the whole batch.

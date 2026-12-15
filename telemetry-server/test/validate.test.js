@@ -59,3 +59,10 @@ const CLIENT_PAYLOAD = '{"schema":1,"installationId":"3f0c1f9e-8a51-4a0c-9a1e-0c
 test("accepts the payload the desktop client serializes", () => {
   assert.equal(ok(JSON.parse(CLIENT_PAYLOAD)), true);
 });
+
+test("src/allowlist.js is in sync with docs/product/telemetry-allowlist.json", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { render } = await import("../scripts/sync-allowlist.mjs");
+  const json = JSON.parse(readFileSync(new URL("../../docs/product/telemetry-allowlist.json", import.meta.url), "utf8"));
+  assert.equal(readFileSync(new URL("../src/allowlist.js", import.meta.url), "utf8"), render(json), "run npm run sync-allowlist");
+});

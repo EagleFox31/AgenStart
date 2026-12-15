@@ -39,5 +39,7 @@ The desktop app only sends when `AGENSTART_TELEMETRY_ENDPOINT` points at the sit
 
 ## Tests
 
+After editing the allow-list, run `npm run sync-allowlist` (a test fails until `src/allowlist.js` matches).
+
 `npm test` runs validation, ingestion, deletion and the cron against a local D1 (wrangler/miniflare),
 including the exact payload the desktop client serializes.
