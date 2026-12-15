@@ -40,7 +40,8 @@
             </ItemsControl>
           </ScrollViewer>
 
-          <ItemsControl Grid.Column="2" ItemsSource="{Binding UtilityTabs}" AutomationProperties.Name="{DynamicResource Shell.General}">
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+          <ItemsControl ItemsSource="{Binding UtilityTabs}" AutomationProperties.Name="{DynamicResource Shell.General}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
@@ -52,6 +53,37 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+
+          <!-- F1 or click: "How do I…?" search; each answer opens the screen and points at the control. -->
+          <Button x:Name="GuideButton" Classes="tab icon" HotKey="F1" IsEnabled="{Binding #ShellRoot.IsVisible}" DataContext="{Binding Guide}" x:DataType="vm:GuideViewModel"
+                  AutomationProperties.Name="{DynamicResource Guide.Title}" ToolTip.Tip="{DynamicResource Guide.Tooltip}">
+            <TextBlock Classes="tabIcon" Text="&#xE897;" />
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedRight" Opened="GuideFlyout_OnOpened">
+                <StackPanel Width="340" Spacing="10" Margin="4">
+                  <TextBlock Text="{DynamicResource Guide.Title}" FontWeight="SemiBold" FontSize="15" />
+                  <TextBox x:Name="GuideSearchBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{DynamicResource Guide.Placeholder}"
+                           AutomationProperties.Name="{DynamicResource Guide.Placeholder}" />
+                  <ItemsControl ItemsSource="{Binding Results}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:GuideTopic">
+                        <Button Classes="plain" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,8"
+                                Command="{Binding $parent[ItemsControl].((vm:GuideViewModel)DataContext).OpenCommand}" CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Title}">
+                          <StackPanel Spacing="2">
+                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource AgenTextBrush}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Path}" FontSize="12" Foreground="{DynamicResource AgenMutedBrush}" TextWrapping="Wrap" />
+                          </StackPanel>
+                        </Button>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <TextBlock Text="{DynamicResource Guide.NoResult}" IsVisible="{Binding HasNoResults}" Foreground="{DynamicResource AgenMutedBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          </StackPanel>
         </Grid>
       </Border>
 

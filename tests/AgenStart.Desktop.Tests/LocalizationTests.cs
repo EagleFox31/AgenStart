@@ -119,7 +119,7 @@ public sealed partial class LocalizationTests
         Assert.Empty(missing);
     }
 
-    private static Dictionary<string, string> LoadStrings(string language)
+    internal static Dictionary<string, string> LoadStrings(string language)
     {
         var path = Path.Combine(DesktopSourceDirectory(), "Strings", $"{language}.axaml");
         var document = XDocument.Load(path);

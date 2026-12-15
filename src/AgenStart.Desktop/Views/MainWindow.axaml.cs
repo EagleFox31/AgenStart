@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using AgenStart.Application.Installation;
 using AgenStart.Application.Profiles;
 using AgenStart.Catalogue;
@@ -109,6 +111,7 @@ public sealed partial class MainWindow : Window
         MainScrollViewer.ScrollChanged += (_, _) => UpdateRecommendationStickyHeader();
 
         _viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
+        _viewModel.GuideAnchorRequested += ViewModel_OnGuideAnchorRequested;
         // Step state is observed on the step view models; the handled property names do not collide.
         _viewModel.Review.PropertyChanged += ViewModel_OnPropertyChanged;
         _viewModel.Installation.PropertyChanged += ViewModel_OnPropertyChanged;
@@ -627,9 +630,32 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private void GuideFlyout_OnOpened(object? sender, EventArgs e) =>
+        Dispatcher.UIThread.Post(() => GuideSearchBox.Focus(), DispatcherPriority.Input);
+
+    // The target screen has just been made visible: wait for layout, then scroll to the row,
+    // focus its control and tint it briefly so the eye finds it.
+    private void ViewModel_OnGuideAnchorRequested(object? sender, string anchor)
+    {
+        GuideButton.Flyout?.Hide();
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (PageHost.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => c.Name == anchor && c.IsEffectivelyVisible) is not { } target)
+            {
+                return;
+            }
+
+            target.BringIntoView();
+            target.GetVisualDescendants().OfType<InputElement>().FirstOrDefault(c => c.Focusable && c.IsEffectivelyEnabled)?.Focus(NavigationMethod.Tab);
+            target.Classes.Add("guideHighlight");
+            DispatcherTimer.RunOnce(() => target.Classes.Remove("guideHighlight"), TimeSpan.FromSeconds(2.5));
+        }, DispatcherPriority.Loaded);
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
         _viewModel.PropertyChanged -= ViewModel_OnPropertyChanged;
+        _viewModel.GuideAnchorRequested -= ViewModel_OnGuideAnchorRequested;
         _viewModel.Review.PropertyChanged -= ViewModel_OnPropertyChanged;
         _viewModel.Installation.PropertyChanged -= ViewModel_OnPropertyChanged;
         _viewModel.Report.PropertyChanged -= ViewModel_OnPropertyChanged;

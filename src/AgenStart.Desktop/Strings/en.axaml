@@ -6,6 +6,34 @@
 
   <x:String x:Key="Export.DialogTitle">Export AgenStart setup</x:String>
 
+  <x:String x:Key="Guide.Analyze">Analyse this PC and install apps</x:String>
+  <x:String x:Key="Guide.Analyze.Keywords">analyse analyze scan install apps software recommendations start</x:String>
+  <x:String x:Key="Guide.Analyze.Path">Home</x:String>
+  <x:String x:Key="Guide.AnalyzeOnStartup">Analyse this PC at startup</x:String>
+  <x:String x:Key="Guide.AnalyzeOnStartup.Keywords">startup launch automatic analyse analyze scan</x:String>
+  <x:String x:Key="Guide.AnalyzeOnStartup.Path">Settings › General</x:String>
+  <x:String x:Key="Guide.ClearData">Clear local data</x:String>
+  <x:String x:Key="Guide.ClearData.Keywords">clear delete data privacy reset</x:String>
+  <x:String x:Key="Guide.ClearData.Path">Settings › Privacy</x:String>
+  <x:String x:Key="Guide.History">Review past installations</x:String>
+  <x:String x:Key="Guide.History.Keywords">history past installations report log</x:String>
+  <x:String x:Key="Guide.History.Path">History</x:String>
+  <x:String x:Key="Guide.Language">Change the language</x:String>
+  <x:String x:Key="Guide.Language.Keywords">language langue translation english anglais french français</x:String>
+  <x:String x:Key="Guide.Language.Path">Settings › General › Language</x:String>
+  <x:String x:Key="Guide.NoResult">No answer. Try another word, or open Settings.</x:String>
+  <x:String x:Key="Guide.Placeholder">Search, e.g. “language”</x:String>
+  <x:String x:Key="Guide.Theme">Change the theme or look</x:String>
+  <x:String x:Key="Guide.Theme.Keywords">theme appearance colour color dark light style apple google</x:String>
+  <x:String x:Key="Guide.Theme.Path">Settings › General › Theme</x:String>
+  <x:String x:Key="Guide.Title">How do I…?</x:String>
+  <x:String x:Key="Guide.Tooltip">Help: how do I…? (F1)</x:String>
+  <x:String x:Key="Guide.Uninstall">Uninstall a program</x:String>
+  <x:String x:Key="Guide.Uninstall.Keywords">uninstall remove delete program software app</x:String>
+  <x:String x:Key="Guide.Uninstall.Path">Uninstall</x:String>
+  <x:String x:Key="Guide.WindowsTuning">Optimise Windows</x:String>
+  <x:String x:Key="Guide.WindowsTuning.Keywords">optimise optimize performance speed settings windows power</x:String>
+  <x:String x:Key="Guide.WindowsTuning.Path">Optimisation</x:String>
   <x:String x:Key="History.ApplicationSummary.One">{0} application processed</x:String>
   <x:String x:Key="History.ApplicationSummary.Other">{0} applications processed</x:String>
   <x:String x:Key="History.Applications">Applications</x:String>

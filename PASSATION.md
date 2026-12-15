@@ -601,3 +601,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Rien n'a été écrit sur la machine (aucun `powercfg /h`, aucun `/setactive`). Les écritures sont couvertes par des faux.
 - Preuves : Tuning 174, Platform.Windows 265 et Desktop 201 tests verts. `dotnet format` propre, CI verte.
 - Non vérifié en réel : l'effet de `PowerSetActiveScheme` sur une machine Modern Standby, où le mode est masqué. Dans ce cas, le réglage est classé « non disponible ».
+
+## 2026-12-15 10:24 — Guide « Comment faire… ? » (feat/user-guide)
+
+- Le choix de la langue existe déjà à l'onboarding (étape 1, `OnboardingStep.Language`).
+- Nouveau bouton « ? » (F1) dans la barre d'onglets : un panneau de recherche (accents et casse ignorés) liste 8 sujets ; un clic ouvre l'écran cible et, dans Paramètres, fait défiler jusqu'à la ligne visée, lui donne le focus et la teinte 2,5 s.
+- `GuideViewModel` (sujets déclarés en un seul endroit), `MainWindowViewModel.GuideAnchorRequested`, ancres `x:Name` dans `SettingsView`, clés `Guide.*` FR/EN.
+- Preuves : Desktop 209 tests verts (8 nouveaux dans `GuideTests`, dont la présence de chaque ancre dans SettingsView).
+- Non vérifié : rendu du panneau dans l'app réelle (pas de capture headless de MainWindow, qui branche les vrais services).
