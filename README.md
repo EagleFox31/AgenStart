@@ -190,6 +190,16 @@ The site is intentionally lightweight and dependency-free. It:
 
 The current stable release is **v0.4.0**, published on **2026-09-22**, with a standalone Windows executable and SHA-256 checksum artifacts.
 
+### If "Windows protected your PC"
+
+AgenStart is not code-signed yet. Microsoft Defender SmartScreen warns about any downloaded program that has no signature and few downloads, even when it is safe. The warning says nothing bad about the file. It means Windows does not know the file yet.
+
+1. Download AgenStart only from the [GitHub releases page](https://github.com/EagleFox31/AgenStart/releases/latest) or from the public site.
+2. Optional, before running it: check the file against the published checksum. Every release ships a `AgenStart-vX.Y.Z-win-x64.exe.sha256.txt` file next to the executable. In PowerShell, run `Get-FileHash .\AgenStart-vX.Y.Z-win-x64.exe -Algorithm SHA256`, then compare the hash with the one in that text file. If they differ, delete the file and do not run it.
+3. In the blue SmartScreen window, select **More info**, then **Run anyway**.
+
+On Windows 11, **Smart App Control** can block unsigned programs with no "Run anyway" option. AgenStart cannot get around this. Your options are to wait for a signed release, or to turn Smart App Control off in Windows Security, at your own risk. Read [Microsoft's Smart App Control page](https://support.microsoft.com/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003) first: on some Windows 11 builds it cannot be turned back on without reinstalling Windows.
+
 ---
 
 ## Architecture direction
