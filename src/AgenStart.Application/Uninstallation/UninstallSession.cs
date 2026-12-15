@@ -248,7 +248,7 @@ public sealed class UninstallSession
 
     private DateTimeOffset Now() => _options.Time.GetUtcNow();
 
-    private static string NewSessionId(TimeProvider time) =>
+    internal static string NewSessionId(TimeProvider time) =>
         "uninstall-" + time.GetUtcNow().UtcDateTime.ToString("yyyyMMdd'T'HHmmss'Z'", System.Globalization.CultureInfo.InvariantCulture)
         + "-" + Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(4));
 }

@@ -66,6 +66,8 @@ public static class UninstallJournalTokens
 {
     public const string OfficialUninstallKind = "official-uninstall";
 
+    public const string RecycleBinStrategy = "recycle-bin";
+
     private static readonly (UninstallOutcome Outcome, string Token)[] Outcomes =
     [
         (UninstallOutcome.Removed, "removed"),
