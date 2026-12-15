@@ -229,9 +229,7 @@ public sealed class TuningApplier(
                     ? TuningActionOutcome.Applied
                     : TuningActionOutcome.Failed);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
-                or JsonException or System.Security.SecurityException or InvalidOperationException or NotSupportedException
-                or System.ComponentModel.Win32Exception or FormatException)
+            catch (Exception exception) when (IsWriteFailure(exception))
             {
                 return new(setting.Id, TuningActionOutcome.Failed);
             }
@@ -295,14 +293,19 @@ public sealed class TuningApplier(
                 journal.Save(new TuningJournal(TuningJournal.CurrentVersion, all.Where(entry => entry.SettingId != settingId).ToArray()));
                 return new(settingId, TuningActionOutcome.Restored);
             }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
-                or JsonException or System.Security.SecurityException or InvalidOperationException or NotSupportedException
-                or System.ComponentModel.Win32Exception or FormatException or OverflowException)
+            catch (Exception exception) when (IsWriteFailure(exception))
             {
                 return new(settingId, TuningActionOutcome.Failed);
             }
         }
     }
+
+    // TimeoutException: DISM ran past its limit; ArgumentException: a feature name DISM refuses.
+    private static bool IsWriteFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException
+            or System.Security.SecurityException or InvalidOperationException or NotSupportedException
+            or System.ComponentModel.Win32Exception or FormatException or OverflowException or TimeoutException
+            or ArgumentException;
 
     private static string Normalise(TuningTarget target) => target.Mechanism switch
     {

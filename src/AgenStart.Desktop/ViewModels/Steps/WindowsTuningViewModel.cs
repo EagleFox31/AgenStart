@@ -258,10 +258,20 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         }
 
         IsLoading = true;
-        var result = await Task.Run(() => action(_applier)).ConfigureAwait(false);
+        TuningActionOutcome outcome;
+        try
+        {
+            outcome = (await Task.Run(() => action(_applier)).ConfigureAwait(false)).Outcome;
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // An unexpected fault must not leave the page loading forever with every command disabled.
+            outcome = TuningActionOutcome.Failed;
+        }
+
         _dispatcher.Post(() =>
         {
-            _outcomes[settingId] = result.Outcome;
+            _outcomes[settingId] = outcome;
             IsLoading = false;
             _ = RefreshAsync();
         });

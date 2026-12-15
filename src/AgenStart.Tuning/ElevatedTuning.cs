@@ -75,7 +75,9 @@ public static class ElevatedTuning
             return ElevatedTuningExit.NoRestorePoint;
         }
 
-        return settings.All(setting => machineApplier.Apply(setting!).Outcome is TuningActionOutcome.Applied or TuningActionOutcome.AlreadySet)
+        // Every setting is attempted: one failure must not leave the rest of the batch silently undone.
+        var applied = settings.Select(setting => machineApplier.Apply(setting!).Outcome).ToArray();
+        return applied.All(outcome => outcome is TuningActionOutcome.Applied or TuningActionOutcome.AlreadySet)
             ? ElevatedTuningExit.Done
             : ElevatedTuningExit.SomeFailed;
     }
