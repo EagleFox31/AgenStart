@@ -153,6 +153,8 @@ public sealed class UninstallReadAdapterTests
             ["RecycleBinRemover.cs"] = ["IFileOperation"],
             // P5a: runs only inside the UAC-approved helper; exports with reg.exe before deleting the HKLM tree.
             ["RegistryLeftoverRemover.cs"] = ["Directory.CreateDirectory", "ProcessStartInfo", "ShellExecute", "Process.Start", ".Kill(", "DeleteSubKey"],
+            // P5b: runs only inside the UAC-approved helper; exports the task XML or the rule value before deleting it.
+            ["SystemLeftoverRemover.cs"] = ["Directory.CreateDirectory", "File.Write", "ProcessStartInfo", "ShellExecute", "Process.Start", ".Kill(", ".Delete("],
             ["UninstallJournal.cs"] = ["Directory.CreateDirectory", "FileMode.Append", "FileAccess.Write"],
             ["UninstallProcessRunner.cs"] = ["ProcessStartInfo", "ShellExecute", "Process.Start"],
             ["WindowsProcessCloser.cs"] = [".Kill("]
@@ -168,9 +170,12 @@ public sealed class UninstallReadAdapterTests
             executionSurface.Keys.Order(StringComparer.Ordinal),
             sources.Select(Path.GetFileName).OfType<string>().Where(executionSurface.ContainsKey).Order(StringComparer.Ordinal));
 
-        var runner = File.ReadAllText(sources.Single(file => Path.GetFileName(file) == "UninstallProcessRunner.cs"));
-        Assert.Contains("UseShellExecute = false", runner, StringComparison.Ordinal);
-        Assert.DoesNotContain("UseShellExecute = true", runner, StringComparison.Ordinal);
+        foreach (var name in new[] { "UninstallProcessRunner.cs", "SystemLeftoverRemover.cs" })
+        {
+            var runner = File.ReadAllText(sources.Single(file => Path.GetFileName(file) == name));
+            Assert.Contains("UseShellExecute = false", runner, StringComparison.Ordinal);
+            Assert.DoesNotContain("UseShellExecute = true", runner, StringComparison.Ordinal);
+        }
     }
 
     private static void SkipUnlessWindows() => Assert.SkipUnless(OperatingSystem.IsWindows(), "These adapters read the live Windows machine.");

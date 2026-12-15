@@ -48,10 +48,13 @@ public sealed partial class LeftoverCleanupSessionTests
 
         public FakeRegistry Registry { get; } = new();
 
+        public FakeSystem System { get; } = new();
+
         public LeftoverCleanupSession Session() => new(Verifier, Plans, Remover, Journal, new UninstallSessionOptions { NewSessionId = () => "s1" });
 
-        public LeftoverCleanupSession MachineSession(string sessionId = "s1") =>
-            new(Verifier, Plans, Remover, Journal, new UninstallSessionOptions { NewSessionId = () => sessionId }, LeftoverScopeMode.Machine, Registry, @"C:\ProgramData\AgenStart\uninstall\backups");
+        public LeftoverCleanupSession MachineSession(string sessionId = "s1", bool withSystem = true) =>
+            new(Verifier, Plans, Remover, Journal, new UninstallSessionOptions { NewSessionId = () => sessionId }, LeftoverScopeMode.Machine, Registry, @"C:\ProgramData\AgenStart\uninstall\backups",
+                withSystem ? System : null);
     }
 
     [Fact]

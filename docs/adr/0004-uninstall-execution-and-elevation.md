@@ -102,7 +102,8 @@ This applies ADR-0002 §7.
   there with the same fingerprint. Its journal is `%ProgramData%\AgenStart\uninstall\journal\<sessionId>.jsonl`,
   in a folder it refuses unless owned by Administrators or SYSTEM and closed to standard users.
   Declining the UAC prompt leaves every machine item untouched and reported as not approved.
-  Scheduled tasks and firewall rules are not handled yet (P5b).
+  P5b adds scheduled tasks and firewall rules: the helper exports, then deletes them, and refuses
+  them in user mode, without its remover or when not elevated (see ADR-0005 §4).
 
 ### 6. Running processes are closed only with consent
 

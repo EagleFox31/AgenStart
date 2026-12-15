@@ -9,6 +9,12 @@ public sealed partial class LeftoverCleanupSessionTests
     private const string MachineDir = @"C:\Program Files\Tool";
     private const string SessionId = "uninstall-20261215T104500Z-0a1b2c3d";
 
+    private const string TaskPath = @"\Tool\Update";
+    private const string Rule = "{97B5102F-0159-4868-88EF-A887789EA348}";
+
+    private static PlanItem SystemItem(string id, string target, LeftoverKind kind) =>
+        Item(id, target, kind: kind, size: 0, elevated: true);
+
     private static PlanItem KeyItem(string id, string target = Key, string fingerprint = "f1") =>
         Item(id, target, kind: LeftoverKind.RegistryKey, fingerprint: fingerprint, size: 0, elevated: true);
 
@@ -123,6 +129,57 @@ public sealed partial class LeftoverCleanupSessionTests
     }
 
     [Fact]
+    public async Task A_task_and_a_rule_are_backed_up_before_they_are_deleted_and_need_no_Recycle_Bin_room()
+    {
+        var harness = new Harness();
+        var plan = Plan([SystemItem("item:t1", TaskPath, LeftoverKind.ScheduledTask), SystemItem("item:f1", Rule, LeftoverKind.FirewallRule)]);
+        harness.Plans.Next = plan;
+        harness.Remover.Capacity = 0;
+
+        var report = await harness.MachineSession().RunAsync(Request(plan), TestContext.Current.CancellationToken);
+
+        var folder = Path.Combine(@"C:\ProgramData\AgenStart\uninstall\backups", "s1");
+        Assert.Equal(
+            ["export " + TaskPath + " -> " + Path.Combine(folder, "item-t1.xml"), "delete " + TaskPath,
+             "export " + Rule + " -> " + Path.Combine(folder, "item-f1.firewall.reg"), "delete " + Rule],
+            harness.System.Calls);
+        Assert.Equal(UninstallOutcome.ExportedAndRemoved, report.Outcome);
+        Assert.Equal(
+            [UninstallJournalTokens.ScheduledTaskExportDeleteStrategy, UninstallJournalTokens.FirewallRuleExportDeleteStrategy],
+            harness.Journal.Records.OfType<IntentRecord>().Select(intent => intent.Strategy));
+        Assert.Empty(harness.Remover.Calls);
+        Assert.Empty(harness.Registry.Calls);
+    }
+
+    [Fact]
+    public async Task A_task_that_cannot_be_exported_is_never_deleted()
+    {
+        var harness = new Harness();
+        var plan = Plan([SystemItem("t", TaskPath, LeftoverKind.ScheduledTask)]);
+        harness.Plans.Next = plan;
+        harness.System.ExportSucceeds = false;
+
+        var report = await harness.MachineSession().RunAsync(Request(plan), TestContext.Current.CancellationToken);
+
+        Assert.Equal(UninstallOutcome.Failed, Assert.Single(report.Items).Outcome);
+        Assert.DoesNotContain(harness.System.Calls, call => call.StartsWith("delete", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Tasks_and_rules_are_refused_without_a_system_remover_and_in_user_mode()
+    {
+        var harness = new Harness();
+        var plan = Plan([SystemItem("t", TaskPath, LeftoverKind.ScheduledTask), SystemItem("f", Rule, LeftoverKind.FirewallRule)]);
+        harness.Plans.Next = plan;
+
+        var machine = await harness.MachineSession(withSystem: false).RunAsync(Request(plan), TestContext.Current.CancellationToken);
+        var user = await harness.Session().RunAsync(Request(plan), TestContext.Current.CancellationToken);
+
+        Assert.All(machine.Items.Concat(user.Items), item => Assert.Equal(UninstallOutcome.RejectedByPolicy, item.Outcome));
+        Assert.Empty(harness.System.Calls);
+    }
+
+    [Fact]
     public void Machine_mode_needs_a_registry_remover_and_a_backup_directory()
     {
         var harness = new Harness();
@@ -131,7 +188,7 @@ public sealed partial class LeftoverCleanupSessionTests
     }
 
     [Fact]
-    public void Machine_scope_is_elevated_files_folders_shortcuts_and_HKLM_keys_only()
+    public void Machine_scope_is_elevated_files_folders_shortcuts_HKLM_keys_tasks_and_firewall_rules_only()
     {
         Assert.True(LeftoverScope.IsMachineScope(KeyItem("k")));
         Assert.True(LeftoverScope.IsMachineScope(Item("d", MachineDir, elevated: true)));
@@ -139,8 +196,11 @@ public sealed partial class LeftoverCleanupSessionTests
         Assert.False(LeftoverScope.IsMachineScope(Item("d", MachineDir)));
         Assert.False(LeftoverScope.IsMachineScope(Item("h", @"HKCU\Software\Tool", kind: LeftoverKind.RegistryKey, elevated: true)));
         Assert.False(LeftoverScope.IsMachineScope(Item("v", Key, kind: LeftoverKind.RegistryValue, elevated: true)));
-        Assert.False(LeftoverScope.IsMachineScope(Item("t", "Tool", kind: LeftoverKind.ScheduledTask, elevated: true)));
-        Assert.False(LeftoverScope.IsMachineScope(Item("f", "Tool", kind: LeftoverKind.FirewallRule, elevated: true)));
+        Assert.True(LeftoverScope.IsMachineScope(Item("t", TaskPath, kind: LeftoverKind.ScheduledTask, elevated: true)));
+        Assert.True(LeftoverScope.IsMachineScope(Item("f", Rule, kind: LeftoverKind.FirewallRule, elevated: true)));
+        Assert.False(LeftoverScope.IsMachineScope(Item("t", TaskPath, kind: LeftoverKind.ScheduledTask)));
+        Assert.False(LeftoverScope.IsMachineScope(Item("f", Rule, kind: LeftoverKind.FirewallRule)));
+        Assert.False(LeftoverScope.IsUserScope(Item("t", TaskPath, kind: LeftoverKind.ScheduledTask, elevated: true)));
     }
 
     private static string RequestJson(string sessionId = SessionId, params (string Id, string Fingerprint)[] items) =>
@@ -248,6 +308,25 @@ public sealed partial class LeftoverCleanupSessionTests
         {
             Calls.Add("delete " + keyPath);
             return Task.FromResult(new RecycleResult(DeleteStatus, "Removed."));
+        }
+    }
+
+    private sealed class FakeSystem : ISystemLeftoverRemover
+    {
+        public List<string> Calls { get; } = [];
+
+        public bool ExportSucceeds { get; set; } = true;
+
+        public Task<bool> ExportAsync(LeftoverKind kind, string target, string backupFile, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("export " + target + " -> " + backupFile);
+            return Task.FromResult(ExportSucceeds);
+        }
+
+        public Task<RecycleResult> DeleteAsync(LeftoverKind kind, string target, CancellationToken cancellationToken = default)
+        {
+            Calls.Add("delete " + target);
+            return Task.FromResult(new RecycleResult(RecycleStatus.Recycled, "Removed."));
         }
     }
 }

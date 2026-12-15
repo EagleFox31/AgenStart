@@ -195,7 +195,7 @@ Codes de sortie MSI :
 ### Exécutable élevé : `src/AgenStart.Uninstall.Elevated` (P5, console)
 
 > Livré en P5a sous une autre forme : l'exécutable AgenStart relancé avec `--uninstall-elevated`
-> (voir ADR-0004 §5). Les tâches planifiées et les règles de pare-feu restent pour P5b.
+> (voir ADR-0004 §5). Les tâches planifiées et les règles de pare-feu suivent en P5b (voir ADR-0005 §4).
 
 - Il est lancé via `runas` **au moment de l'application uniquement**.
 - Il ne reçoit que des éléments de portée machine.
@@ -453,14 +453,16 @@ Chaque phase doit passer :
 
 ### P5 — Restes de portée machine (registre, tâches, pare-feu)
 
-> P5a livré : clés `HKLM` et fichiers, dossiers et raccourcis machine. P5b à faire : tâches planifiées
-> et règles de pare-feu.
+> P5a livré : clés `HKLM` et fichiers, dossiers et raccourcis machine. P5b livré (#165) : tâches
+> planifiées (XML via `schtasks`) et règles de pare-feu (valeur de registre exportée, suppression WMI).
+> Paquet NuGet TaskScheduler : **Learn**, non adopté. `schtasks` et WMI, présents sur tout Windows,
+> suffisent pour lister, exporter et supprimer, sans dépendance ni COM à embarquer.
 
 - **Livrables :**
   - exécutable élevé avec revalidation ;
   - `reg export`, puis suppression ;
-  - tâches planifiées : paquet NuGet TaskScheduler (MIT), en Adopt après vérification ;
-  - règles de pare-feu via `INetFwPolicy2`.
+  - tâches planifiées : `schtasks` et CIM `MSFT_ScheduledTask` (TaskScheduler en Learn) ;
+  - règles de pare-feu : magasin du registre et WMI `MSFT_NetFirewallRule` (plutôt qu'`INetFwPolicy2`).
 - **Critères d'acceptation :**
   - l'exécutable élevé refuse tout élément de portée utilisateur ou hors politique (tests) ;
   - une sauvegarde est restaurable sur la machine jetable.

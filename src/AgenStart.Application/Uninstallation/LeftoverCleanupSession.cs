@@ -52,6 +52,7 @@ public sealed class LeftoverCleanupSession
     private readonly LeftoverScopeMode _mode;
     private readonly IRegistryLeftoverRemover? _registry;
     private readonly string? _backupDirectory;
+    private readonly ISystemLeftoverRemover? _system;
 
     public LeftoverCleanupSession(
         IUninstallVerifier verifier,
@@ -61,7 +62,8 @@ public sealed class LeftoverCleanupSession
         UninstallSessionOptions? options = null,
         LeftoverScopeMode mode = LeftoverScopeMode.User,
         IRegistryLeftoverRemover? registry = null,
-        string? backupDirectory = null)
+        string? backupDirectory = null,
+        ISystemLeftoverRemover? system = null)
     {
         if (mode == LeftoverScopeMode.Machine && (registry is null || string.IsNullOrWhiteSpace(backupDirectory)))
         {
@@ -71,6 +73,7 @@ public sealed class LeftoverCleanupSession
         _mode = mode;
         _registry = registry;
         _backupDirectory = backupDirectory;
+        _system = system;
         _verifier = verifier ?? throw new ArgumentNullException(nameof(verifier));
         _planSource = planSource ?? throw new ArgumentNullException(nameof(planSource));
         _remover = remover ?? throw new ArgumentNullException(nameof(remover));
@@ -195,8 +198,8 @@ public sealed class LeftoverCleanupSession
             return await Finish(LargeVolumeNotApproved).ConfigureAwait(false);
         }
 
-        // Registry keys are exported, not recycled: they take no Recycle Bin room.
-        var tooSmall = ready.Where(item => item.Kind != LeftoverKind.RegistryKey).GroupBy(item => Path.GetPathRoot(item.Target) ?? item.Target, StringComparer.OrdinalIgnoreCase)
+        // Keys, tasks and firewall rules are exported, not recycled: they take no Recycle Bin room.
+        var tooSmall = ready.Where(item => item.Kind is LeftoverKind.Directory or LeftoverKind.File or LeftoverKind.Shortcut).GroupBy(item => Path.GetPathRoot(item.Target) ?? item.Target, StringComparer.OrdinalIgnoreCase)
             .Any(group => _remover.RecycleCapacityBytes(group.Key) is not { } room || room < group.Sum(item => item.SizeBytes ?? 0));
         if (tooSmall)
         {
@@ -223,9 +226,9 @@ public sealed class LeftoverCleanupSession
                 continue;
             }
 
-            if (item.Kind == LeftoverKind.RegistryKey)
+            if (item.Kind is LeftoverKind.RegistryKey or LeftoverKind.ScheduledTask or LeftoverKind.FirewallRule)
             {
-                var (keyOutcome, keyMessage, backup) = await RemoveKey(item).ConfigureAwait(false);
+                var (keyOutcome, keyMessage, backup) = await RemoveExported(item).ConfigureAwait(false);
                 if (keyOutcome == UninstallOutcome.ExportedAndRemoved)
                 {
                     recycled.Add(item.Target);
@@ -268,21 +271,32 @@ public sealed class LeftoverCleanupSession
 
         return await Finish(Done).ConfigureAwait(false);
 
-        async Task<(UninstallOutcome Outcome, string Message, string? Backup)> RemoveKey(PlanItem item)
+        async Task<(UninstallOutcome Outcome, string Message, string? Backup)> RemoveExported(PlanItem item)
         {
-            var backup = Path.Combine(_backupDirectory!, sessionId, item.ItemId.Replace(':', '-') + ".reg");
+            var name = Path.Combine(_backupDirectory!, sessionId, item.ItemId.Replace(':', '-'));
+            var (backup, strategy, tool, arguments) = item.Kind switch
+            {
+                LeftoverKind.ScheduledTask => (name + ".xml", UninstallJournalTokens.ScheduledTaskExportDeleteStrategy, "schtasks.exe", new[] { "/query", "/tn", item.Target, "/xml" }),
+                LeftoverKind.FirewallRule => (name + ".firewall.reg", UninstallJournalTokens.FirewallRuleExportDeleteStrategy, "MSFT_NetFirewallRule", new[] { item.Target }),
+                _ => (name + ".reg", UninstallJournalTokens.RegistryExportDeleteStrategy, "reg.exe", new[] { "export", item.Target, name + ".reg", "/y", "/reg:64" })
+            };
             await Append(new IntentRecord(
                 sessionId, Now(), item.ItemId, UninstallTokens.Kind(item.Kind), item.Target, item.Fingerprint,
-                UninstallJournalTokens.RegistryExportDeleteStrategy, "reg.exe", ["export", item.Target, backup, "/y", "/reg:64"])).ConfigureAwait(false);
+                strategy, tool, arguments)).ConfigureAwait(false);
             try
             {
-                // ADR-0005 §3: no backup, no deletion.
-                if (!await _registry!.ExportAsync(item.Target, backup, CancellationToken.None).ConfigureAwait(false))
+                // ADR-0005 §3 and §4: no backup, no deletion.
+                var exported = item.Kind == LeftoverKind.RegistryKey
+                    ? await _registry!.ExportAsync(item.Target, backup, CancellationToken.None).ConfigureAwait(false)
+                    : await _system!.ExportAsync(item.Kind, item.Target, backup, CancellationToken.None).ConfigureAwait(false);
+                if (!exported)
                 {
-                    return (UninstallOutcome.Failed, "The key could not be exported, so it was kept.", null);
+                    return (UninstallOutcome.Failed, "It could not be backed up, so it was kept.", null);
                 }
 
-                var deleted = await _registry.DeleteTreeAsync(item.Target, CancellationToken.None).ConfigureAwait(false);
+                var deleted = item.Kind == LeftoverKind.RegistryKey
+                    ? await _registry!.DeleteTreeAsync(item.Target, CancellationToken.None).ConfigureAwait(false)
+                    : await _system!.DeleteAsync(item.Kind, item.Target, CancellationToken.None).ConfigureAwait(false);
                 return deleted.Status switch
                 {
                     RecycleStatus.Recycled => (UninstallOutcome.ExportedAndRemoved, deleted.Message, backup),
@@ -297,7 +311,9 @@ public sealed class LeftoverCleanupSession
         }
     }
 
-    private bool Accepts(PlanItem item) => _mode == LeftoverScopeMode.User ? LeftoverScope.IsUserScope(item) : LeftoverScope.IsMachineScope(item);
+    private bool Accepts(PlanItem item) => _mode == LeftoverScopeMode.User
+        ? LeftoverScope.IsUserScope(item)
+        : LeftoverScope.IsMachineScope(item) && (_system is not null || item.Kind is not (LeftoverKind.ScheduledTask or LeftoverKind.FirewallRule));
 
     internal static UninstallOutcome Overall(IReadOnlyList<LeftoverItemResult> results, string code)
     {

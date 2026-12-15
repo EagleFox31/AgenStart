@@ -51,6 +51,8 @@ The floor forbids these locations, both as targets and as ancestors of targets:
   Desktop, Local, Roaming, LocalLow, Saved Games, OneDrive), plus `Temp`.
 - **Package and AgenStart folders:** `WindowsApps`, `Packages`, `%LOCALAPPDATA%\AgenStart`.
 - **Registry:** `HKLM\SOFTWARE` at depth < 2, and `Microsoft`, `Classes` and `Policies` keys.
+- **Scheduled tasks and firewall rules:** tasks under `\Microsoft\` or with a relative or unusual
+  path, and rules that belong to a Windows group or to a packaged app (P5b).
 
 The floor also requires:
 

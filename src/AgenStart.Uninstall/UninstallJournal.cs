@@ -70,6 +70,10 @@ public static class UninstallJournalTokens
 
     public const string RegistryExportDeleteStrategy = "reg-export-delete";
 
+    public const string ScheduledTaskExportDeleteStrategy = "task-export-delete";
+
+    public const string FirewallRuleExportDeleteStrategy = "firewall-export-delete";
+
     private static readonly (UninstallOutcome Outcome, string Token)[] Outcomes =
     [
         (UninstallOutcome.Removed, "removed"),
