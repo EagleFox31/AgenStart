@@ -149,7 +149,7 @@ public static class ElevatedLeftoverCleanup
         !string.IsNullOrEmpty(path)
         && Path.IsPathFullyQualified(path)
         && !path.Contains("..", StringComparison.Ordinal)
-        && path.EndsWith(@"\AgenStart\uninstall\requests\" + sessionId + ".json", StringComparison.OrdinalIgnoreCase);
+        && path.EndsWith(Path.DirectorySeparatorChar + Path.Combine("AgenStart", "uninstall", "requests", sessionId + ".json"), StringComparison.OrdinalIgnoreCase);
 
     public static async Task<ElevatedLeftoverExit> RunAsync(
         IReadOnlyList<string> arguments,

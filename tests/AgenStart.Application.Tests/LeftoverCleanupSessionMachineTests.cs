@@ -49,7 +49,7 @@ public sealed partial class LeftoverCleanupSessionTests
 
         var report = await harness.MachineSession().RunAsync(Request(plan), TestContext.Current.CancellationToken);
 
-        var backup = @"C:\ProgramData\AgenStart\uninstall\backups\s1\item-k1.reg";
+        var backup = Path.Combine(@"C:\ProgramData\AgenStart\uninstall\backups", "s1", "item-k1.reg");
         Assert.Equal(["export " + Key + " -> " + backup, "delete " + Key], harness.Registry.Calls);
         Assert.Equal(UninstallOutcome.ExportedAndRemoved, report.Outcome);
         Assert.Equal(backup, Assert.Single(report.Items).BackupPath);
@@ -147,7 +147,7 @@ public sealed partial class LeftoverCleanupSessionTests
         MachineLeftoverRequestJson.Write(new MachineLeftoverRequest(
             sessionId, Program, (items.Length == 0 ? [("k", "f1")] : items).ToDictionary(item => item.Id, item => item.Fingerprint), false, false));
 
-    private static string RequestPath(string sessionId = SessionId) => @"C:\Users\ada\AppData\Local\AgenStart\uninstall\requests\" + sessionId + ".json";
+    private static string RequestPath(string sessionId = SessionId) => Path.Combine(Path.GetTempPath(), "AgenStart", "uninstall", "requests", sessionId + ".json");
 
     private static Task<ElevatedLeftoverExit> RunElevated(Harness harness, IReadOnlyList<string> arguments, string? json, bool journalExists = false) =>
         ElevatedLeftoverCleanup.RunAsync(
@@ -191,7 +191,7 @@ public sealed partial class LeftoverCleanupSessionTests
         var exit = await RunElevated(harness, ElevatedLeftoverCleanup.Arguments(RequestPath()), RequestJson(items: ("k", "f1")));
 
         Assert.Equal(ElevatedLeftoverExit.Done, exit);
-        Assert.Equal(["export " + Key + @" -> C:\ProgramData\AgenStart\uninstall\backups\" + SessionId + @"\k.reg", "delete " + Key], harness.Registry.Calls);
+        Assert.Equal(["export " + Key + " -> " + Path.Combine(@"C:\ProgramData\AgenStart\uninstall\backups", SessionId, "k.reg"), "delete " + Key], harness.Registry.Calls);
         Assert.Equal(SessionId, harness.Journal.Records[0].SessionId);
     }
 
