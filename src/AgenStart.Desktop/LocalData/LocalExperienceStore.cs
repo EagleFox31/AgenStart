@@ -6,13 +6,15 @@ namespace AgenStart.Desktop.LocalData;
 
 // Fields are only ever appended with defaults, so any older settings.json still loads:
 // Theme came after AnalyzeOnStartup; Language (null = follow the OS) and OnboardingCompleted after Theme.
+// TelemetryInstallationId is set only while the user has opted in (ADR-0011); null means telemetry is off.
 public sealed record DesktopSettings(
     bool AnalyzeOnStartup = true,
     string Theme = AppThemes.Default,
     string? Language = null,
     bool OnboardingCompleted = false,
     bool ExperimentalUninstall = false,
-    bool ExperimentalWindowsTuning = false);
+    bool ExperimentalWindowsTuning = false,
+    Guid? TelemetryInstallationId = null);
 
 public sealed record SetupHistoryApplication(
     string ApplicationId,

@@ -28,6 +28,7 @@
     <ProjectReference Include="..\AgenStart.Platform.Windows.WinGetCom\AgenStart.Platform.Windows.WinGetCom.csproj" />
     <ProjectReference Include="..\AgenStart.Recommendations\AgenStart.Recommendations.csproj" />
     <ProjectReference Include="..\AgenStart.SoftwareInventory\AgenStart.SoftwareInventory.csproj" />
+    <ProjectReference Include="..\AgenStart.Telemetry\AgenStart.Telemetry.csproj" />
     <ProjectReference Include="..\AgenStart.Tuning\AgenStart.Tuning.csproj" />
     <ProjectReference Include="..\AgenStart.Uninstall\AgenStart.Uninstall.csproj" />
   </ItemGroup>

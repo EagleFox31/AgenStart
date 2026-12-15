@@ -165,6 +165,11 @@
   <x:String x:Key="Onboarding.BuildFailed.Detail">Réessayez, ou modifiez vos usages.</x:String>
   <x:String x:Key="Onboarding.BuildFailed.Title">Les recommandations n'ont pas pu être préparées</x:String>
   <x:String x:Key="Onboarding.Building.Title">Préparation de vos recommandations</x:String>
+  <x:String x:Key="Onboarding.Consent.Body">Aidez à améliorer AgenStart en partageant des statistiques anonymes d'usage et de matériel. AgenStart n'envoie jamais de fichiers personnels, d'informations de compte, de numéros de série ni de données de navigation.</x:String>
+  <x:String x:Key="Onboarding.Consent.Detail">Rien n'est partagé sans votre choix « Partager ». Dans les Paramètres, vous pouvez le désactiver à tout moment et voir exactement ce qui serait envoyé.</x:String>
+  <x:String x:Key="Onboarding.Consent.NotNow">Pas maintenant</x:String>
+  <x:String x:Key="Onboarding.Consent.Share">Partager</x:String>
+  <x:String x:Key="Onboarding.Consent.Title">Aider à améliorer AgenStart ?</x:String>
   <x:String x:Key="Onboarding.Continue">Continuer</x:String>
   <x:String x:Key="Onboarding.GoHome">Aller à l'accueil</x:String>
   <x:String x:Key="Onboarding.Language.Subtitle">Vous pourrez la changer plus tard dans les Paramètres.</x:String>
@@ -326,7 +331,6 @@
   <x:String x:Key="Settings.LocalFirst">Local d'abord</x:String>
   <x:String x:Key="Settings.Manage">Gérer</x:String>
   <x:String x:Key="Settings.ManageExportedSetups">Gérer les configurations exportées</x:String>
-  <x:String x:Key="Settings.NotAvailableYetNoTelemetry">Pas encore disponible. Cette version n'envoie aucune télémétrie. La télémétrie respectueuse de la vie privée est suivie dans #15.</x:String>
   <x:String x:Key="Settings.PackageAgreements">Contrats des applications</x:String>
   <x:String x:Key="Settings.PackageProvider">Fournisseur de paquets</x:String>
   <x:String x:Key="Settings.Privacy">Confidentialité</x:String>
@@ -340,6 +344,9 @@
   <x:String x:Key="Settings.Status.SaveFailed">AgenStart n'a pas pu enregistrer la préférence locale.</x:String>
   <x:String x:Key="Settings.Status.Saved">Préférences enregistrées localement.</x:String>
   <x:String x:Key="Settings.Status.StoredOnDevice">Stocké uniquement sur cet appareil.</x:String>
+  <x:String x:Key="Settings.TelemetryHint">Désactivé sauf si vous l'activez. Statistiques anonymes d'usage et de matériel uniquement : jamais de fichiers personnels, d'informations de compte, de numéros de série ni de données de navigation.</x:String>
+  <x:String x:Key="Settings.TelemetryPreview">Voir ce qu'AgenStart partage</x:String>
+  <x:String x:Key="Settings.TelemetryPreviewEmpty">Rien n'attend d'être envoyé.</x:String>
   <x:String x:Key="Settings.Theme">Thème</x:String>
   <x:String x:Key="Settings.ThinkSharpBuildWhatMatters">Pensez juste. Construisez ce qui compte.</x:String>
   <x:String x:Key="Settings.ThisRemovesSetupHistoryAnd">Cela supprime l'historique des installations et réinitialise les préférences locales. Les applications installées ne sont pas touchées.</x:String>

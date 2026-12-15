@@ -11,6 +11,9 @@ public sealed partial class SettingsView : UserControl
         InitializeComponent();
     }
 
+    private void TelemetryPreviewButton_OnClick(object? sender, RoutedEventArgs e) =>
+        (DataContext as LocalExperienceViewModel)?.ShowTelemetryPreview();
+
     private void ClearLocalDataButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is LocalExperienceViewModel viewModel)

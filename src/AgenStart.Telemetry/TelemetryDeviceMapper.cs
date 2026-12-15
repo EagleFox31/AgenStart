@@ -34,6 +34,9 @@ public static class TelemetryDeviceMapper
     private static readonly string[] VirtualAdapterTokens =
         ["vmware", "virtualbox", "hyper-v", "parallels", "qxl", "virtio"];
 
+    private static readonly string[] VirtualMachineTokens =
+        ["vmware", "virtualbox", "virtual machine", "parallels", "qemu", "kvm", "xen"];
+
     private static readonly string[] DedicatedGpuTokens =
         ["nvidia", "geforce", "quadro", "radeon rx", "radeon(tm) rx", "radeon pro", "radeon(tm) pro", "arc a", "arc(tm) a"];
 
@@ -115,6 +118,24 @@ public static class TelemetryDeviceMapper
             "hp" => TelemetryManufacturer.Hp,
             "msi" => TelemetryManufacturer.Msi,
             _ => TelemetryManufacturer.Other
+        };
+    }
+
+    /// <param name="pcSystemType">Win32_ComputerSystem.PCSystemType (1 desktop, 2 mobile, 3 workstation, 8 slate).</param>
+    /// <param name="rawModel">System model; only matched for hypervisor names, never copied.</param>
+    public static TelemetryFormFactor MapFormFactor(int? pcSystemType, string? rawManufacturer, string? rawModel)
+    {
+        var identity = $"{rawManufacturer} {rawModel}".ToLowerInvariant();
+        if (ContainsAny(identity, VirtualMachineTokens))
+        {
+            return TelemetryFormFactor.Virtual;
+        }
+
+        return pcSystemType switch
+        {
+            2 or 8 => TelemetryFormFactor.Laptop,
+            1 or 3 => TelemetryFormFactor.Desktop,
+            _ => TelemetryFormFactor.Unknown
         };
     }
 

@@ -114,9 +114,11 @@
               <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE9D2;" /></Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Classes="rowTitle" Text="{DynamicResource Settings.AnonymousProductAnalytics}" />
-                <TextBlock Classes="rowHint" Text="{DynamicResource Settings.NotAvailableYetNoTelemetry}" />
+                <TextBlock Classes="rowHint" Text="{DynamicResource Settings.TelemetryHint}" />
+                <Button Classes="secondary" Content="{DynamicResource Settings.TelemetryPreview}" Click="TelemetryPreviewButton_OnClick" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                <SelectableTextBlock Classes="rowHint" Text="{Binding TelemetryPreview}" IsVisible="{Binding TelemetryPreview, Converter={x:Static ObjectConverters.IsNotNull}}" FontFamily="Consolas,Menlo,monospace" TextWrapping="Wrap" Margin="0,8,0,0" />
               </StackPanel>
-              <CheckBox Grid.Column="2" IsChecked="False" IsEnabled="{Binding TelemetryAvailable}" VerticalAlignment="Center" MinWidth="24" />
+              <CheckBox Grid.Column="2" IsChecked="{Binding TelemetryEnabled, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="24" AutomationProperties.Name="{DynamicResource Settings.AnonymousProductAnalytics}" />
             </Grid>
           </Border>
           <Border x:Name="ClearDataRow" Classes="row">

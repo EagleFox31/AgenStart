@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using AgenStart.Core.Machine;
 using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels.Onboarding;
+using AgenStart.Telemetry;
 
 namespace AgenStart.Desktop.LocalData;
 
@@ -54,6 +56,8 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     private readonly ILocalizationService? _localization;
     private readonly ILocalizer _text;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
+    private readonly TelemetryClient _telemetry;
+    private readonly HashSet<Guid> _reportedSessions = [];
     private DesktopSettings? _preloaded;
     private DesktopSettings _settings = new();
     private string _theme = AppThemes.Default;
@@ -62,6 +66,10 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     private bool _experimentalUninstall;
     private bool _experimentalWindowsTuning;
     private bool _clearConfirmationVisible;
+    private Guid? _telemetryInstallationId;
+    private bool _registrationPending;
+    private TelemetryDevice? _device;
+    private string? _telemetryPreview;
     private string _storageStatusKey = TextKeys.SettingsStatusStoredOnDevice;
     private bool _initialized;
 
@@ -69,13 +77,16 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     /// <param name="themes">Applies palettes; null in tests.</param>
     /// <param name="localization">Applies the UI language; null in tests (text then reads the shared service).</param>
     /// <param name="initialSettings">Settings App already loaded at startup, so they are not read twice.</param>
+    /// <param name="telemetry">Opt-in telemetry; defaults to a client with no endpoint, which never sends.</param>
     public LocalExperienceViewModel(
         LocalExperienceStore? store = null,
         IThemeService? themes = null,
         ILocalizationService? localization = null,
-        DesktopSettings? initialSettings = null)
+        DesktopSettings? initialSettings = null,
+        TelemetryClient? telemetry = null)
     {
         _store = store ?? new LocalExperienceStore();
+        _telemetry = telemetry ?? new TelemetryClient(sender: null);
         _themes = themes;
         _localization = localization;
         _text = (ILocalizer?)localization ?? AvaloniaLocalizationService.Shared;
@@ -149,6 +160,34 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         }
     }
 
+    /// <summary>
+    /// Anonymous usage statistics (ADR-0011). Off by default; turning it on creates a random installation id,
+    /// turning it off deletes that id, discards the local queue and asks the server to delete its rows.
+    /// </summary>
+    public bool TelemetryEnabled
+    {
+        get => _telemetryInstallationId is not null;
+        set
+        {
+            if (value == TelemetryEnabled)
+            {
+                return;
+            }
+
+            var previous = _telemetryInstallationId;
+            _telemetryInstallationId = value ? Guid.NewGuid() : null;
+            ApplyTelemetryState(previous);
+            _ = SaveSettingsSafeAsync(_settings with { TelemetryInstallationId = _telemetryInstallationId });
+        }
+    }
+
+    /// <summary>The exact next batch, pretty-printed, as last shown by <see cref="ShowTelemetryPreview"/>.</summary>
+    public string? TelemetryPreview
+    {
+        get => _telemetryPreview;
+        private set => SetField(ref _telemetryPreview, value);
+    }
+
     public IReadOnlyList<string> ThemeOptions => AppThemes.All;
 
     public string Theme
@@ -199,7 +238,6 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
     /// <summary>The empty history message, only once the history has been read so it never shows while loading.</summary>
     public bool ShowHistoryEmptyState => _initialized && !HasHistory;
     public bool CanExportSelectedHistory => SelectedHistory is not null;
-    public bool TelemetryAvailable => false;
     public bool ExportManagementAvailable => false;
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -218,6 +256,13 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         OnPropertyChanged(nameof(ExperimentalUninstall));
         _experimentalWindowsTuning = settings.ExperimentalWindowsTuning;
         OnPropertyChanged(nameof(ExperimentalWindowsTuning));
+        _telemetryInstallationId = settings.TelemetryInstallationId;
+        if (_telemetryInstallationId is { } installationId)
+        {
+            _telemetry.Enable(installationId);
+        }
+
+        OnPropertyChanged(nameof(TelemetryEnabled));
         SetThemeWithoutSaving(settings.Theme);
         if (settings.Language is not null)
         {
@@ -282,7 +327,33 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
 
         await _store.UpsertHistoryAsync(entry, cancellationToken).ConfigureAwait(true);
         await ReloadHistoryAsync(cancellationToken).ConfigureAwait(true);
+
+        // A retry re-records the same session: count it once. Only catalogue profile ids are sent, never the label.
+        if (profileIds is [var profileId, ..] && _reportedSessions.Add(id))
+        {
+            _telemetry.Enqueue(new SetupCompletedEvent(_telemetry.Today, profileId, installedCount, failedCount));
+            _ = _telemetry.FlushAsync(cancellationToken: CancellationToken.None);
+        }
     }
+
+    /// <summary>Gives telemetry the machine read by the scan: envelope fields, and the device event owed since opt-in.</summary>
+    public void ReportMachine(MachineSnapshot snapshot, string? rawManufacturer, TelemetryFormFactor formFactor)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        _telemetry.SetHeader(new TelemetryHeader(
+            ReportIssueLink.AppVersion,
+            TelemetryDeviceMapper.MapPlatform(snapshot.Platform),
+            TelemetryDeviceMapper.MapOsFamily(snapshot.Platform),
+            TelemetryDeviceMapper.MapArchitecture(snapshot.Platform.Architecture)));
+        _device = TelemetryDeviceMapper.Map(snapshot, rawManufacturer, formFactor);
+        RegisterIfPending();
+    }
+
+    public void ShowTelemetryPreview() =>
+        TelemetryPreview = _telemetry.PreviewNextBatch() ?? _text[TextKeys.SettingsTelemetryPreviewEmpty];
+
+    /// <summary>Sends what is queued regardless of the hourly limit; called at exit.</summary>
+    public Task FlushTelemetryAtExitAsync() => _telemetry.FlushAsync(force: true);
 
     public void BeginClearLocalData() => ClearConfirmationVisible = true;
 
@@ -301,6 +372,9 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         OnPropertyChanged(nameof(ExperimentalUninstall));
         _experimentalWindowsTuning = false;
         OnPropertyChanged(nameof(ExperimentalWindowsTuning));
+        var previousTelemetryId = _telemetryInstallationId;
+        _telemetryInstallationId = null;
+        ApplyTelemetryState(previousTelemetryId);
         SetThemeWithoutSaving(AppThemes.Default);
         OnPropertyChanged(nameof(OnboardingCompleted));
         OnPropertyChanged(nameof(HasHistory));
@@ -338,6 +412,37 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         ShowHistory(HistoryEntries.Select(row => row.Entry).ToArray());
         OnPropertyChanged(nameof(StorageStatus));
         OnPropertyChanged(nameof(SelectedLanguage));
+    }
+
+    private void ApplyTelemetryState(Guid? previousId)
+    {
+        if (_telemetryInstallationId is { } installationId)
+        {
+            _telemetry.Enable(installationId);
+            _registrationPending = true;
+            RegisterIfPending();
+        }
+        else
+        {
+            _registrationPending = false;
+            _ = _telemetry.DisableAsync(previousId);
+        }
+
+        TelemetryPreview = null;
+        OnPropertyChanged(nameof(TelemetryEnabled));
+    }
+
+    /// <summary>installation_registered goes out once per opt-in, as soon as the machine is known.</summary>
+    private void RegisterIfPending()
+    {
+        if (!_registrationPending || !TelemetryEnabled || _device is not { } device)
+        {
+            return;
+        }
+
+        _registrationPending = false;
+        _telemetry.Enqueue(new InstallationRegisteredEvent(_telemetry.Today, device));
+        _ = _telemetry.FlushAsync(cancellationToken: CancellationToken.None);
     }
 
     private void SetThemeWithoutSaving(string? theme)
