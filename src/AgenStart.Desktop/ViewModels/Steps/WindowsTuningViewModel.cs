@@ -35,6 +35,11 @@ public sealed record WindowsTuningRowViewModel(
 
     public string OutcomeText { get; init; } = string.Empty;
 
+    /// <summary>Set for a setting written as a Windows policy: Windows then says the PC is managed by an organization.</summary>
+    public string PolicyNotice { get; init; } = string.Empty;
+
+    public bool HasPolicyNotice => PolicyNotice.Length > 0;
+
     public string SettingId { get; init; } = string.Empty;
 
     /// <summary>A machine-wide setting the elevated batch can apply; the user ticks the ones to include.</summary>
@@ -222,9 +227,11 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                 var build = int.TryParse(snapshot?.Platform.Build, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
                     ? parsed
                     : (int?)null;
-                var evaluated = TuningEvaluator.Evaluate(catalogue, profile, tier, build, _reader);
-                _applied = ReadApplied(() => _applier?.AppliedSettingIds());
-                _machineApplied = ReadApplied(() => _elevated?.AppliedSettingIds());
+                // Read before evaluating: a policy the helper wrote is AgenStart's, not the organization's.
+                var machineEntries = ReadJournal(() => _elevated?.JournalEntries(), (IReadOnlyList<TuningJournalEntry>)[]);
+                var evaluated = TuningEvaluator.Evaluate(catalogue, profile, tier, build, _reader, machineEntries);
+                _applied = ReadJournal(() => _applier?.AppliedSettingIds(), new HashSet<string>());
+                _machineApplied = machineEntries.Select(entry => entry.SettingId).ToHashSet(StringComparer.Ordinal);
                 return evaluated;
             }).ConfigureAwait(false);
         }
@@ -237,16 +244,17 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _dispatcher.Post(() => Apply(inventory));
     }
 
-    private static IReadOnlySet<string> ReadApplied(Func<IReadOnlySet<string>?> read)
+    private static T ReadJournal<T>(Func<T?> read, T empty)
+        where T : class
     {
         try
         {
-            return read() ?? new HashSet<string>();
+            return read() ?? empty;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
         {
             // An unreadable journal offers no restore rather than a wrong one.
-            return new HashSet<string>();
+            return empty;
         }
     }
 
@@ -383,6 +391,10 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                             ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id, overwriteDrift: true)), () => !IsLoading)
                             : null,
                 OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty,
+                PolicyNotice = machine && setting.Targets.Any(target => target.Mechanism == TuningMechanism.PolicyValue)
+                    && row.Status != TuningStatus.ManagedByOrganization
+                    ? Text["Tuning.Policy.OrganisationNotice"]
+                    : string.Empty,
                 SettingId = setting.Id,
                 CanSelect = canSelect,
                 IsSelected = canSelect && (ticked.TryGetValue(setting.Id, out var kept)

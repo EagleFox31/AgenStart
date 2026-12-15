@@ -56,6 +56,7 @@
                 <TextBlock Classes="rowHint" Text="{Binding Explanation}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowCaption" Text="{Binding Reason}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowCaption" Text="{Binding UnknownReason}" IsVisible="{Binding HasUnknownReason}" TextWrapping="Wrap" />
+                <TextBlock Classes="rowCaption" Text="{Binding PolicyNotice}" IsVisible="{Binding HasPolicyNotice}" TextWrapping="Wrap" />
                 <WrapPanel Orientation="Horizontal">
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding StatusText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>
                   <Border Classes="statusBadge" Background="{DynamicResource AgenFillBrush}" Margin="0,0,6,0"><TextBlock Text="{Binding LevelText}" Foreground="{DynamicResource AgenText3Brush}" /></Border>

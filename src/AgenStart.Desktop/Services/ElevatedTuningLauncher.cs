@@ -12,8 +12,8 @@ public interface IElevatedTuning
     /// <summary>Runs the elevated helper and returns its exit code, or null when the user declined the UAC prompt.</summary>
     int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false);
 
-    /// <summary>Settings the helper changed and can restore, read from its journal without elevation.</summary>
-    IReadOnlySet<string> AppliedSettingIds();
+    /// <summary>What the helper changed and can restore, read from its journal without elevation.</summary>
+    IReadOnlyList<TuningJournalEntry> JournalEntries();
 }
 
 [SupportedOSPlatform("windows")]
@@ -43,6 +43,6 @@ internal sealed class ElevatedTuningLauncher : IElevatedTuning
         }
     }
 
-    public IReadOnlySet<string> AppliedSettingIds() =>
-        new FileTuningJournalStore(MachineTuningDirectory.DefaultPath()).Load().Entries.Select(entry => entry.SettingId).ToHashSet(StringComparer.Ordinal);
+    public IReadOnlyList<TuningJournalEntry> JournalEntries() =>
+        new FileTuningJournalStore(MachineTuningDirectory.DefaultPath()).Load().Entries;
 }
