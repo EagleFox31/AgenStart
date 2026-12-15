@@ -352,9 +352,11 @@ public sealed class InstallationOrchestrator
                         .PrepareAsync(request, progress, attempt.Token)
                         .ConfigureAwait(false);
                 }
+                // Only a pause cancels the attempt on its own: test its token, not the pause flag,
+                // which a quick resume may already have cleared.
                 catch (OperationCanceledException) when (
                     !cancellationToken.IsCancellationRequested &&
-                    session.IsDownloadPauseRequested(item))
+                    attempt.IsCancellationRequested)
                 {
                     continue;
                 }
@@ -365,7 +367,7 @@ public sealed class InstallationOrchestrator
 
                 if (!preparation.IsReady &&
                     !cancellationToken.IsCancellationRequested &&
-                    session.IsDownloadPauseRequested(item))
+                    attempt.IsCancellationRequested)
                 {
                     // Stopped by a pause: the provider discarded the partial download.
                     continue;

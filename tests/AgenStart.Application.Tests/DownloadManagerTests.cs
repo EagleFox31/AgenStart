@@ -165,6 +165,52 @@ public sealed class DownloadManagerTests
         Assert.Equal(["git"], provider.InstallOrder);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload(bool providerThrowsOnCancel)
+    {
+        var provider = new ScriptedProvider();
+        var firstAttemptStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        InstallationSession? session = null;
+        provider.Script("git", async (attempt, token) =>
+        {
+            if (attempt > 1)
+            {
+                return Ready("git");
+            }
+
+            firstAttemptStarted.TrySetResult();
+            try
+            {
+                await Task.Delay(Timeout, token);
+                return Ready("git");
+            }
+            catch (OperationCanceledException)
+            {
+                // The user resumes before the orchestrator has seen the paused attempt end.
+                Assert.True(session!.ResumeDownload("git"));
+                if (providerThrowsOnCancel)
+                {
+                    throw;
+                }
+
+                return Failure("git", PackagePreparationStatus.Cancelled);
+            }
+        });
+        var orchestrator = Orchestrator(provider, DownloadRetryPolicy.None);
+        using var created = orchestrator.CreateSession([Selection("git")]);
+        session = created;
+
+        var run = orchestrator.RunAsync(session, TestContext.Current.CancellationToken);
+        await firstAttemptStarted.Task.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+        Assert.True(session.PauseDownload("git"));
+        var report = await run.WaitAsync(Timeout, TestContext.Current.CancellationToken);
+
+        Assert.Equal(InstallationQueueItemState.Succeeded, Assert.Single(report.Items).State);
+        Assert.Equal(2, provider.Attempts("git"));
+    }
+
     [Fact]
     public async Task PausedItem_GivesItsDownloadSlotToTheNextQueuedItem()
     {

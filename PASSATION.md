@@ -484,3 +484,12 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Branche `feat/download-manager` poussée, PR https://github.com/EagleFox31/AgenStart/pull/126 vers `main`.
 - Vérification Vercel en échec : « Account is blocked » côté compte Vercel, sans lien avec le code (les PR précédentes passaient).
 - Reste à faire : test manuel d'un vrai téléchargement COM (`AGENSTART_WINGET_DOWNLOAD_BACKEND=com`, petit paquet), puis revue et fusion.
+
+## 2026-12-15 09:00 — Course entre pause et reprise rapide du téléchargement
+
+- Fusion de `origin/main` dans `feat/download-manager` (seul conflit : PASSATION.md, entrées de main d'abord).
+- Bug produit (signalé par un test intermittent) : après une pause, si l'utilisateur reprend avant que l'orchestrateur ait vu la fin de la tentative, le drapeau de pause est déjà effacé. Le résultat « Cancelled » (ou l'exception d'annulation) était alors pris pour une annulation définitive, et l'élément finissait Cancelled ou Failed.
+- Cause racine : la décision « arrêt par pause » lisait un état modifiable (`PauseRequested`) au lieu d'un fait figé de la tentative.
+- Correctif : `InstallationOrchestrator` teste `attempt.IsCancellationRequested` (seule la pause annule ce jeton, hors annulation de l'appelant).
+- Prévention : test déterministe `ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload` (échoue sans le correctif, dans les deux variantes) ; 40 passages de `DownloadManagerTests` sans échec.
+- Leçon : pour savoir pourquoi une opération s'est arrêtée, lire le jeton de cette opération, pas un drapeau que l'utilisateur peut changer entre-temps.
