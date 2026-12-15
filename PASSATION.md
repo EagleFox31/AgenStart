@@ -562,6 +562,22 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Corrigé : logos Firefox et GOG monochromes (noirs, invisibles en sombre) ; couleur de marque ajoutée au `path`.
 - Restent (mineurs, non traités) : ligne en échec du rapport sans cause ni couleur ; compteur de désinstallation qui compte les résultats filtrés ; « 0 s » avant le premier chronométrage.
 
+## 2026-12-15 09:44 — Optimisation Windows : services (#138) et tâches planifiées (#139)
+
+- #138 (PR #150, fusionnée) : mécanisme `service-start-type`.
+  - Lecture du type de démarrage depuis HKLM `Services\<nom>`. Écriture par `sc.exe config` uniquement depuis le writer élevé.
+  - SysMain et WSearch sont proposés seulement sur un poste modeste dont le disque système est un HDD (`applicability.requiresHardDisk`).
+  - ADR-0009.
+- #139 (PR #152, fusionnée) : mécanisme `scheduled-task`.
+  - Lecture CIM `MSFT_ScheduledTask`. Écriture par `schtasks /Change /TN <chemin> /ENABLE|/DISABLE` depuis le writer élevé.
+  - Une tâche absente vaut `disabled` : rien n'est écrit ni journalisé.
+  - Réglage `privacy.telemetry-tasks` : 7 tâches (CEIP, Application Experience, Feedback\Siuf), optionnel pour tous les profils. Catalogue `2026.12.15-p3`.
+  - Plancher de sécurité : mêmes fragments que pour le registre, plus `\UpdateOrchestrator` et `\WaaSMedic`.
+  - ADR-0009 amendé.
+- Limite connue : une tâche supprimée après l'application fait échouer la restauration au moment de `schtasks`. L'entrée du journal est alors gardée.
+- Rien n'a été exécuté sur la machine (ni `sc`, ni `schtasks`) : les écritures sont couvertes par des faux.
+- Preuves : Tuning 161, Platform.Windows 246 et Desktop 199 tests verts. `dotnet format` propre.
+
 ## 2026-12-15 09:49 — Trois correctifs UX mineurs (fix/minor-ux)
 
 - Rapport : une ligne en échec affiche la cause (même texte que la file d'installation) et le résultat en rouge.

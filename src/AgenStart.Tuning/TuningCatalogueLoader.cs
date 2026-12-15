@@ -155,6 +155,7 @@ public sealed class TuningCatalogueLoader
             "optional-feature" => TuningMechanism.OptionalFeature,
             "power-scheme" => TuningMechanism.PowerScheme,
             "service-start-type" => TuningMechanism.ServiceStartType,
+            "scheduled-task" => TuningMechanism.ScheduledTask,
             "guide" => TuningMechanism.Guide,
             _ => throw Invalid($"setting '{id}' has unknown mechanism '{target.Method}'")
         };
@@ -182,6 +183,13 @@ public sealed class TuningCatalogueLoader
                     ? startType
                     : throw Invalid($"{where} desired must be one of {string.Join(", ", ServiceTuning.StartTypes)}"),
                 Service: ServiceTuning.IsSafeName(target.Service) ? target.Service : throw Invalid($"{where} service must be a plain service name")),
+            TuningMechanism.ScheduledTask => new TuningTarget(
+                mechanism,
+                MapSource(target.Source, where),
+                Canonical(target.Desired, JsonValueKind.String, where) is var taskState and ("enabled" or "disabled")
+                    ? taskState
+                    : throw Invalid($"{where} desired must be 'enabled' or 'disabled'"),
+                Task: ScheduledTaskTuning.IsSafePath(target.Task) ? target.Task : throw Invalid($"{where} task must be a full task path such as \\Folder\\Name")),
             TuningMechanism.PowerScheme => new TuningTarget(
                 mechanism,
                 MapSource(target.Source, where),
@@ -366,6 +374,7 @@ public sealed class TuningCatalogueLoader
         string? Action,
         string? Feature,
         string? Service,
+        string? Task,
         string? Url,
         JsonElement? Desired,
         SourceDto? Source,

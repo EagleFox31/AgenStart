@@ -42,7 +42,9 @@ public static class TuningSafetyFloor
         (@"PagingFiles", "page file"),
         (@"\WinRE", "WinRE"),
         (@"SystemRestorePointCreationFrequency", "restore-point frequency"),
-        (@"\SystemRestore", "restore-point frequency")
+        (@"\SystemRestore", "restore-point frequency"),
+        (@"\UpdateOrchestrator", "Windows Update"),
+        (@"\WaaSMedic", "Windows Update")
     ];
 
     private static readonly (string Prefix, string Area)[] FeaturePrefixes =
@@ -62,9 +64,14 @@ public static class TuningSafetyFloor
             case TuningMechanism.PolicyValue:
             case TuningMechanism.StartupApproval:
             case TuningMechanism.ServiceStartType:
-                var full = target.Mechanism == TuningMechanism.ServiceStartType
-                    ? $@"\{ServiceTuning.KeyPath(target.Service ?? string.Empty)}\Start"
-                    : $@"\{target.Path}\{target.ValueName}";
+            case TuningMechanism.ScheduledTask:
+                var full = target.Mechanism switch
+                {
+                    TuningMechanism.ServiceStartType => $@"\{ServiceTuning.KeyPath(target.Service ?? string.Empty)}\Start",
+                    // Task folders share the registry names (\Windows Defender, \WindowsUpdate, \SystemRestore, \BitLocker).
+                    TuningMechanism.ScheduledTask => target.Task ?? string.Empty,
+                    _ => $@"\{target.Path}\{target.ValueName}",
+                };
                 return RegistryFragments
                     .Where(rule => full.Contains(rule.Fragment, StringComparison.OrdinalIgnoreCase))
                     .Select(rule => rule.Area)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogueVersion": "2026.12.15-p2",
+  "catalogueVersion": "2026.12.15-p3",
   "machineTiers": {
     "modest": { "maxRamMiB": 4096, "hddMaxRamMiB": 8192, "maxLogicalProcessors": 2 }
   },
@@ -163,6 +163,64 @@
           "service": "WSearch",
           "desired": "disabled",
           "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
+        }
+      ]
+    },
+    {
+      "id": "privacy.telemetry-tasks",
+      "titleKey": "Tuning.Setting.TelemetryTasks.Title",
+      "explanationKey": "Tuning.Setting.TelemetryTasks.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "business", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "learning", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "development", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser Exp",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
+        },
+        {
+          "method": "scheduled-task",
+          "task": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClientOnScenarioDownload",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/schtasks-change" }
         }
       ]
     },

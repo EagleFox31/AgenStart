@@ -91,6 +91,45 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
         }
     }
 
+    public ScheduledTaskState ReadScheduledTask(string path)
+    {
+        if (!OperatingSystem.IsWindows() || !ScheduledTaskTuning.IsSafePath(path))
+        {
+            return ScheduledTaskState.Unreadable;
+        }
+
+        var split = path.LastIndexOf('\\') + 1;
+        try
+        {
+            using var searcher = new ManagementObjectSearcher(
+                @"root\Microsoft\Windows\TaskScheduler",
+                $"SELECT State FROM MSFT_ScheduledTask WHERE TaskPath = '{Wql(path[..split])}' AND TaskName = '{Wql(path[split..])}'");
+            using var results = searcher.Get();
+            foreach (var item in results)
+            {
+                using (item)
+                {
+                    // MSFT_ScheduledTask.State: 1 disabled, 2 queued, 3 ready, 4 running, 0 unknown.
+                    return Convert.ToUInt32(item["State"], System.Globalization.CultureInfo.InvariantCulture) switch
+                    {
+                        1 => ScheduledTaskState.Disabled,
+                        2 or 3 or 4 => ScheduledTaskState.Enabled,
+                        _ => ScheduledTaskState.Unreadable
+                    };
+                }
+            }
+
+            return ScheduledTaskState.Absent;
+        }
+        catch (Exception exception) when (exception is ManagementException or COMException or UnauthorizedAccessException or InvalidCastException or NotSupportedException)
+        {
+            return ScheduledTaskState.Unreadable;
+        }
+    }
+
+    // The path is already validated (no quotes); WQL strings only need their backslashes doubled.
+    private static string Wql(string text) => text.Replace(@"\", @"\\", StringComparison.Ordinal);
+
     public Guid? ReadActivePowerScheme()
     {
         if (!OperatingSystem.IsWindows())

@@ -33,6 +33,30 @@ public sealed class MachineTuningTests
         Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter().SetServiceStartType("SysMain", "disabled"));
     }
 
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void User_scope_writer_refuses_a_scheduled_task_before_running_anything()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter().SetScheduledTaskEnabled(@"\Microsoft\Windows\Feedback\Siuf\DmClient", false));
+    }
+
+    [Theory]
+    [InlineData(true, "/ENABLE")]
+    [InlineData(false, "/DISABLE")]
+    public void Scheduled_task_arguments_pass_the_path_as_one_argument(bool enabled, string expected) =>
+        Assert.Equal(["/Change", "/TN", @"\Microsoft\Windows\Application Experience\ProgramDataUpdater", expected],
+            WindowsTuningStateWriter.ScheduledTaskArguments(@"\Microsoft\Windows\Application Experience\ProgramDataUpdater", enabled));
+
+    [Theory]
+    [InlineData(@"Microsoft\Windows\Task")]
+    [InlineData(@"\Microsoft\..\Task")]
+    [InlineData(@"\Task"" /RU SYSTEM")]
+    [InlineData(@"\Folder\\Task")]
+    [InlineData(@"\Task&calc")]
+    public void Scheduled_task_arguments_refuse_an_unsafe_path(string path) =>
+        Assert.Throws<ArgumentException>(() => WindowsTuningStateWriter.ScheduledTaskArguments(path, false));
+
     [Theory]
     [InlineData("automatic", "auto")]
     [InlineData("delayed-automatic", "delayed-auto")]

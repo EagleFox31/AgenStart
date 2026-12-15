@@ -11,7 +11,8 @@ namespace AgenStart.Platform.Windows.Tuning;
 
 /// <summary>
 /// Writes one scope only. User scope (P2): HKCU DWORD values and the SystemParametersInfo flags the reader
-/// knows. Machine scope (P3, elevated helper only): HKLM DWORD values and optional features through DISM.
+/// knows. Machine scope (P3, elevated helper only): HKLM DWORD values, optional features through DISM,
+/// service start types through sc.exe and scheduled tasks through schtasks.exe.
 /// A hive outside the scope is refused here, not just upstream.
 /// </summary>
 public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.User) : ITuningStateWriter
@@ -111,23 +112,53 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
             return;
         }
 
-        var sc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "sc.exe");
-        var start = new ProcessStartInfo(sc) { UseShellExecute = false, CreateNoWindow = true };
+        RunSystemTool("sc.exe", arguments, service);
+    }
+
+    public void SetScheduledTaskEnabled(string path, bool enabled)
+    {
+        var arguments = ScheduledTaskArguments(path, enabled);
+        if (!EnsureScope(TuningHive.LocalMachine))
+        {
+            return;
+        }
+
+        RunSystemTool("schtasks.exe", arguments, path);
+    }
+
+    /// <summary>Validated path only, like <see cref="DismArguments"/>.</summary>
+    public static IReadOnlyList<string> ScheduledTaskArguments(string path, bool enabled)
+    {
+        if (!ScheduledTaskTuning.IsSafePath(path))
+        {
+            throw new ArgumentException($"'{path}' is not a valid scheduled task path.", nameof(path));
+        }
+
+        return ["/Change", "/TN", path, enabled ? "/ENABLE" : "/DISABLE"];
+    }
+
+    private static void RunSystemTool(string tool, IReadOnlyList<string> arguments, string subject)
+    {
+        var start = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), tool))
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
         foreach (var argument in arguments)
         {
             start.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("sc.exe did not start.");
+        using var process = Process.Start(start) ?? throw new InvalidOperationException($"{tool} did not start.");
         if (!process.WaitForExit(ServiceControlTimeout))
         {
             process.Kill(entireProcessTree: true);
-            throw new TimeoutException($"sc.exe did not configure {service} within {ServiceControlTimeout.TotalSeconds} seconds.");
+            throw new TimeoutException($"{tool} did not change {subject} within {ServiceControlTimeout.TotalSeconds} seconds.");
         }
 
         if (process.ExitCode != 0)
         {
-            throw new InvalidOperationException($"sc.exe failed on {service} with exit code {process.ExitCode}.");
+            throw new InvalidOperationException($"{tool} failed on {subject} with exit code {process.ExitCode}.");
         }
     }
 

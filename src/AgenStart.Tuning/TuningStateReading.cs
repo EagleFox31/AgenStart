@@ -101,4 +101,15 @@ public interface ITuningStateReader
 
     /// <summary>Every program set to start at sign-in, or <c>null</c> when the list cannot be read.</summary>
     IReadOnlyList<StartupEntry>? ReadStartupEntries();
+
+    /// <summary>The state of one scheduled task, by its full path (<c>\Folder\Name</c>).</summary>
+    ScheduledTaskState ReadScheduledTask(string path) => ScheduledTaskState.Unreadable;
+}
+
+public enum ScheduledTaskState
+{
+    Enabled,
+    Disabled,
+    Absent,
+    Unreadable
 }

@@ -65,6 +65,9 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "registry-value", "hive": "HKLM", "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System", "name": "EnableLUA", "type": "dword", "desired": 0, "source": { "kind": "settings-backing", "verifiedOn": ["26100"] } }""")]
     [InlineData("""{ "method": "service-start-type", "service": "WinDefend", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "service-start-type", "service": "wscsvc", "desired": "manual", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\Windows\\Windows Defender\\Windows Defender Scheduled Scan", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\Windows\\UpdateOrchestrator\\Schedule Scan", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\Windows\\SystemRestore\\SR", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Safety_floor_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 
@@ -80,6 +83,10 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "service-start-type", "service": "SysMain", "desired": "boot", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "service-start-type", "service": "Sys Main", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "service-start-type", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\Windows\\Feedback\\Siuf\\DmClient", "desired": "deleted", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "Microsoft\\Windows\\Feedback\\Siuf\\DmClient", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\..\\DmClient", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "scheduled-task", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Malformed_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 
