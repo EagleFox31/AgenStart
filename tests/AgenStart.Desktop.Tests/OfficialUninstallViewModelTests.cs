@@ -225,5 +225,17 @@ public sealed partial class UninstallViewModelTests
 
             return Pending ?? Task.FromResult(Report(UninstallOutcome.Removed));
         }
+
+        public List<LeftoverCleanupRequest> Cleanups { get; } = [];
+
+        public LeftoverCleanupReport? CleanupReport { get; init; }
+
+        public Task<LeftoverCleanupReport> CleanLeftoversAsync(LeftoverCleanupRequest request, CancellationToken cancellationToken = default)
+        {
+            Cleanups.Add(request);
+            return CleanupReport is null
+                ? Task.FromException<LeftoverCleanupReport>(new InvalidOperationException("no cleanup report"))
+                : Task.FromResult(CleanupReport);
+        }
     }
 }

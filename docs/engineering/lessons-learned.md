@@ -184,3 +184,12 @@ Entry format: context, symptom, root cause, fix, prevention, generalized lesson.
   - A `shortcut:` comment must state its upgrade trigger.
   - Before a PR is ready for review, `grep -rn "shortcut:"` on the diff is reviewed item by item.
 - **Generalized lesson:** "later" is a scope decision, and it belongs to the requester. The implementer may only report a blocker, with its trigger.
+
+## LL-018 — The obvious Recycle Bin API deletes for good what it cannot recycle
+
+- **Context:** uninstall P4, moving reviewed user-scope leftovers to the Recycle Bin (#119, PRs #159 and the desktop follow-up).
+- **Near miss:** the first candidate was `SHFileOperation` with `FOF_ALLOWUNDO`, the usual "send to Recycle Bin" call. When an item cannot be recycled (too large for the bin's quota, network or removable drive, bin disabled), it silently deletes it permanently instead, even with `FOF_ALLOWUNDO` and `FOF_NOCONFIRMATION`; nothing in its return value says which items took that path.
+- **Root cause:** "send to the Recycle Bin" APIs treat recycling as a preference, not a guarantee.
+- **Fix:** `RecycleBinRemover` uses `IFileOperation` with `FOFX_RECYCLEONDELETE` and an `IFileOperationProgressSink` that vetoes `PreDeleteItem` (returns `E_ABORT`) whenever the shell announces a delete without `TSF_DELETE_RECYCLE_IF_POSSIBLE`, i.e. a permanent one; the item is reported as `SkippedRequiresPermanentDelete` and stays in place. The session also checks the bin's room per volume (`HKCU\...\BitBucket` quota minus `SHQueryRecycleBinW`) before any move.
+- **Prevention:** `UninstallSourcesCallNoWriteDeleteKillOrLaunchApi` forbids `SHFileOperation` in the uninstall sources and allows `IFileOperation` only in `RecycleBinRemover.cs`; the pure tests cover the veto decision and the capacity arithmetic without touching the real Recycle Bin.
+- **Generalized lesson:** for any reversible-delete feature, check what the API does when the reversible path is unavailable, and make that path an explicit refusal rather than a silent fallback.

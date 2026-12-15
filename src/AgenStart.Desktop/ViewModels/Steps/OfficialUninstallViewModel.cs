@@ -18,7 +18,7 @@ public enum OfficialUninstallPhase
 /// The experimental official uninstall of a reviewed plan: an explicit confirmation (name, method,
 /// scope, administrator note, running apps), then one session with its progress, then the report.
 /// Running apps are asked to close only when the person ticks that box; they are never ended.
-/// Leftovers stay a list: cleaning them up is not part of this flow.
+/// After a successful removal, the ticked leftovers can go to the Recycle Bin (<see cref="Leftovers"/>).
 /// </summary>
 public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
 {
@@ -35,6 +35,8 @@ public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
     private bool _closeAppsConsent;
     private UninstallStage _stage = UninstallStage.CheckingPresence;
     private UninstallReport? _report;
+    private readonly IReadOnlyList<InstalledProgram>? _allPrograms;
+    private LeftoverCleanupViewModel? _leftovers;
 
     public OfficialUninstallViewModel(
         UninstallPlanViewModel plan,
@@ -42,8 +44,10 @@ public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
         IOfficialUninstallRunner runner,
         IUiDispatcher dispatcher,
         ILocalizer text,
-        Action<bool>? runningChanged = null)
+        Action<bool>? runningChanged = null,
+        IReadOnlyList<InstalledProgram>? allPrograms = null)
     {
+        _allPrograms = allPrograms;
         _plan = plan ?? throw new ArgumentNullException(nameof(plan));
         _program = program ?? throw new ArgumentNullException(nameof(program));
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
@@ -139,6 +143,11 @@ public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
 
     public bool Succeeded => _report?.Outcome is UninstallOutcome.Removed or UninstallOutcome.AlreadyRemoved;
 
+    /// <summary>The Recycle Bin step for the ticked leftovers, once the program is gone.</summary>
+    public LeftoverCleanupViewModel? Leftovers => _leftovers;
+
+    public bool ShowLeftoversLater => Succeeded && _leftovers is null;
+
     public string ResultText => Describe(_report, _plan.Plan.ProgramName).Resolve(_text);
 
     public bool HasLeftRunning => _report?.ProcessesLeftRunning.Count > 0;
@@ -183,6 +192,9 @@ public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
         _dispatcher.Post(() =>
         {
             _report = report;
+            _leftovers = Succeeded && _allPrograms is not null && (_plan.HasLeftovers || _plan.ProtectedItems.Count > 0)
+                ? new LeftoverCleanupViewModel(_plan, _program, _allPrograms, _runner, _dispatcher, _text, _runningChanged)
+                : null;
             _stage = UninstallStage.Finished;
             Phase = OfficialUninstallPhase.Finished;
             Raise(string.Empty);
@@ -208,7 +220,11 @@ public sealed class OfficialUninstallViewModel : INotifyPropertyChanged
         _ => UiText.Key("Uninstall.Run.Result.Failed", report.DiagnosticCode)
     };
 
-    public void RefreshText() => Raise(string.Empty);
+    public void RefreshText()
+    {
+        Raise(string.Empty);
+        _leftovers?.RefreshText();
+    }
 
     private void Start()
     {

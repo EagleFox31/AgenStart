@@ -240,9 +240,45 @@
                 <StackPanel Spacing="6" IsVisible="{Binding IsFinished}">
                   <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding ResultText}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   <TextBlock Classes="rowHint" Text="{Binding LeftRunningText}" IsVisible="{Binding HasLeftRunning}" TextWrapping="Wrap" Margin="0" />
-                  <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Run.LeftoversLater}" IsVisible="{Binding Succeeded}" TextWrapping="Wrap" Margin="0" />
+                  <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Run.LeftoversLater}" IsVisible="{Binding ShowLeftoversLater}" TextWrapping="Wrap" Margin="0" />
                   <SelectableTextBlock Classes="rowHint" Text="{Binding JournalText}" IsVisible="{Binding HasJournal}" TextWrapping="Wrap" Margin="0" />
                 </StackPanel>
+
+                <ContentControl Content="{Binding Leftovers}" IsVisible="{Binding Leftovers, Converter={x:Static ObjectConverters.IsNotNull}}">
+                  <ContentControl.ContentTemplate>
+                    <DataTemplate x:DataType="steps:LeftoverCleanupViewModel">
+                      <StackPanel Spacing="10">
+                        <Border Height="1" Background="{DynamicResource AgenSeparatorBrush}" />
+                        <StackPanel Spacing="6" IsVisible="{Binding IsReady}">
+                          <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Leftovers.Intro}" TextWrapping="Wrap" Margin="0" />
+                          <Button Classes="secondary" HorizontalAlignment="Left" Content="{DynamicResource Uninstall.Leftovers.Action}" Command="{Binding StartCommand}" />
+                        </StackPanel>
+                        <Border Classes="notice" IsVisible="{Binding IsConfirming}">
+                          <StackPanel Spacing="10">
+                            <TextBlock Text="{DynamicResource Uninstall.Leftovers.ConfirmTitle}" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Classes="rowHint" Text="{Binding SelectionText}" TextWrapping="Wrap" Margin="0" />
+                            <CheckBox IsChecked="{Binding IncludeUserData, Mode=TwoWay}" IsVisible="{Binding ShowUserDataConsent}" Content="{DynamicResource Uninstall.Leftovers.IncludeUserData}" />
+                            <CheckBox IsChecked="{Binding AcceptLargeVolume, Mode=TwoWay}" IsVisible="{Binding ShowLargeVolumeConsent}" Content="{DynamicResource Uninstall.Leftovers.AcceptLarge}" />
+                            <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Leftovers.Undo}" TextWrapping="Wrap" Margin="0" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                              <Button Classes="primary" Content="{DynamicResource Uninstall.Leftovers.Confirm}" Command="{Binding ConfirmCommand}" />
+                              <Button Classes="secondary" Content="{DynamicResource Uninstall.Run.Cancel}" Command="{Binding CancelCommand}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsRunning}">
+                          <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+                          <TextBlock Classes="rowHint" Text="{DynamicResource Uninstall.Leftovers.Running}" Margin="0" />
+                        </StackPanel>
+                        <StackPanel Spacing="6" IsVisible="{Binding IsFinished}">
+                          <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding ResultText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                          <TextBlock Classes="rowHint" Text="{Binding KeptText}" IsVisible="{Binding HasKept}" TextWrapping="Wrap" Margin="0" />
+                          <SelectableTextBlock Classes="rowHint" Text="{Binding JournalText}" IsVisible="{Binding HasJournal}" TextWrapping="Wrap" Margin="0" />
+                        </StackPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ContentControl.ContentTemplate>
+                </ContentControl>
               </StackPanel>
             </DataTemplate>
           </ContentControl.ContentTemplate>

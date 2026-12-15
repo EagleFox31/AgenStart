@@ -1,4 +1,5 @@
 using AgenStart.Application.Uninstallation;
+using AgenStart.Desktop.LocalData;
 using AgenStart.Platform.Windows.Uninstall;
 using AgenStart.Platform.Windows.WinGet;
 using AgenStart.Uninstall;
@@ -15,12 +16,16 @@ public interface IOfficialUninstallRunner
         UninstallRequest request,
         IProgress<UninstallProgressEvent>? progress = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Sends the reviewed user-scope leftovers of a removed program to the Recycle Bin (P4).</summary>
+    Task<LeftoverCleanupReport> CleanLeftoversAsync(LeftoverCleanupRequest request, CancellationToken cancellationToken = default);
 }
 
-/// <summary>Starts a new <see cref="UninstallSession"/> for every request, since a session runs once.</summary>
-public sealed class OfficialUninstallRunner(Func<UninstallSession> createSession) : IOfficialUninstallRunner
+/// <summary>Starts a new session for every request, since a session runs once.</summary>
+public sealed class OfficialUninstallRunner(Func<UninstallSession> createSession, Func<LeftoverCleanupSession> createCleanup) : IOfficialUninstallRunner
 {
     private readonly Func<UninstallSession> _createSession = createSession ?? throw new ArgumentNullException(nameof(createSession));
+    private readonly Func<LeftoverCleanupSession> _createCleanup = createCleanup ?? throw new ArgumentNullException(nameof(createCleanup));
 
     public Task<UninstallReport> RunAsync(
         UninstallRequest request,
@@ -28,9 +33,13 @@ public sealed class OfficialUninstallRunner(Func<UninstallSession> createSession
         CancellationToken cancellationToken = default) =>
         _createSession().RunAsync(request, progress, cancellationToken);
 
+    public Task<LeftoverCleanupReport> CleanLeftoversAsync(LeftoverCleanupRequest request, CancellationToken cancellationToken = default) =>
+        _createCleanup().RunAsync(request, cancellationToken);
+
     /// <summary>
     /// The Windows composition: WinGet or the vendor's uninstaller without a shell, Restart Manager
-    /// detection (read-only), window closing only with consent, and the journal under the data folder.
+    /// detection (read-only), window closing only with consent, leftovers only to the Recycle Bin after
+    /// a fresh plan, and the journal under the data folder.
     /// Building it starts nothing.
     /// </summary>
     public static OfficialUninstallRunner CreateForWindows(IInstalledProgramInventory inventory, string dataDirectory)
@@ -44,6 +53,10 @@ public sealed class OfficialUninstallRunner(Func<UninstallSession> createSession
         var journal = new JsonlUninstallJournal(dataDirectory);
         var detector = new RestartManagerProcessDetector(files, new RestartManagerFileHolderQuery());
         var closer = new WindowsProcessCloser();
-        return new OfficialUninstallRunner(() => new UninstallSession(verifier, uninstaller, journal, detector, closer));
+        var planSource = new UninstallPlanService(WindowsUninstallReadPorts.Create(), PackagedUninstallRules.Load, dataDirectory);
+        var remover = new RecycleBinRemover();
+        return new OfficialUninstallRunner(
+            () => new UninstallSession(verifier, uninstaller, journal, detector, closer),
+            () => new LeftoverCleanupSession(verifier, planSource, remover, journal, options: null));
     }
 }
