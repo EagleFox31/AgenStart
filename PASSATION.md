@@ -584,3 +584,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Désinstallation : avec une recherche active, l'en-tête affiche « x sur N programmes · taille ».
 - Installation : le chronomètre de phase reste vide avant la première seconde (plus de « 0 s »).
 - Preuve : 7 projets de tests verts (1 066), dotnet format sans écart.
+
+## 2026-12-15 10:15 — Identité Apple du thème
+
+- Branche `feat/apple-identity` : palette Apple (fond #F2F2F7, séparateurs #D1D1D6, cases cochées vertes #34C759), police Inter (`Avalonia.Fonts.Inter`, OFL), grands titres en gras, boutons capsule, barre d'onglets translucide sur Mica (repli opaque).
+- 4 nouvelles clés dans les 4 palettes (`AgenWindowBrush`, `AgenPillRadius`, `AgenTitleWeight`, `AgenCheckOnBrush`) ; les autres thèmes gardent leur rendu.
+- Accent gardé à #0071E3 (contraste AA avec texte blanc) au lieu de #007AFF.
+- Non fait : curseur glissant animé du contrôle segmenté, transitions à ressort, séparateurs décalés ; Mica non vérifié sur une vraie fenêtre Windows.

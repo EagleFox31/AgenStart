@@ -107,6 +107,10 @@ The packaged Xournal++ application icon is attributed in the Xournal++ project's
 
 AgenStart uses `Svg.Controls.Skia.Avalonia` to render packaged SVG assets in the Avalonia desktop UI. That package is distributed under the MIT License by its respective authors. Its use does not alter the ownership, copyright, or trademark status of the artwork rendered through it.
 
+## Inter typeface
+
+The Apple theme renders text with the Inter typeface, embedded through the `Avalonia.Fonts.Inter` package. Inter is copyright The Inter Project Authors and licensed under the SIL Open Font License 1.1.
+
 ## General trademark statement
 
 All third-party product names, company names, logos, and trademarks shown by AgenStart belong to their respective owners. Their appearance is descriptive and informational. AgenStudio claims no ownership over third-party marks and no affiliation is implied unless explicitly stated by the relevant owner.

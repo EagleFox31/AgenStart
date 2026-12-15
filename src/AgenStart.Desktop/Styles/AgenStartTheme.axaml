@@ -28,7 +28,8 @@
   </Style>
 
   <Style Selector="Window">
-    <Setter Property="Background" Value="{DynamicResource AgenSurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource AgenWindowBrush}" />
+    <Setter Property="TransparencyBackgroundFallback" Value="{DynamicResource AgenSurfaceBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource AgenFontFamily}" />
     <Setter Property="Foreground" Value="{DynamicResource AgenTextBrush}" />
     <Setter Property="FontSize" Value="14" />
@@ -120,7 +121,7 @@
   <Style Selector="TextBlock.pageTitle">
     <Setter Property="Foreground" Value="{DynamicResource AgenTextBrush}" />
     <Setter Property="FontSize" Value="26" />
-    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontWeight" Value="{DynamicResource AgenTitleWeight}" />
     <Setter Property="LetterSpacing" Value="-0.4" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
@@ -280,7 +281,7 @@
     <Setter Property="HorizontalContentAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource AgenButtonRadius}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource AgenPillRadius}" />
     <Setter Property="FontSize" Value="14" />
     <Setter Property="FontWeight" Value="Medium" />
   </Style>
@@ -393,6 +394,12 @@
   <Style Selector="RadioButton.profileCard:checked">
     <Setter Property="Background" Value="{DynamicResource AgenSoftTealBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource AgenAccentBrush}" />
+  </Style>
+
+  <!-- Checked boxes take the palette's "on" colour (green in Apple, accent elsewhere). -->
+  <Style Selector="CheckBox:checked:not(:disabled) /template/ Border#NormalRectangle">
+    <Setter Property="Background" Value="{DynamicResource AgenCheckOnBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AgenCheckOnBrush}" />
   </Style>
 
   <Style Selector="ProgressBar">
