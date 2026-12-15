@@ -229,7 +229,8 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     public void Tick(DateTimeOffset now)
     {
         _now = now;
-        _elapsed = _phaseStartedAt is { } startedAt
+        // Below one second "0 s" reads as a stalled timer, so nothing shows yet.
+        _elapsed = _phaseStartedAt is { } startedAt && now - startedAt >= TimeSpan.FromSeconds(1)
             ? InstallationQueueStatus.FormatElapsed(now - startedAt)
             : UiText.Empty;
         OnPropertyChanged(nameof(Elapsed));
@@ -408,6 +409,7 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
 public sealed class ReportRowViewModel : LocalizedRow, IAppRowLogo
 {
     private readonly UiText _result;
+    private readonly UiText? _failureHint;
 
     public ReportRowViewModel(
         string applicationId,
@@ -416,7 +418,8 @@ public sealed class ReportRowViewModel : LocalizedRow, IAppRowLogo
         UiText result,
         bool alreadyInstalled,
         string? installedVersion,
-        bool requiresReboot)
+        bool requiresReboot,
+        UiText? failureHint = null)
     {
         ApplicationId = applicationId;
         Name = name;
@@ -425,6 +428,7 @@ public sealed class ReportRowViewModel : LocalizedRow, IAppRowLogo
         HasLogo = IconSource is not null;
         ShowInitials = !HasLogo;
         _result = result;
+        _failureHint = failureHint;
         IsAlreadyInstalled = alreadyInstalled;
         InstalledVersion = installedVersion ?? "—";
         RequiresReboot = requiresReboot;
@@ -437,6 +441,8 @@ public sealed class ReportRowViewModel : LocalizedRow, IAppRowLogo
     public bool HasLogo { get; }
     public bool ShowInitials { get; }
     public string Result => _result.Resolve(Text);
+    public bool IsFailed => _failureHint is not null;
+    public string FailureHint => _failureHint?.Resolve(Text) ?? string.Empty;
     public bool IsAlreadyInstalled { get; }
     public string InstalledVersion { get; }
     public bool RequiresReboot { get; }

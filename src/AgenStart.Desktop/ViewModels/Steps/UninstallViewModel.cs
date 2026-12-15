@@ -240,9 +240,11 @@ public sealed class UninstallViewModel : StepViewModelBase
     /// <summary>Sum of the sizes Windows reports for the visible programs; unknown sizes count as zero.</summary>
     public long TotalSizeBytes => Programs.Sum(program => program.Program.EstimatedSizeBytes ?? 0);
 
-    public string HeaderText => _hasLoaded
-        ? UiText.Plural("Uninstall.Summary", ProgramCount, UiUnits.Bytes(TotalSizeBytes)).Resolve(Text)
-        : string.Empty;
+    public string HeaderText => !_hasLoaded
+        ? string.Empty
+        : ProgramCount == TotalCount
+            ? UiText.Plural("Uninstall.Summary", ProgramCount, UiUnits.Bytes(TotalSizeBytes)).Resolve(Text)
+            : UiText.Plural("Uninstall.Summary.Filtered", TotalCount, ProgramCount, UiUnits.Bytes(TotalSizeBytes)).Resolve(Text);
 
     public bool ShowList => !IsLoading && ProgramCount > 0;
 

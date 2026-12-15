@@ -576,6 +576,8 @@
   <x:String x:Key="Uninstall.Source.WinGet">winget</x:String>
   <x:String x:Key="Uninstall.Subtitle">Programmes installés sur ce PC, tels que Windows les liste.</x:String>
   <x:String x:Key="Uninstall.Summary.One">{0} programme · {1}</x:String>
+  <x:String x:Key="Uninstall.Summary.Filtered.One">{1} sur {0} programme · {2}</x:String>
+  <x:String x:Key="Uninstall.Summary.Filtered.Other">{1} sur {0} programmes · {2}</x:String>
   <x:String x:Key="Uninstall.Summary.Other">{0} programmes · {1}</x:String>
   <x:String x:Key="Uninstall.Title">Désinstaller</x:String>
   <x:String x:Key="Units.Bytes">{0} o</x:String>

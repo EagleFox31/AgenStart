@@ -577,3 +577,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Limite connue : une tâche supprimée après l'application fait échouer la restauration au moment de `schtasks`. L'entrée du journal est alors gardée.
 - Rien n'a été exécuté sur la machine (ni `sc`, ni `schtasks`) : les écritures sont couvertes par des faux.
 - Preuves : Tuning 161, Platform.Windows 246 et Desktop 199 tests verts. `dotnet format` propre.
+
+## 2026-12-15 09:49 — Trois correctifs UX mineurs (fix/minor-ux)
+
+- Rapport : une ligne en échec affiche la cause (même texte que la file d'installation) et le résultat en rouge.
+- Désinstallation : avec une recherche active, l'en-tête affiche « x sur N programmes · taille ».
+- Installation : le chronomètre de phase reste vide avant la première seconde (plus de « 0 s »).
+- Preuve : 7 projets de tests verts (1 066), dotnet format sans écart.
