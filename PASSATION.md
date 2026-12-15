@@ -647,3 +647,8 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Fait : `agenstart.trigenys.com` ajouté au projet Pages `agenstart` (méthode « My DNS provider »), statut en attente du DNS.
 - Action propriétaire : chez Spaceship, enregistrement CNAME `agenstart` → `agenstart.pages.dev` (remplace la cible Vercel actuelle), puis « Check DNS records » dans Cloudflare (Custom domains).
 - Ensuite : vérifier `curl -sI https://agenstart.trigenys.com` (200, servi par Cloudflare), puis fusionner la PR #167 et retirer l'app GitHub Vercel du dépôt.
+
+## 2026-12-15 14:27 — Landing : agenstart.trigenys.com servi par Cloudflare Pages
+- DNS Spaceship changé par le propriétaire : CNAME `agenstart` → `agenstart.pages.dev` (vérifié via 8.8.8.8 et launch1.spaceship.net).
+- Domaine qualifié : HTTPS valide, 200, `Server: cloudflare`, page, robots, sitemap et assets générés en 200. Certains résolveurs servent encore l'ancienne cible Vercel le temps du TTL.
+- Reste : fusionner la PR #167 (accord du propriétaire), puis retirer l'app GitHub Vercel du dépôt (check « Vercel » rouge) ; décider du sort de `agenstart-landing`.
