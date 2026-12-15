@@ -13,7 +13,8 @@ public enum TuningMechanism
     PowerScheme,
     Guide,
     ServiceStartType,
-    ScheduledTask
+    ScheduledTask,
+    HibernationFile
 }
 
 public enum TuningRisk
@@ -75,7 +76,8 @@ public sealed record TuningTarget(
 public sealed record TuningRecommendation(UserProfile Profile, RecommendationLevel Level, string ReasonKey);
 
 /// <param name="RequiresHardDisk">Only when the system drive is a hard disk (#138: SysMain, Windows Search).</param>
-public sealed record TuningApplicability(int? MinBuild, bool RequiresVirtualization, bool RequiresHardDisk = false);
+/// <param name="RequiresNoBattery">Only on a machine known to have no battery (#140): never on a laptop, plugged in or not.</param>
+public sealed record TuningApplicability(int? MinBuild, bool RequiresVirtualization, bool RequiresHardDisk = false, bool RequiresNoBattery = false);
 
 public sealed record TuningSetting(
     string Id,

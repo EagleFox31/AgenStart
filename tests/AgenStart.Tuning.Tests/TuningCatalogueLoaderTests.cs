@@ -87,6 +87,8 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "scheduled-task", "task": "Microsoft\\Windows\\Feedback\\Siuf\\DmClient", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "scheduled-task", "task": "\\Microsoft\\..\\DmClient", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "scheduled-task", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "hibernation-file-type", "desired": "off", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "hibernation-file-type", "desired": 1, "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Malformed_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 

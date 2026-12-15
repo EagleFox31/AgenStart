@@ -135,7 +135,8 @@ public sealed class TuningCatalogueLoader
             new TuningApplicability(
                 setting.Applicability?.MinBuild,
                 setting.Applicability?.RequiresVirtualization ?? false,
-                setting.Applicability?.RequiresHardDisk ?? false),
+                setting.Applicability?.RequiresHardDisk ?? false,
+                setting.Applicability?.RequiresNoBattery ?? false),
             targets);
     }
 
@@ -156,6 +157,7 @@ public sealed class TuningCatalogueLoader
             "power-scheme" => TuningMechanism.PowerScheme,
             "service-start-type" => TuningMechanism.ServiceStartType,
             "scheduled-task" => TuningMechanism.ScheduledTask,
+            "hibernation-file-type" => TuningMechanism.HibernationFile,
             "guide" => TuningMechanism.Guide,
             _ => throw Invalid($"setting '{id}' has unknown mechanism '{target.Method}'")
         };
@@ -196,6 +198,12 @@ public sealed class TuningCatalogueLoader
                 Guid.TryParse(Canonical(target.Desired, JsonValueKind.String, where), out var scheme)
                     ? scheme.ToString("D")
                     : throw Invalid($"{where} desired must be a power scheme GUID")),
+            TuningMechanism.HibernationFile => new TuningTarget(
+                mechanism,
+                MapSource(target.Source, where),
+                Canonical(target.Desired, JsonValueKind.String, where) is var fileType and ("full" or "reduced")
+                    ? fileType
+                    : throw Invalid($"{where} desired must be 'full' or 'reduced'")),
             TuningMechanism.StartupApproval => new TuningTarget(
                 mechanism,
                 MapSource(target.Source, where),
@@ -363,7 +371,7 @@ public sealed class TuningCatalogueLoader
 
     private sealed record RecommendationDto(string? Profile, string? Level, string? ReasonKey);
 
-    private sealed record ApplicabilityDto(List<string>? Platforms, int? MinBuild, bool? RequiresVirtualization, bool? RequiresHardDisk);
+    private sealed record ApplicabilityDto(List<string>? Platforms, int? MinBuild, bool? RequiresVirtualization, bool? RequiresHardDisk, bool? RequiresNoBattery);
 
     private sealed record TargetDto(
         string? Method,

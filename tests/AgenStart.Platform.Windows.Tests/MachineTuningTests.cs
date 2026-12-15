@@ -41,6 +41,59 @@ public sealed class MachineTuningTests
         Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter().SetScheduledTaskEnabled(@"\Microsoft\Windows\Feedback\Siuf\DmClient", false));
     }
 
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void User_scope_writer_refuses_the_hibernation_file_before_running_anything()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter().SetHibernationFileType("reduced"));
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Machine_scope_writer_refuses_the_power_scheme_before_calling_anything()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter(TuningScope.Machine).SetActivePowerScheme(Guid.Empty));
+    }
+
+    [Theory]
+    [InlineData("reduced")]
+    [InlineData("full")]
+    public void Hibernation_arguments_name_only_the_file_type(string fileType) =>
+        Assert.Equal(["/hibernate", "/type", fileType], WindowsTuningStateWriter.HibernationArguments(fileType));
+
+    [Theory]
+    [InlineData("off")]
+    [InlineData("Reduced")]
+    [InlineData("reduced /size 0")]
+    public void Hibernation_arguments_refuse_anything_else(string fileType) =>
+        Assert.Throws<ArgumentException>(() => WindowsTuningStateWriter.HibernationArguments(fileType));
+
+    [Theory]
+    [InlineData((byte)128, false)]
+    [InlineData((byte)255, null)]
+    [InlineData((byte)1, true)]
+    [InlineData((byte)8, true)]
+    [InlineData((byte)0, true)]
+    public void Battery_flag_128_means_no_battery_and_255_unknown(byte flag, bool? expected) =>
+        Assert.Equal(expected, WindowsTuningStateReader.BatteryPresent(flag));
+
+    [Theory]
+    [InlineData(1u, null, "full")]
+    [InlineData(1u, 1u, "reduced")]
+    [InlineData(1u, 2u, "full")]
+    [InlineData(1u, 0u, "off")]
+    [InlineData(0u, 2u, "off")]
+    [InlineData(1u, 7u, null)]
+    public void Hibernation_file_type_reads_from_the_power_key(uint enabled, uint? fileType, string? expected) =>
+        Assert.Equal(expected, WindowsTuningStateReader.HibernationFileType(
+            RegistryRead.Dword(enabled), fileType is { } type ? RegistryRead.Dword(type) : RegistryRead.Absent));
+
+    [Fact]
+    public void Hibernation_without_a_readable_switch_is_unknown() =>
+        Assert.Null(WindowsTuningStateReader.HibernationFileType(RegistryRead.Absent, RegistryRead.Absent));
+
     [Theory]
     [InlineData(true, "/ENABLE")]
     [InlineData(false, "/DISABLE")]

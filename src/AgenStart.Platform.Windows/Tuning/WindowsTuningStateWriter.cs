@@ -12,7 +12,8 @@ namespace AgenStart.Platform.Windows.Tuning;
 /// <summary>
 /// Writes one scope only. User scope (P2): HKCU DWORD values and the SystemParametersInfo flags the reader
 /// knows. Machine scope (P3, elevated helper only): HKLM DWORD values, optional features through DISM,
-/// service start types through sc.exe and scheduled tasks through schtasks.exe.
+/// service start types through sc.exe, scheduled tasks through schtasks.exe and the hibernation file type through
+/// powercfg.exe. The active power scheme is a user-scope write through PowerSetActiveScheme.
 /// A hive outside the scope is refused here, not just upstream.
 /// </summary>
 public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.User) : ITuningStateWriter
@@ -126,6 +127,36 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
         RunSystemTool("schtasks.exe", arguments, path);
     }
 
+    public void SetActivePowerScheme(Guid scheme)
+    {
+        if (!EnsureScope(TuningHive.CurrentUser))
+        {
+            return;
+        }
+
+        var error = PowerSetActiveScheme(IntPtr.Zero, ref scheme);
+        if (error != 0)
+        {
+            throw new Win32Exception(unchecked((int)error), $"The power scheme {scheme:D} could not be activated.");
+        }
+    }
+
+    public void SetHibernationFileType(string fileType)
+    {
+        var arguments = HibernationArguments(fileType);
+        if (!EnsureScope(TuningHive.LocalMachine))
+        {
+            return;
+        }
+
+        RunSystemTool("powercfg.exe", arguments, "the hibernation file");
+    }
+
+    /// <summary>Only the two documented file types, like <see cref="DismArguments"/>.</summary>
+    public static IReadOnlyList<string> HibernationArguments(string fileType) => fileType is "full" or "reduced"
+        ? ["/hibernate", "/type", fileType]
+        : throw new ArgumentException($"'{fileType}' is not a hibernation file type.", nameof(fileType));
+
     /// <summary>Validated path only, like <see cref="DismArguments"/>.</summary>
     public static IReadOnlyList<string> ScheduledTaskArguments(string path, bool enabled)
     {
@@ -226,4 +257,7 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetSystemParameter(uint action, uint uiParam, nint pvParam, uint winIni);
+
+    [DllImport("powrprof.dll")]
+    private static extern uint PowerSetActiveScheme(IntPtr userRootPowerKey, ref Guid schemeGuid);
 }

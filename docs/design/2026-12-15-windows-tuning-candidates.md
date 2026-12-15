@@ -74,8 +74,8 @@ exactly; a second apply writes nothing.
   - Candidates for `manual`: `DPS`, `WdiServiceHost`, `WdiSystemHost`, `iphlpsvc`, `CscService`, `PhoneSvc`.
   - `SharedAccess` is excluded: the safety floor ties it to the firewall area and the catalogue cannot lift it.
 - **Scheduled tasks.** Disable, recording the enabled state: `Customer Experience Improvement Program\*`, `Application Experience\*`, `Feedback\Siuf\*`.
-- **Power plan.** Switch to High performance with `powercfg`, recording the original scheme GUID; never on a laptop on battery. The `power-scheme` target method already exists in the loader; the applier and the battery check are missing.
-- **Hibernation file.** `powercfg /h /type reduced`, recording the previous type; skip when hibernation is off.
+- **Power plan.** Shipped in #140 as `power.high-performance` (see ADR 0009, amendment #140): `PowerSetActiveScheme` in user scope, the original scheme GUID journaled, never on a machine with a battery.
+- **Hibernation file.** Shipped in #140 as `power.hibernation-file-reduced`: `powercfg /hibernate /type reduced`, the previous type journaled, not available when hibernation is off.
 
 ## D. Refused for good
 

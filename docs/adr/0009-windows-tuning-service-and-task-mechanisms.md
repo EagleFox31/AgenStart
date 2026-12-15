@@ -71,3 +71,25 @@ busy. Setting these two services to `disabled` is a well-known and reversible re
    Customer Experience Improvement Program (`Consolidator`, `UsbCeip`), Application Experience
    (`Microsoft Compatibility Appraiser`, `Microsoft Compatibility Appraiser Exp`,
    `ProgramDataUpdater`) and `Feedback\Siuf` (`DmClient`, `DmClientOnScenarioDownload`).
+
+## Amendment (issue #140): power plan and hibernation file
+
+1. **Applicability**: `requiresNoBattery`. The setting is offered only when
+   `GetSystemPowerStatus` reports no system battery (`BatteryFlag` 128). A battery, or a flag
+   Windows cannot read (255), hides it: a laptop never gets these settings, plugged in or not.
+2. **Power plan** (`power-scheme`, already accepted by the loader): the desired value is a
+   scheme GUID. Read with `PowerGetActiveScheme`; write with `PowerSetActiveScheme` in the
+   **user** scope, with no elevation, as Settings does. The journal records the original GUID;
+   restore puts it back only if the High performance scheme is still active, otherwise the
+   entry is reported as drifted. A scheme missing from
+   `HKLM\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes` (hidden on Modern Standby
+   machines) makes the setting not available.
+3. **Hibernation file** (new `hibernation-file-type` mechanism): desired `reduced` or `full`.
+   Read from `HKLM\SYSTEM\CurrentControlSet\Control\Power`: `HibernateEnabled` 0 means off;
+   `HiberFileType` 1 is reduced and 2 full (`HIBERFILE_TYPE_*` in `winnt.h`); an absent
+   `HiberFileType` is the default full file. Off makes the setting not available and blocks any
+   write. Write only in the elevated machine scope, through
+   `%SystemRoot%\System32\powercfg.exe /hibernate /type reduced|full`; the type is checked
+   against those two values before the call. The journal records the previous type.
+4. Two settings ship: `power.high-performance` (recommended for Gaming) and
+   `power.hibernation-file-reduced` (modest machines only, recommended for no profile).

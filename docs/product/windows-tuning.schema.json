@@ -61,7 +61,8 @@
             "platforms": { "type": "array", "items": { "const": "windows" } },
             "minBuild": { "type": "integer", "minimum": 1 },
             "requiresVirtualization": { "type": "boolean" },
-            "requiresHardDisk": { "type": "boolean" }
+            "requiresHardDisk": { "type": "boolean" },
+            "requiresNoBattery": { "type": "boolean" }
           }
         },
         "targets": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/target" } }
@@ -83,7 +84,7 @@
       "required": ["method"],
       "properties": {
         "method": {
-          "enum": ["registry-value", "policy-value", "system-parameter", "startup-approval", "optional-feature", "power-scheme", "guide", "service-start-type", "scheduled-task"]
+          "enum": ["registry-value", "policy-value", "system-parameter", "startup-approval", "optional-feature", "power-scheme", "guide", "service-start-type", "scheduled-task", "hibernation-file-type"]
         },
         "hive": { "enum": ["HKCU", "HKLM"] },
         "path": { "type": "string", "minLength": 1 },
