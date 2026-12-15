@@ -283,6 +283,36 @@ public sealed class WindowsTuningViewModelTests
     }
 
     [Fact]
+    public async Task A_policy_the_helper_wrote_reads_as_set_restorable_and_flagged_not_as_the_organisations()
+    {
+        const string path = @"SOFTWARE\Policies\Microsoft\Windows\Example";
+        var catalogue = Shipped();
+        var longPaths = catalogue.Settings.Single(setting => setting.Id == "filesystem.long-paths");
+        var policy = longPaths with
+        {
+            Id = "policy.example",
+            Targets = [longPaths.Targets[0] with { Mechanism = TuningMechanism.PolicyValue, Path = path, ValueName = "Flag", Desired = "1" }],
+        };
+        var reader = new FakeReader();
+        reader.Registry[path + @"\Flag"] = RegistryRead.Dword(1);
+        var elevated = new FakeElevated(exits: []);
+        elevated.Entries.Add(new TuningJournalEntry("policy.example", "registry-value", "HKLM", path, "Flag", null, null, "1"));
+        var page = new WindowsTuningViewModel(() => catalogue with { Settings = [.. catalogue.Settings, policy] }, reader, () => null, () => UserProfile.Development,
+            new ImmediateDispatcher(), new KeyLocalizer(), elevated: elevated);
+        await page.RefreshAsync();
+
+        var row = Assert.Single(page.Rows, row => row.SettingId == "policy.example");
+        Assert.Equal("en:Tuning.Status.AlreadySet", row.StatusText);
+        Assert.True(row.CanRestore);
+        Assert.Equal("en:Tuning.Policy.OrganisationNotice", row.PolicyNotice);
+        Assert.Empty(Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths").PolicyNotice);
+
+        elevated.Entries.Clear();
+        await page.RefreshAsync();
+        Assert.Equal("en:Tuning.Status.ManagedByOrganization", Assert.Single(page.Rows, row => row.SettingId == "policy.example").StatusText);
+    }
+
+    [Fact]
     public async Task A_drifted_machine_setting_offers_restore_anyway_through_the_helper()
     {
         var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.Done, (int)ElevatedTuningExit.Drifted, (int)ElevatedTuningExit.Done]);
@@ -309,7 +339,6 @@ public sealed class WindowsTuningViewModelTests
     private sealed class FakeElevated(IEnumerable<int?> exits) : IElevatedTuning
     {
         private readonly Queue<int?> _exits = new(exits);
-        private readonly HashSet<string> _applied = new(StringComparer.Ordinal);
 
         public List<(string Action, IReadOnlyList<string> Ids, bool WithoutRestorePoint, bool OverwriteDrift)> Calls { get; } = [];
 
@@ -319,13 +348,15 @@ public sealed class WindowsTuningViewModelTests
             var exit = _exits.Dequeue();
             if (exit == (int)ElevatedTuningExit.Done && action == ElevatedTuning.Apply)
             {
-                _applied.UnionWith(settingIds);
+                Entries.AddRange(settingIds.Select(id => new TuningJournalEntry(id, "registry-value", "HKLM", null, null, null, null, "1")));
             }
 
             return exit;
         }
 
-        public IReadOnlySet<string> AppliedSettingIds() => _applied;
+        public List<TuningJournalEntry> Entries { get; } = [];
+
+        public IReadOnlyList<TuningJournalEntry> JournalEntries() => Entries;
     }
 
     private const string FileExtensions = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt";

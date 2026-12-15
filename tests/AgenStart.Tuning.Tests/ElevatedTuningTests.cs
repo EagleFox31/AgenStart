@@ -9,6 +9,11 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
 
     public Exception? FeatureFault { get; set; }
 
+    /// <summary>DISM exited 3010: the change waits for a reboot and the feature still reads as before.</summary>
+    public bool RebootPending { get; set; }
+
+    public List<(string Feature, bool Enabled)> FeatureCalls { get; } = [];
+
     public void WriteRegistryDword(RegistryHive hive, string path, string valueName, uint value)
     {
         Touch(hive);
@@ -35,6 +40,12 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
         if (FeatureFault is not null)
         {
             throw FeatureFault;
+        }
+
+        FeatureCalls.Add((feature, enabled));
+        if (RebootPending)
+        {
+            return;
         }
 
         state.Features[feature] = enabled ? OptionalFeatureState.Enabled : OptionalFeatureState.Disabled;
@@ -106,6 +117,22 @@ public sealed class ElevatedTuningTests : IDisposable
         Assert.Equal(ElevatedTuningExit.Done, Run(point, ElevatedTuning.Arguments(ElevatedTuning.Restore, ["filesystem.long-paths", "features.wsl"]).ToArray()));
         Assert.False(_reader.Registry.ContainsKey(LongPaths));
         Assert.Equal(OptionalFeatureState.Disabled, _reader.Features["VirtualMachinePlatform"]);
+        Assert.Empty(_journal.Load().Entries);
+    }
+
+    [Fact]
+    public void A_feature_enable_waiting_for_a_reboot_keeps_its_entry_and_restore_still_undoes_it()
+    {
+        _writer.RebootPending = true;
+        var wsl = Setting("features.wsl");
+
+        Assert.Equal(TuningActionOutcome.Failed, _machine.Apply(wsl).Outcome);
+        Assert.Contains(_journal.Load().Entries, entry => entry is { Mechanism: "optional-feature", Action: "VirtualMachinePlatform" });
+
+        _writer.FeatureCalls.Clear();
+        Assert.Equal(TuningActionOutcome.Restored, _machine.Restore(wsl).Outcome);
+        Assert.Contains(("VirtualMachinePlatform", false), _writer.FeatureCalls);
+        Assert.Contains(("Microsoft-Windows-Subsystem-Linux", false), _writer.FeatureCalls);
         Assert.Empty(_journal.Load().Entries);
     }
 

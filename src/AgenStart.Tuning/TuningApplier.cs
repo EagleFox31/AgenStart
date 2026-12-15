@@ -159,11 +159,11 @@ public sealed class TuningApplier(
                 && bool.TryParse(target.Desired, out _)
                 || StartupTuning.IsApprovalTarget(target, RegistryHive.CurrentUser)));
 
-    /// <summary>What the elevated helper may write: HKLM DWORDs and optional features, never anything per user.</summary>
+    /// <summary>What the elevated helper may write: HKLM DWORDs (Group Policy values included) and optional features, never anything per user.</summary>
     public static bool IsMachineWritable(TuningSetting setting) =>
         setting.Targets.Count > 0 && setting.Targets.All(target =>
             TuningSafetyFloor.ProtectedArea(target) is null
-            && (target is { Mechanism: TuningMechanism.RegistryValue, Hive: RegistryHive.LocalMachine, Path: not null, ValueName: not null }
+            && (target is { Mechanism: TuningMechanism.RegistryValue or TuningMechanism.PolicyValue, Hive: RegistryHive.LocalMachine, Path: not null, ValueName: not null }
                 && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
                 || target is { Mechanism: TuningMechanism.OptionalFeature, Feature: not null }
                 && target.Desired is "enabled" or "disabled"
@@ -182,8 +182,19 @@ public sealed class TuningApplier(
         ArgumentNullException.ThrowIfNull(setting);
         lock (_gate)
         {
+            // The machine journal tells a policy AgenStart wrote from one an organization set.
+            IReadOnlyList<TuningJournalEntry>? owned = null;
+            try
+            {
+                owned = scope == TuningScope.Machine ? journal.Load().Entries : null;
+            }
+            catch (Exception exception) when (IsWriteFailure(exception))
+            {
+                return new(setting.Id, TuningActionOutcome.Failed);
+            }
+
             if (reader.IsDomainJoined() != false || reader.IsMdmEnrolled() != false
-                || TuningEvaluator.Status(setting, reader) == TuningStatus.ManagedByOrganization)
+                || TuningEvaluator.Status(setting, reader, owned) == TuningStatus.ManagedByOrganization)
             {
                 return new(setting.Id, TuningActionOutcome.Managed);
             }
@@ -280,6 +291,9 @@ public sealed class TuningApplier(
                     return new(settingId, TuningActionOutcome.Drifted);
                 }
 
+                // An enable that waits for a reboot still reads as the original. Skipping it would drop the entry and leave the
+                // feature to turn on after the reboot with nothing to undo it, so features are always written back (DISM is idempotent).
+                toWrite = [.. current.Where(pair => pair.Entry.Mechanism == FeatureMechanism || toWrite.Contains(pair))];
                 foreach (var (entry, _) in toWrite)
                 {
                     Write(entry, entry.Original);
@@ -327,6 +341,13 @@ public sealed class TuningApplier(
         TuningMechanism.StartupApproval => new(settingId, StartupMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target)),
         _ => new(settingId, RegistryMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target))
     };
+
+    /// <summary>True when the journal records this target as written by AgenStart and <paramref name="current"/> is still the value it wrote.</summary>
+    internal static bool Owns(IEnumerable<TuningJournalEntry> entries, string settingId, TuningTarget target, string current)
+    {
+        var expected = Entry(settingId, target, null);
+        return entries.Any(entry => SameValue(entry, expected) && entry.Applied == current);
+    }
 
     private static string HiveName(RegistryHive hive) => hive == RegistryHive.LocalMachine ? "HKLM" : "HKCU";
 

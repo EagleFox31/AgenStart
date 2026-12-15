@@ -438,3 +438,4 @@ html[lang="fr"] .hero h1 {
   *, *::before, *::after { animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
   .reveal { opacity:1; transform:none; }
 }
+.smartscreen-help{max-width:620px;margin-top:22px;color:rgba(255,255,255,.82);font-size:14px;line-height:1.6}.smartscreen-help summary{cursor:pointer;font-weight:650;color:#fff}.smartscreen-help ol{padding-left:20px}.smartscreen-help code{font-size:12px;word-break:break-all}

@@ -358,6 +358,7 @@
   <x:String x:Key="Tuning.Outcome.NotWritable">This setting needs administrator rights: not available yet.</x:String>
   <x:String x:Key="Tuning.Outcome.Managed">Managed by your organisation: AgenStart does not change it.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">The current value could not be read, so nothing was changed.</x:String>
+  <x:String x:Key="Tuning.Policy.OrganisationNotice">Applied as a Windows policy: until you restore it, Windows Settings will say "Some settings are managed by your organization".</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">The change did not go through. Nothing else was touched.</x:String>
   <x:String x:Key="Tuning.Machine.Include">Include in the administrator run</x:String>
   <x:String x:Key="Tuning.Machine.Hint">Ticked settings apply to the whole PC: Windows asks for administrator approval once, and a restore point is created before anything changes.</x:String>

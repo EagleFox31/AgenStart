@@ -494,6 +494,22 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Prévention : test déterministe `ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload` (échoue sans le correctif, dans les deux variantes) ; 40 passages de `DownloadManagerTests` sans échec.
 - Leçon : pour savoir pourquoi une opération s'est arrêtée, lire le jeton de cette opération, pas un drapeau que l'utilisateur peut changer entre-temps.
 
+## 2026-12-15 09:22 — Optimisation Windows : #135 et #137 livrées
+
+- #135 : PR #143 fusionnée. La vue registre 64 bits est forcée, le dossier machine est refusé s'il est inscriptible par les utilisateurs standard (DACL), et la restauration réécrit toujours les fonctionnalités optionnelles.
+- #137 : PR #146 fusionnée. L'assistant élevé écrit les valeurs `policy-value` HKLM. Une stratégie présente reste « gérée par l'organisation » sauf si le journal machine prouve qu'AgenStart a écrit cette valeur précise (`TuningApplier.Owns`). Le format du journal ne change pas (`registry-value`, Original null : la restauration supprime la valeur). Une ligne posée en stratégie affiche une mention en/fr.
+- Suites vertes : Tuning 108, Desktop 183, Platform.Windows 229.
+- Reporté : les entrées de catalogue (Search, Feeds, Activity, DODownloadMode, Edge). Elles dépendent d'URL Microsoft Learn vérifiées et se feront dans une PR dédiée, où l'on décidera aussi de la présélection (`IsPreselected`) des stratégies. Restent ouvertes : #140, #139, #138, #119, #15.
+
+## 2026-12-15 09:14 — UX lot 1 : note de recherche et guide SmartScreen
+
+- Branche `feat/ux-research-smartscreen` (depuis `origin/main` e85e904).
+- Note `docs/research/2026-12-15-ux-ui-cx-recommendations.md` : recommandations, sources, statut par lot, hors périmètre.
+- Guide « Windows a protégé votre PC » : README (section distribution) et site (bloc repliable dans la carte de fin, textes FR dans `app.js`). Les versions publient un `.exe.sha256.txt` (vérifié sur v0.4.1).
+- Preuves : `node --check site/app.js`, `build-assets.mjs` sans modification de `index.html`.
+- Pas de CLAUDE.md ni AGENTS.md dans le dépôt.
+- Suite : lots 2 (accessibilité), 3 (retour d'installation), 4 (clarté), une PR chacun.
+
 ## 2026-12-15 09:17 — UX lot 2 : accessibilité
 
 - Branche `feat/ux-accessibility` (depuis `origin/main` e85e904).
