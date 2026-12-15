@@ -429,3 +429,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - PR #141 merged into main (c213213): catalogue 2026.12.15-p1 with visual.shell-animations, visual.transparency, gaming.background-recording, suggestions.windows-tips.
 - Review fix before merge: the game recording explanation no longer claims manual recording (Win+Alt+R) still works; that was not verified.
 - Next: read the new values on 19045 and 26100 before adding them to verifiedOn; issues #137 (policy writes), #138 (services), #139 (scheduled tasks), #140 (power plan, hibernation); #135 still open.
+
+## 2026-12-11 11:09 — Conception du module « Optimisation de Windows »
+
+- Branche `docs/windows-tuning-design` : note `docs/design/2026-12-11-windows-tuning-module.md` et ADR-0008 (Proposed), sans code et sans aucun réglage modifié sur la machine.
+- Décisions : catalogue déclaratif `windows-tuning.json` avec une provenance obligatoire par cible, une liste fermée de mécanismes typés (aucun service, script ni AppX) et une restauration par instantané de l'état réel (une valeur absente est supprimée, une dérive n'est pas écrasée). Plancher de sécurité codé en dur (Defender, Windows Update, UAC…). Les cibles machine passent par l'exécutable élevé existant.
+- Lacune relevée : `StorageKind` ne distingue pas HDD et SSD. P1 ajoute `MediaKind` (MSFT_PhysicalDisk) et `HasBattery`, en ajout seulement.
+- Reuse-first : WinUtil, Win11Debloat, Sophia et O&O → Learn. Toutes ces restaurations écrivent une valeur par défaut supposée au lieu de l'état d'origine. Décision : Build.
+- Prochaine étape : revue de la PR en brouillon, puis P1 en lecture seule.
