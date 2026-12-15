@@ -1,0 +1,252 @@
+{
+  "schemaVersion": 1,
+  "catalogueVersion": "2026.12.11-p1",
+  "machineTiers": {
+    "modest": { "maxRamMiB": 4096, "hddMaxRamMiB": 8192, "maxLogicalProcessors": 2 }
+  },
+  "settings": [
+    {
+      "id": "explorer.show-file-extensions",
+      "titleKey": "Tuning.Setting.FileExtensions.Title",
+      "explanationKey": "Tuning.Setting.FileExtensions.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "development", "level": "essential", "reasonKey": "Tuning.Reason.FileExtensions.Development" },
+        { "profile": "it-student", "level": "essential", "reasonKey": "Tuning.Reason.FileExtensions.Development" },
+        { "profile": "personal", "level": "recommended", "reasonKey": "Tuning.Reason.FileExtensions.Safety" },
+        { "profile": "business", "level": "recommended", "reasonKey": "Tuning.Reason.FileExtensions.Safety" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["19045", "26100"] }
+        }
+      ]
+    },
+    {
+      "id": "explorer.show-hidden-files",
+      "titleKey": "Tuning.Setting.HiddenFiles.Title",
+      "explanationKey": "Tuning.Setting.HiddenFiles.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "development", "level": "recommended", "reasonKey": "Tuning.Reason.HiddenFiles.Development" },
+        { "profile": "it-student", "level": "recommended", "reasonKey": "Tuning.Reason.HiddenFiles.Development" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "type": "dword",
+          "desired": 1,
+          "source": { "kind": "settings-backing", "verifiedOn": ["19045", "26100"] }
+        }
+      ]
+    },
+    {
+      "id": "filesystem.long-paths",
+      "titleKey": "Tuning.Setting.LongPaths.Title",
+      "explanationKey": "Tuning.Setting.LongPaths.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "development", "level": "essential", "reasonKey": "Tuning.Reason.LongPaths.Development" },
+        { "profile": "it-student", "level": "recommended", "reasonKey": "Tuning.Reason.LongPaths.Development" }
+      ],
+      "applicability": { "platforms": ["windows"], "minBuild": 14393 },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKLM",
+          "path": "SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "type": "dword",
+          "desired": 1,
+          "source": {
+            "kind": "policy-documented",
+            "url": "https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation"
+          }
+        }
+      ]
+    },
+    {
+      "id": "developer.developer-mode",
+      "titleKey": "Tuning.Setting.DeveloperMode.Title",
+      "explanationKey": "Tuning.Setting.DeveloperMode.Explanation",
+      "risk": "medium",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "development", "level": "recommended", "reasonKey": "Tuning.Reason.DeveloperMode.Development" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKLM",
+          "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AppModelUnlock",
+          "name": "AllowDevelopmentWithoutDevLicense",
+          "type": "dword",
+          "desired": 1,
+          "source": {
+            "kind": "api-documented",
+            "url": "https://learn.microsoft.com/windows/apps/get-started/enable-your-device-for-development"
+          }
+        }
+      ]
+    },
+    {
+      "id": "features.wsl",
+      "titleKey": "Tuning.Setting.Wsl.Title",
+      "explanationKey": "Tuning.Setting.Wsl.Explanation",
+      "risk": "medium",
+      "restartRequired": "reboot",
+      "recommendations": [
+        { "profile": "development", "level": "recommended", "reasonKey": "Tuning.Reason.Wsl.Development" },
+        { "profile": "it-student", "level": "recommended", "reasonKey": "Tuning.Reason.Wsl.Development" }
+      ],
+      "applicability": { "platforms": ["windows"], "minBuild": 19041, "requiresVirtualization": true },
+      "targets": [
+        {
+          "method": "optional-feature",
+          "feature": "Microsoft-Windows-Subsystem-Linux",
+          "desired": "enabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows/wsl/install-manual" }
+        },
+        {
+          "method": "optional-feature",
+          "feature": "VirtualMachinePlatform",
+          "desired": "enabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows/wsl/install-manual" }
+        }
+      ]
+    },
+    {
+      "id": "privacy.advertising-id",
+      "titleKey": "Tuning.Setting.AdvertisingId.Title",
+      "explanationKey": "Tuning.Setting.AdvertisingId.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "personal", "level": "recommended", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "business", "level": "recommended", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "learning", "level": "recommended", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "development", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "type": "dword",
+          "desired": 0,
+          "source": { "kind": "settings-backing", "verifiedOn": ["19045", "26100"] }
+        }
+      ]
+    },
+    {
+      "id": "suggestions.tailored-experiences",
+      "titleKey": "Tuning.Setting.TailoredExperiences.Title",
+      "explanationKey": "Tuning.Setting.TailoredExperiences.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "business", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "policy-value",
+          "hive": "HKCU",
+          "path": "Software\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableTailoredExperiencesWithDiagnosticData",
+          "type": "dword",
+          "desired": 1,
+          "mdm": { "area": "Experience", "policy": "AllowTailoredExperiencesWithDiagnosticData" },
+          "source": {
+            "kind": "policy-documented",
+            "url": "https://learn.microsoft.com/windows/client-management/mdm/policy-csp-experience"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gaming.game-mode",
+      "titleKey": "Tuning.Setting.GameMode.Title",
+      "explanationKey": "Tuning.Setting.GameMode.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "gaming", "level": "recommended", "reasonKey": "Tuning.Reason.GameMode.Gaming" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "registry-value",
+          "hive": "HKCU",
+          "path": "Software\\Microsoft\\GameBar",
+          "name": "AutoGameModeEnabled",
+          "type": "dword",
+          "desired": 1,
+          "source": { "kind": "settings-backing", "verifiedOn": ["19045", "26100"] }
+        }
+      ]
+    },
+    {
+      "id": "visual.performance-effects",
+      "titleKey": "Tuning.Setting.VisualEffects.Title",
+      "explanationKey": "Tuning.Setting.VisualEffects.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "system-parameter",
+          "action": "SPI_SETCLIENTAREAANIMATION",
+          "desired": false,
+          "source": {
+            "kind": "api-documented",
+            "url": "https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+          }
+        },
+        {
+          "method": "system-parameter",
+          "action": "SPI_SETDROPSHADOW",
+          "desired": false,
+          "source": {
+            "kind": "api-documented",
+            "url": "https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-systemparametersinfow"
+          }
+        }
+      ]
+    },
+    {
+      "id": "privacy.location-review",
+      "titleKey": "Tuning.Setting.LocationReview.Title",
+      "explanationKey": "Tuning.Setting.LocationReview.Explanation",
+      "risk": "low",
+      "restartRequired": "none",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        { "method": "guide", "url": "ms-settings:privacy-location" }
+      ]
+    }
+  ]
+}

@@ -157,6 +157,8 @@ Coverage check on 2026-10-11 (`winget show --id <id> --exact --source winget`):
 
 Steps 1–3 are independently releasable. Each step keeps all existing tests green.
 
+Step 4 status (2026-12-12): the import/export fix is delivered (LL-003 fixed). Removing the legacy radio list and the `UserProfile` enum is still open; it has no user-visible effect and is triggered by the next change that touches profile selection in `MainWindow`.
+
 ## Consequences
 
 ### Positive

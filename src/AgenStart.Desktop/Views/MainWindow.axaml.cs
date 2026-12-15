@@ -15,8 +15,10 @@ using AgenStart.Desktop.Services;
 using AgenStart.Desktop.ViewModels;
 using AgenStart.Desktop.ViewModels.Onboarding;
 using AgenStart.Desktop.ViewModels.Steps;
+using AgenStart.Platform.Windows.Tuning;
 using AgenStart.Platform.Windows.Uninstall;
 using AgenStart.Recommendations;
+using AgenStart.Tuning;
 
 namespace AgenStart.Desktop.Views;
 
@@ -57,6 +59,16 @@ public sealed partial class MainWindow : Window
             // page gets no runner and stays read-only.
             officialUninstall: initialSettings?.ExperimentalUninstall == true
                 ? OfficialUninstallRunner.CreateForWindows(new WindowsInstalledProgramInventory(), LocalExperienceStore.DefaultDirectory())
+                : null,
+            // Same gate for Windows settings: without it the page only reads.
+            tuningApplier: initialSettings?.ExperimentalWindowsTuning == true
+                ? new TuningApplier(
+                    new WindowsTuningStateReader(),
+                    new WindowsTuningStateWriter(),
+                    new FileTuningJournalStore(Path.Combine(LocalExperienceStore.DefaultDirectory(), "tuning")))
+                : null,
+            elevatedTuning: initialSettings?.ExperimentalWindowsTuning == true && OperatingSystem.IsWindows()
+                ? new ElevatedTuningLauncher()
                 : null);
         _onboarding = new OnboardingViewModel(_localExperience, new ShellOnboardingActions(_viewModel))
         {
@@ -325,6 +337,7 @@ public sealed partial class MainWindow : Window
                 cancelledCount,
                 _viewModel.Report.ReportRequiresReboot,
                 applications,
+                SetupProfileSelection.ToIds(_viewModel.UsageProfile.SelectedProfile),
                 _lifetimeCancellation.Token);
         }
         catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
@@ -351,7 +364,7 @@ public sealed partial class MainWindow : Window
         var applications = _viewModel.Review.ReviewItems.Select(row =>
             new SetupProfileApplication(row.ApplicationId, row.Reason));
         await SaveSetupProfileAsync(
-            ToProfileId(_viewModel.UsageProfile.SelectedProfile),
+            SetupProfileSelection.ToIds(_viewModel.UsageProfile.SelectedProfile),
             applications,
             Ui.Format("Setup.DisplayName", _viewModel.UsageProfile.SelectedProfileName));
     }
@@ -413,9 +426,10 @@ public sealed partial class MainWindow : Window
         }
 
         var profileDocument = readResult.Profile;
-        if (!TryParseProfileId(profileDocument.ProfileId, out var profile))
+        var profileIds = string.Join(", ", SetupProfileSelection.IdsOf(profileDocument));
+        if (!SetupProfileSelection.TryResolve(SetupProfileSelection.IdsOf(profileDocument), out var profile))
         {
-            SetImportStatus(Ui.Format("Import.UnsupportedProfile", profileDocument.ProfileId));
+            SetImportStatus(Ui.Format("Import.UnsupportedProfile", profileIds));
             return;
         }
 
@@ -455,7 +469,7 @@ public sealed partial class MainWindow : Window
         {
             if (!generatedRows.TryGetValue(desiredApplication.ApplicationId, out var row))
             {
-                SetImportStatus(Ui.Format("Import.NotAvailableForProfile", catalogueById[desiredApplication.ApplicationId].Name, profileDocument.ProfileId));
+                SetImportStatus(Ui.Format("Import.NotAvailableForProfile", catalogueById[desiredApplication.ApplicationId].Name, profileIds));
                 return;
             }
 
@@ -513,7 +527,9 @@ public sealed partial class MainWindow : Window
     private async void HistoryView_OnExportSetupRequested(object? sender, EventArgs e)
     {
         var selected = _localExperience.SelectedHistory?.Entry;
-        if (selected is null || !TryParseProfileId(selected.Profile, out var profile))
+        // Entries recorded before ids were stored only hold the profile labels joined by " + ".
+        if (selected is null ||
+            !SetupProfileSelection.TryResolve(selected.ProfileIds ?? selected.Profile.Split(" + "), out var profile))
         {
             return;
         }
@@ -522,13 +538,13 @@ public sealed partial class MainWindow : Window
             .Select(application => new SetupProfileApplication(application.ApplicationId))
             .DistinctBy(application => application.ApplicationId, StringComparer.OrdinalIgnoreCase);
         await SaveSetupProfileAsync(
-            ToProfileId(profile),
+            SetupProfileSelection.ToIds(profile),
             applications,
             Ui.Format("Setup.DisplayName", selected.Profile));
     }
 
     private async Task SaveSetupProfileAsync(
-        string profileId,
+        IReadOnlyList<string> profileIds,
         IEnumerable<SetupProfileApplication> applications,
         string displayName)
     {
@@ -541,7 +557,7 @@ public sealed partial class MainWindow : Window
             .Where(application => !string.IsNullOrWhiteSpace(application.ApplicationId))
             .DistinctBy(application => application.ApplicationId, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        if (portableApplications.Length == 0)
+        if (portableApplications.Length == 0 || profileIds.Count == 0)
         {
             return;
         }
@@ -550,15 +566,16 @@ public sealed partial class MainWindow : Window
             SetupProfileDocument.CurrentKind,
             SetupProfileDocument.CurrentSchemaVersion,
             DateTimeOffset.UtcNow,
-            profileId,
+            profileIds[0],
             portableApplications,
-            new SetupProfileMetadata(displayName, "0.1.0-alpha"));
+            new SetupProfileMetadata(displayName, "0.1.0-alpha"),
+            profileIds);
         var json = _setupProfileSerializer.Serialize(document);
 
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Ui["Export.DialogTitle"],
-            SuggestedFileName = $"AgenStart-{profileId}-{DateTime.Now:yyyyMMdd}.agenstart.json",
+            SuggestedFileName = $"AgenStart-{string.Join('-', profileIds)}-{DateTime.Now:yyyyMMdd}.agenstart.json",
             DefaultExtension = "json",
             FileTypeChoices = [SetupProfileFileType],
             ShowOverwritePrompt = true
@@ -585,33 +602,6 @@ public sealed partial class MainWindow : Window
         using var catalogueStream = File.OpenRead(cataloguePath);
         return _catalogueLoader.Load(catalogueStream);
     }
-
-    private static bool TryParseProfileId(string? profileId, out UserProfile profile)
-    {
-        switch (profileId?.Trim().ToLowerInvariant())
-        {
-            case "personal":
-                profile = UserProfile.Personal;
-                return true;
-            case "development":
-                profile = UserProfile.Development;
-                return true;
-            case "business":
-                profile = UserProfile.Business;
-                return true;
-            case "creation":
-                profile = UserProfile.Creation;
-                return true;
-            case "training":
-                profile = UserProfile.Training;
-                return true;
-            default:
-                profile = default;
-                return false;
-        }
-    }
-
-    private static string ToProfileId(UserProfile profile) => profile.ToString().ToLowerInvariant();
 
     private static ILocalizer Ui => AvaloniaLocalizationService.Shared;
 

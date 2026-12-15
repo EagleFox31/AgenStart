@@ -338,6 +338,84 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Catalogue 0.4.0 : ajout de JDownloader 2 (AppWork.JDownloader, x64/arm64/x86), personal = gem, entertainment = optional. Pas de logo packagé : la ligne affiche les initiales.
 - Suites : Application 53, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359, toutes vertes.
 
+## 2026-12-11 12:20 — Optimisation Windows P1 : inventaire en lecture seule
+
+- Branche `feat/windows-tuning-inventory` (PR draft). Sources : design `docs/design/2026-12-11-windows-tuning-module.md` et ADR 0008 (PR #127).
+- Nouveau projet `src/AgenStart.Tuning` : catalogue déclaratif strict (`docs/product/windows-tuning.json`, plancher de sécurité refusé au chargement), palier « machine modeste », évaluateur (déjà réglé / diffère / géré par l'organisation / inconnu / guide).
+- Lecture seule : `WindowsTuningStateReader` (registre, SPI, schéma d'alimentation, domaine). Aucune écriture, application ni restauration.
+- Desktop : onglet utilitaire « Optimisation de Windows » avant Désinstaller ; textes FR/EN.
+- Tests : Tuning 28 (nouveau), Desktop 150 ; autres suites inchangées et vertes.
+- Reporté : détection HDD (MediaKind), MDM, fonctionnalités facultatives sans élévation, startup-approval (statut inconnu).
+- Prochaine étape : P2 (application réversible avec journal de restauration, cf. ADR 0008).
+
+## 2026-12-12 14:48 — Optimisation Windows P1 : les quatre reports levés (PR #128)
+
+- **Branche :** `feat/windows-tuning-inventory`, PR #128 toujours en brouillon.
+- **Ce qui est fait, en lecture seule partout :**
+  - **HDD :** `StorageSnapshot.Media`, lu par seek penalty `IOCTL_STORAGE_QUERY_PROPERTY`. Il alimente le palier « machine modeste ».
+  - **MDM :**
+    - `TuningTarget.MdmArea/MdmPolicy`, bloc `mdm` dans le catalogue et le schéma ;
+    - statut « géré par l'organisation » si `PolicyManager\current\device\<area>` porte la valeur ;
+    - `IsMdmEnrolled` via `Enrollments` ;
+    - l'avis de la page couvre domaine ou MDM.
+  - **Fonctionnalités facultatives :** lues sans admin via WMI `Win32_OptionalFeature`. Les états sont activé, désactivé, non proposé par l'édition, ou illisible avec la raison affichée.
+  - **Démarrage :**
+    - sources lues : Run/RunOnce HKCU/HKLM/WOW6432Node, dossiers Démarrage utilisateur et commun, état `StartupApproved` ;
+    - la liste s'affiche dans une section de la page ;
+    - `null` est renvoyé seulement si toutes les sources échouent.
+- **Vérifié :**
+  - 7 suites vertes : Application 53, Catalogue 26, Desktop 154, Platform.Windows 152, Recommendations 24, Tuning 44, Uninstall 359 ;
+  - `dotnet format` propre ;
+  - `--icon-smoke` exit 0 ;
+  - sonde réelle sur ce PC : WSL désactivé, VMP activé, 11 entrées de démarrage, disque SSD.
+- **Limite connue :** les politiques MDM à portée utilisateur (`PolicyManager\current\<SID>`) ne sont pas lues ; seule la portée appareil l'est.
+- **Leçon :** LL-017, un report exige une dépendance nommée et une condition de déclenchement.
+
+## 2026-12-12 17:09 — Optimisation Windows P2 (application / restauration, expérimental)
+
+- PR brouillon #129 (`feat/windows-tuning-apply`, base `feat/windows-tuning-inventory` = #128). Commit P2 poussé.
+- Contenu : `TuningApplier` + journal versionné (`%AGENSTART_DATA_DIR%/tuning/journal.json`), writer Windows limité à HKCU DWORD + SPI connus, réglage « Expérimental » désactivé par défaut (lu au démarrage).
+- Vérifs : 7 suites vertes (exit 0 ; Desktop 156, Tuning 63), `dotnet format` propre, publish win-x64 + `--icon-smoke` exit 0 avec data dir temporaire. Aucun réglage réel modifié (writer factice en test).
+- Différé (LL-017) : P3 (HKLM, helper élevé, point de restauration, DISM) — dépend d'une VM jetable ; écritures plan d'alimentation / startup-approval — déclencheur : cible ajoutée au catalogue ; P4 mode machine modeste — dépend de P3.
+- Suite : phase 5 (export/import de profil) sur une branche depuis `origin/main`.
+
+## 2026-12-12 17:15 — Phase 5 : export/import de profil (LL-003)
+
+- **Fait** (branche `feat/setup-profile-export`, PR brouillon #130 vers main) : `SetupProfileSelection` (Application) remplace `ToProfileId`/`TryParseProfileId` ; export v2 `profileIds` pour toute la sélection, import v1/v2 avec alias, multi-profils et Gaming ; historique enregistre `ProfileIds` (anciens : résolus par libellé). 16 tests de round-trip. LL-003 marqué corrigé, ADR-0003 étape 4 annotée.
+- **Vérifié** : 7 suites vertes (Application 69, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359), format propre, publish + `--icon-smoke` exit 0 (AGENSTART_DATA_DIR temporaire).
+- **Reste** : suppression de l'enum `UserProfile`/liste radio héritée (déclencheur : prochain changement de la sélection de profils). Tuning P3 (VM jetable) et P4 (dépend de P3) — voir PR #129.
+
+## 2026-12-12 21:02 — Windows tuning P3 (elevated machine scope) and P4 (modest machine)
+
+- Branch `feat/windows-tuning-elevated` (stacked on `feat/windows-tuning-apply`), draft PR #131. Still behind `ExperimentalWindowsTuning`.
+- P3: `--tuning-elevated` helper (`ElevatedTuning.Run`, `Program.RunElevatedTuning`) with one UAC prompt per batch. The restore point comes first; exit code 3 means none was made, and the batch then waits for consent. The machine journal sits in `%ProgramData%\AgenStart\tuning` behind a protected ACL. Restores are checked against the catalogue.
+- P4: `ModestMachine` in the recommendation request moves heavy Recommended and Gem entries down to Optional.
+- Verified with fakes only. No real elevation, HKLM write, DISM run or restore point was made on the dev machine.
+- Still to do: an end-to-end run on a Windows VM, a real check on a machine with 8 GB or less, "restore anyway" for machine settings, the machine-wide StartupApproved list, and removing the flag.
+
+## 2026-12-14 11:25 — Windows tuning: "Restore anyway" for machine settings (#131)
+
+- Commit b397c7d on `feat/windows-tuning-elevated`, pushed. PR #131 is still a draft and its body is updated.
+- The helper takes `--overwrite-drift` (restore only) and returns `Drifted = 4`. On the page, a drifted machine row offers "Restore anyway", which runs the helper once more.
+- Checks: Tuning 81/81 and Desktop 159/159 pass, format is clean, the Release build has 0 errors. The publish and `--icon-smoke` were not run again.
+- Startup programs (`startup.review`, user and machine): not done. No `StartupApproved` writer exists for either scope, and the page needs one row per program. This is a separate PR. Trigger: #131 is reviewed.
+- Parallel installation: `main` already prepares downloads in parallel with a limit (#60), and installs are sequential on purpose. No branch or PR is open on this.
+
+## 2026-12-15 08:31 — Windows tuning: startup programs (startup.review)
+
+- Commit 99ba642 on `feat/windows-tuning-startup` (stacked on `feat/windows-tuning-elevated`, #131), pushed; draft PR opened against #131's branch.
+- Each startup entry is its own setting `startup.review.<base64url(location|name)>`, rebuilt from the id alone (`StartupTuning.FromId`), so the elevated helper needs no catalogue entry and restore works after the program left its Run key. RunOnce entries get no row action.
+- Writes the `StartupApproved` flag (`03 00…` off) like Task Manager, HKCU in place, HKLM through the elevated batch. New journal mechanism `startup-approval` keeps the original bytes; restore writes them back or deletes the value if it was absent. Any odd first byte counts as already off.
+- All-users rows are never pre-ticked (no security/driver detection needed); organisation-managed entries get no action.
+- Checks: Tuning 96/96, Desktop 160/160, Platform.Windows 164/164 pass, format is clean, builds have 0 errors. Not run on a real machine (no registry write was made); the app UI was not opened.
+
+## 2026-12-15 08:46 — Windows tuning merged into main (#128, #129, #131, #133, #130)
+
+- Review before merge: batch now attempts every machine setting, DISM timeout and refused feature names count as Failed, the page no longer stays loading after an unexpected fault (commit 1811ee9, 1 new test).
+- Merged with merge commits in stack order, then #130 after resolving a PASSATION-only conflict (both entries kept, chronological).
+- main: all 7 test projects green (900 tests), Desktop builds, whitespace format clean.
+- Open: issue #135 (WSL restore before the DISM reboot: needs a real-machine check of WMI while the enable is pending, before the first release that ships features.wsl; machine folder DACL; HKLM registry view). Real-machine test of the tuning page still to do.
+
 ## 2026-12-11 11:09 — Conception du module « Optimisation de Windows »
 
 - Branche `docs/windows-tuning-design` : note `docs/design/2026-12-11-windows-tuning-module.md` et ADR-0008 (Proposed), sans code et sans aucun réglage modifié sur la machine.

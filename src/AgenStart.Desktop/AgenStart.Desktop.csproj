@@ -25,6 +25,7 @@
     <ProjectReference Include="..\AgenStart.Platform.Windows\AgenStart.Platform.Windows.csproj" />
     <ProjectReference Include="..\AgenStart.Recommendations\AgenStart.Recommendations.csproj" />
     <ProjectReference Include="..\AgenStart.SoftwareInventory\AgenStart.SoftwareInventory.csproj" />
+    <ProjectReference Include="..\AgenStart.Tuning\AgenStart.Tuning.csproj" />
     <ProjectReference Include="..\AgenStart.Uninstall\AgenStart.Uninstall.csproj" />
   </ItemGroup>
 
@@ -40,5 +41,10 @@
              CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="..\..\docs\product\uninstall-rules.json"
                       LogicalName="AgenStart.Data.uninstall-rules.json" />
+    <Content Include="..\..\docs\product\windows-tuning.json"
+             Link="Data\windows-tuning.json"
+             CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\docs\product\windows-tuning.json"
+                      LogicalName="AgenStart.Data.windows-tuning.json" />
   </ItemGroup>
 </Project>
