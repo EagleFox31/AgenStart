@@ -43,7 +43,8 @@ public sealed class RecommendationEngine
                 resolvedProfile,
                 request.Profile,
                 request.Machine,
-                software));
+                software,
+                request.ModestMachine));
         }
 
         ResolveInstalledConflicts(decisions, applications, software);
@@ -202,7 +203,8 @@ public sealed class RecommendationEngine
         ResolvedProfileRule resolvedProfile,
         UserProfile selectedProfiles,
         MachineSnapshot machine,
-        IReadOnlyDictionary<string, DetectedApplicationState> software)
+        IReadOnlyDictionary<string, DetectedApplicationState> software,
+        bool modestMachine)
     {
         var profileRule = resolvedProfile.Strongest;
         var reasons = resolvedProfile.Rules
@@ -304,13 +306,21 @@ public sealed class RecommendationEngine
 
         AddRecommendedCapabilityAdvisories(application, machine, reasons);
 
-        return Decision(
+        var decision = Decision(
             application,
             selectedProfiles,
             resolvedProfile,
             RecommendationDisposition.Recommended,
             profileRule.Level is RecommendationLevel.Essential or RecommendationLevel.Recommended,
             reasons);
+
+        // On a modest machine the RAM advisory becomes a demotion, so lighter entries rise (design §4.4).
+        // Essential entries keep their place: the profile cannot do without them.
+        return modestMachine
+            && decision.Level is RecommendationLevel.Recommended or RecommendationLevel.Gem
+            && reasons.Any(reason => reason.Code == "capability.ram-below-recommended")
+                ? decision with { Level = RecommendationLevel.Optional, SelectedByDefault = false }
+                : decision;
     }
 
     private static CompatibilityResult EvaluateCompatibility(

@@ -298,6 +298,30 @@ public sealed class RecommendationEngineTests
     }
 
     [Fact]
+    public void Build_ModestMachineDemotesHeavyEntriesSoLighterOnesRise()
+    {
+        var heavy = Application("heavy", "Alpha heavy", UserProfile.Development, RecommendationLevel.Recommended,
+            minimum: Requirements(minRamMiB: 2048), recommended: Requirements(minRamMiB: 8192));
+        var light = Application("light", "Zulu light", UserProfile.Development, RecommendationLevel.Gem,
+            minimum: Requirements(minRamMiB: 1024), recommended: Requirements(minRamMiB: 2048));
+        var essential = Application("core", "Core", UserProfile.Development, RecommendationLevel.Essential,
+            minimum: Requirements(minRamMiB: 2048), recommended: Requirements(minRamMiB: 8192));
+        var machine = CapableMachine(totalRamMiB: 4096);
+        var software = new[] { Missing(heavy.Id), Missing(light.Id), Missing(essential.Id) };
+
+        var standard = _engine.Build(Request(UserProfile.Development, machine, software, [heavy, light, essential]));
+        var modest = _engine.Build(Request(UserProfile.Development, machine, software, [heavy, light, essential]) with { ModestMachine = true });
+
+        Assert.Equal(["core", "heavy", "light"], standard.Decisions.Select(decision => decision.ApplicationId));
+        Assert.Equal(["core", "light", "heavy"], modest.Decisions.Select(decision => decision.ApplicationId));
+        var demoted = modest.Decisions.Single(decision => decision.ApplicationId == "heavy");
+        Assert.Equal(RecommendationLevel.Optional, demoted.Level);
+        Assert.False(demoted.SelectedByDefault);
+        Assert.Equal(RecommendationLevel.Essential, modest.Decisions[0].Level);
+        Assert.True(modest.Decisions[0].SelectedByDefault);
+    }
+
+    [Fact]
     public void Build_DuplicateCanonicalApplicationIdFailsClosed()
     {
         var first = Application("same", "One", UserProfile.Personal, RecommendationLevel.Recommended);
