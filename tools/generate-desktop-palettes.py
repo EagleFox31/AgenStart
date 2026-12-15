@@ -21,7 +21,7 @@ T = {
  c=dict(Nav="#EFEFF2",NavHover="#1F787880",NavActive="#2E787880",NavText="#1D1D1F",NavTextHover="#1D1D1F",NavTextActive="#1D1D1F",NavTextDisabled="#A1A1A6",
  NavDivider="#1F3C3C43",NavStripe="#00000000",NavIcon="#0071E3",NavIconActive="#0071E3",NavHeading="#8E8E93",SidebarBorder="#1F3C3C43",
  BrandText="#1D1D1F",BrandSubtitle="#8E8E93",Surface="#F5F5F7",Card="#FFFFFF",CardBorder="#0F000000",Hero="#E6F0FC",HeroText="#0062C4",Tile="#F5F5F7",LogoTile="#F2F2F5",
- Text="#1D1D1F",Muted="#6E6E73",Text3="#A1A1A6",Teal="#0071E3",Accent="#0071E3",OnAccent="#FFFFFF",PrimaryHover="#0064C8",PrimaryPressed="#0057AE",
+ Text="#1D1D1F",Muted="#636368",Text3="#A1A1A6",Teal="#0071E3",Accent="#0071E3",OnAccent="#FFFFFF",PrimaryHover="#0064C8",PrimaryPressed="#0057AE",
  SecondaryText="#1D1D1F",SecondaryBorder="#00000000",SecondaryHover="#2E787880",Fill="#1F787880",FillHover="#2E787880",Separator="#1F3C3C43",Divider="#E5E5EA",IconTile="#E6F0FC",
  Success="#248A3D",Warning="#C93400",Danger="#D70015",SoftTeal="#E6F0FC",SoftSuccess="#E7F5EB",SoftWarning="#FFF1E6",SoftDanger="#FDEBED",
  BadgeSuccess="#1F7A35",BadgeSuccessBorder="#00000000",BadgeWarning="#B02E00",BadgeSoftWarning="#FFF1E6",BadgeWarningBorder="#00000000",BadgeDanger="#C20013",BadgeSoftDanger="#FDEBED",BadgeDangerBorder="#00000000",

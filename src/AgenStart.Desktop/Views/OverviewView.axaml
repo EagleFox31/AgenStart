@@ -24,8 +24,8 @@
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
           <Border Classes="statusCircle"><TextBlock Text="&#xE73E;" /></Border>
           <StackPanel Grid.Column="1">
-            <TextBlock Text="{Binding StatusTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding StatusMessage}" Classes="rowHint" />
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding StatusTitle}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock AutomationProperties.LiveSetting="Polite" Text="{Binding StatusMessage}" Classes="rowHint" />
           </StackPanel>
         </Grid>
       </Border>
