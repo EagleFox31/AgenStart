@@ -31,6 +31,9 @@ public sealed class ReportViewModel : StepViewModelBase
         item.LastOperationStatus != PackageOperationStatus.AlreadyInstalled) ?? 0;
     public int ReportAlreadyInstalledCount => ReportItems.Count(row => row.IsAlreadyInstalled);
     public int ReportFailedCount => _report?.FailedCount ?? 0;
+
+    /// <summary>A prefilled GitHub issue for this report, with no personal data.</summary>
+    public string? IssueUrl => _report is null ? null : ReportIssueLink.Build(_report, ReportIssueLink.AppVersion);
     public bool ReportRequiresReboot => _report?.Items.Any(item => item.RequiresReboot) == true;
     public string ReportTitle => Text[_report switch
     {

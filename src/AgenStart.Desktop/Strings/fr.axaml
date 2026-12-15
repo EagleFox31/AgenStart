@@ -9,7 +9,7 @@
   <x:String x:Key="History.ApplicationSummary.One">{0} application traitée</x:String>
   <x:String x:Key="History.ApplicationSummary.Other">{0} applications traitées</x:String>
   <x:String x:Key="History.Applications">Applications</x:String>
-  <x:String x:Key="History.CompletedInstallationsWillAppearHere">Les installations terminées apparaîtront ici. Les résumés restent dans le dossier de données local d'AgenStart.</x:String>
+  <x:String x:Key="History.CompletedInstallationsWillAppearHere">Les installations terminées apparaîtront ici : analysez ce PC, puis installez les applications choisies. Les résumés restent dans le dossier de données local d'AgenStart.</x:String>
   <x:String x:Key="History.DateFormat">d MMM yyyy · HH:mm</x:String>
   <x:String x:Key="History.ExportSetup">Exporter la configuration</x:String>
   <x:String x:Key="History.ExportsPortableAgenStartApplicationIDs">Exporte uniquement des identifiants d'applications AgenStart portables — aucun identifiant de machine ni donnée personnelle.</x:String>
@@ -235,6 +235,8 @@
   <x:String x:Key="Report.InstallationResults">Résultats de l'installation</x:String>
   <x:String x:Key="Report.Installed">installées</x:String>
   <x:String x:Key="Report.OneOrMoreInstalledApplications">Une ou plusieurs applications installées nécessitent un redémarrage de Windows pour que toutes leurs fonctionnalités soient disponibles.</x:String>
+  <x:String x:Key="Report.ReportProblem">Signaler un problème</x:String>
+  <x:String x:Key="Report.ReportProblem.Hint">Ouvre un ticket GitHub prérempli avec la version, les résultats et les codes d'erreur, sans données personnelles. Vous le relisez avant l'envoi.</x:String>
   <x:String x:Key="Report.RestartRecommended">Redémarrage recommandé</x:String>
   <x:String x:Key="Report.Result.AlreadyInstalled">Déjà installé</x:String>
   <x:String x:Key="Report.Result.Cancelled">Annulé</x:String>
@@ -250,7 +252,7 @@
   <x:String x:Key="Report.Title.Ready">Votre PC est prêt</x:String>
 
   <x:String x:Key="Review.AgenStartWillInstallOnlyThe">AgenStart installera uniquement les applications affichées ci-dessus.</x:String>
-  <x:String x:Key="Review.AllowWinGetToAcceptRequired">Autoriser WinGet à accepter les contrats de paquets et de sources requis pour cette configuration approuvée.</x:String>
+  <x:String x:Key="Review.AllowWinGetToAcceptRequired">Autoriser WinGet à accepter les contrats de licence des applications et des sources requis pour cette configuration approuvée.</x:String>
   <x:String x:Key="Review.AlreadyInstalled">déjà installées</x:String>
   <x:String x:Key="Review.BackToRecommendations">Retour aux recommandations</x:String>
   <x:String x:Key="Review.ConfirmYourSetup">Confirmez votre configuration</x:String>
@@ -288,7 +290,7 @@
   <x:String x:Key="Settings.Manage">Gérer</x:String>
   <x:String x:Key="Settings.ManageExportedSetups">Gérer les configurations exportées</x:String>
   <x:String x:Key="Settings.NotAvailableYetNoTelemetry">Pas encore disponible. Cette version n'envoie aucune télémétrie. La télémétrie respectueuse de la vie privée est suivie dans #15.</x:String>
-  <x:String x:Key="Settings.PackageAgreements">Contrats des paquets</x:String>
+  <x:String x:Key="Settings.PackageAgreements">Contrats des applications</x:String>
   <x:String x:Key="Settings.PackageProvider">Fournisseur de paquets</x:String>
   <x:String x:Key="Settings.Privacy">Confidentialité</x:String>
   <x:String x:Key="Settings.Required">Obligatoire</x:String>
@@ -450,8 +452,8 @@
   <x:String x:Key="Uninstall.Installer.Generic">Autre programme d'installation</x:String>
   <x:String x:Key="Uninstall.LaterNote">La désinstallation depuis AgenStart arrivera dans une version ultérieure. Pour l'instant, cette liste est en lecture seule et rien n'est modifié sur ce PC.</x:String>
   <x:String x:Key="Uninstall.Loading">Lecture des programmes installés…</x:String>
-  <x:String x:Key="Uninstall.NoMatch">Aucun programme ne correspond à votre recherche.</x:String>
-  <x:String x:Key="Uninstall.NoPrograms">Aucun programme installé n'a été trouvé.</x:String>
+  <x:String x:Key="Uninstall.NoMatch">Aucun programme ne correspond à votre recherche. Vérifiez l'orthographe ou effacez la recherche.</x:String>
+  <x:String x:Key="Uninstall.NoPrograms">Aucun programme installé n'a été trouvé. Cliquez sur « Actualiser » pour relancer la lecture.</x:String>
   <x:String x:Key="Uninstall.Notice.Failed">Les programmes installés n'ont pas pu être lus. Réessayez avec Actualiser.</x:String>
   <x:String x:Key="Uninstall.Notice.Partial">Certaines entrées n'ont pas pu être lues avec l'utilisateur actuel : cette liste peut être incomplète.</x:String>
   <x:String x:Key="Uninstall.Notice.Unavailable">La liste des programmes installés n'est pas disponible sur ce système.</x:String>

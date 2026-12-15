@@ -38,7 +38,7 @@
               </ListBox.ItemTemplate>
             </ListBox>
 
-            <Border IsVisible="{Binding !HistoryEntries.Count}" Padding="20,28">
+            <Border IsVisible="{Binding ShowHistoryEmptyState}" Padding="20,28">
               <StackPanel Spacing="10" HorizontalAlignment="Center">
                 <Border Classes="iconTile" HorizontalAlignment="Center" Width="44" Height="44"><TextBlock Classes="glyph" Text="&#xE81C;" FontSize="20" /></Border>
                 <TextBlock Text="{DynamicResource History.NoSetupsYet}" FontWeight="SemiBold" HorizontalAlignment="Center" />
