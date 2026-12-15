@@ -408,3 +408,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Writes the `StartupApproved` flag (`03 00…` off) like Task Manager, HKCU in place, HKLM through the elevated batch. New journal mechanism `startup-approval` keeps the original bytes; restore writes them back or deletes the value if it was absent. Any odd first byte counts as already off.
 - All-users rows are never pre-ticked (no security/driver detection needed); organisation-managed entries get no action.
 - Checks: Tuning 96/96, Desktop 160/160, Platform.Windows 164/164 pass, format is clean, builds have 0 errors. Not run on a real machine (no registry write was made); the app UI was not opened.
+
+## 2026-12-15 08:46 — Windows tuning merged into main (#128, #129, #131, #133, #130)
+
+- Review before merge: batch now attempts every machine setting, DISM timeout and refused feature names count as Failed, the page no longer stays loading after an unexpected fault (commit 1811ee9, 1 new test).
+- Merged with merge commits in stack order, then #130 after resolving a PASSATION-only conflict (both entries kept, chronological).
+- main: all 7 test projects green (900 tests), Desktop builds, whitespace format clean.
+- Open: issue #135 (WSL restore before the DISM reboot: needs a real-machine check of WMI while the enable is pending, before the first release that ships features.wsl; machine folder DACL; HKLM registry view). Real-machine test of the tuning page still to do.
