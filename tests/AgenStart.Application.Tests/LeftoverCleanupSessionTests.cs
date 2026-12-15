@@ -3,7 +3,7 @@ using AgenStart.Uninstall;
 
 namespace AgenStart.Application.Tests;
 
-public sealed class LeftoverCleanupSessionTests
+public sealed partial class LeftoverCleanupSessionTests
 {
     private static readonly InstalledProgram Program = new()
     {
@@ -46,7 +46,12 @@ public sealed class LeftoverCleanupSessionTests
 
         public MemoryJournal Journal { get; } = new();
 
+        public FakeRegistry Registry { get; } = new();
+
         public LeftoverCleanupSession Session() => new(Verifier, Plans, Remover, Journal, new UninstallSessionOptions { NewSessionId = () => "s1" });
+
+        public LeftoverCleanupSession MachineSession(string sessionId = "s1") =>
+            new(Verifier, Plans, Remover, Journal, new UninstallSessionOptions { NewSessionId = () => sessionId }, LeftoverScopeMode.Machine, Registry, @"C:\ProgramData\AgenStart\uninstall\backups");
     }
 
     [Fact]

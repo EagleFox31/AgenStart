@@ -108,6 +108,16 @@ public sealed class PathSafetyPolicyTests
         Assert.Equal(SafetyVerdict.Allowed, policy.EvaluatePath(@"C:\Programmes\Vendor"));
     }
 
+    [Fact]
+    public void FailsClosedWhenTheProfilesRootIsUnknown()
+    {
+        // An elevated helper that cannot tell another account's files apart must refuse every path.
+        var policy = PathSafetyPolicy.Create(new FakeKnownFolderResolver(new Dictionary<KnownFolder, string> { [KnownFolder.UserProfiles] = "" }), null, null);
+
+        Assert.Equal(SafetyVerdict.Invalid, policy.EvaluatePath(@"C:\Program Files\Vendor\App"));
+        Assert.Equal(SafetyVerdict.Invalid, policy.EvaluatePath(@"C:\Users\bob\AppData\Roaming\App"));
+    }
+
     [Theory]
     [InlineData(@"HKCU\Software\Vendor", SafetyVerdict.Allowed)]
     [InlineData(@"HKEY_CURRENT_USER\Software\Vendor\App", SafetyVerdict.Allowed)]

@@ -159,7 +159,7 @@ public sealed class ReadPortContractTests
     public void UninstallCoreDeclaresNoOtherPort()
     {
         // P3 deliberately adds three acting ports (official uninstall, process closing, journal) and
-        // one read port (Restart Manager detection); P4 adds the Recycle Bin removal port. Any other
+        // one read port (Restart Manager detection); P4 adds the Recycle Bin removal port; P5 adds the registry export-then-delete port. Any other
         // port is a design change.
         var interfaces = typeof(IInstalledProgramInventory).Assembly.GetExportedTypes()
             .Where(type => type.IsInterface)
@@ -169,8 +169,7 @@ public sealed class ReadPortContractTests
         Assert.Equal(
             [
                 "IFileSystemProbe", "IInstalledProgramInventory", "IKnownFolderResolver", "ILeftoverRemover", "IOfficialUninstaller",
-                "IProcessInspector",
-                "IRegistryProbe", "IRunningProcessCloser", "IRunningProcessDetector", "IShortcutResolver", "IUninstallJournal",
+                "IProcessInspector", "IRegistryLeftoverRemover", "IRegistryProbe", "IRunningProcessCloser", "IRunningProcessDetector", "IShortcutResolver", "IUninstallJournal",
                 "IUninstallPlanSource", "IUninstallRegistrySource"
             ],
             interfaces);
