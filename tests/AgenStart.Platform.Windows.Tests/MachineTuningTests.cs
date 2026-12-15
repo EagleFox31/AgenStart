@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using AgenStart.Platform.Windows.Tuning;
 using AgenStart.Tuning;
@@ -50,6 +51,31 @@ public sealed class MachineTuningTests
         Assert.True(MachineTuningDirectory.IsTrustedOwner(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null)));
         Assert.False(MachineTuningDirectory.IsTrustedOwner(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null)));
         Assert.False(MachineTuningDirectory.IsTrustedOwner(null));
+    }
+
+    [Theory]
+    [InlineData(WellKnownSidType.BuiltinUsersSid, FileSystemRights.CreateFiles, true)]
+    [InlineData(WellKnownSidType.AuthenticatedUserSid, FileSystemRights.Modify, true)]
+    [InlineData(WellKnownSidType.WorldSid, FileSystemRights.Delete, true)]
+    [InlineData(WellKnownSidType.BuiltinUsersSid, FileSystemRights.ReadAndExecute, false)]
+    [InlineData(WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl, false)]
+    [SupportedOSPlatform("windows")]
+    public void A_folder_is_refused_when_standard_accounts_may_write_to_it(WellKnownSidType account, FileSystemRights rights, bool refused)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        var security = new DirectorySecurity();
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(account, null), rights, AccessControlType.Allow));
+        Assert.Equal(refused, MachineTuningDirectory.LetsStandardUsersWrite(security.GetAccessRules(true, true, typeof(SecurityIdentifier))));
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void A_deny_rule_for_standard_users_is_not_a_write_right()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        var security = new DirectorySecurity();
+        security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.Write, AccessControlType.Deny));
+        Assert.False(MachineTuningDirectory.LetsStandardUsersWrite(security.GetAccessRules(true, true, typeof(SecurityIdentifier))));
     }
 
     [Fact]

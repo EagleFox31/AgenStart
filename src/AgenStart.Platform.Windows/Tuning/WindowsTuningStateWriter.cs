@@ -5,6 +5,7 @@ using System.Runtime.Versioning;
 using AgenStart.Tuning;
 using Microsoft.Win32;
 using TuningHive = AgenStart.Tuning.RegistryHive;
+using Win32Hive = Microsoft.Win32.RegistryHive;
 
 namespace AgenStart.Platform.Windows.Tuning;
 
@@ -26,7 +27,8 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
             return;
         }
 
-        using var key = Root(hive).CreateSubKey(path, writable: true);
+        using var root = Root(hive);
+        using var key = root.CreateSubKey(path, writable: true);
         key.SetValue(valueName, unchecked((int)value), RegistryValueKind.DWord);
     }
 
@@ -37,7 +39,8 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
             return;
         }
 
-        using var key = Root(hive).CreateSubKey(path, writable: true);
+        using var root = Root(hive);
+        using var key = root.CreateSubKey(path, writable: true);
         key.SetValue(valueName, value, RegistryValueKind.Binary);
     }
 
@@ -48,7 +51,8 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
             return;
         }
 
-        using var key = Root(hive).OpenSubKey(path, writable: true);
+        using var root = Root(hive);
+        using var key = root.OpenSubKey(path, writable: true);
         key?.DeleteValue(valueName, throwOnMissingValue: false);
     }
 
