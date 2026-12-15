@@ -6,8 +6,8 @@ namespace AgenStart.Platform.Windows.Tuning;
 
 /// <summary>
 /// Where the elevated helper keeps its journal: %ProgramData%\AgenStart\tuning. Any user can create folders under
-/// ProgramData, so a folder that already exists is trusted only when Administrators or SYSTEM own it and it is not a
-/// link; otherwise a standard user could plant a journal that the helper would replay with admin rights.
+/// ProgramData, so a folder that already exists is trusted only when Administrators or SYSTEM own it, it is not a
+/// link and standard accounts have no write right in its DACL; otherwise a standard user could plant a journal that the helper would replay with admin rights.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class MachineTuningDirectory
@@ -34,6 +34,24 @@ public static class MachineTuningDirectory
 
     public static bool IsTrustedOwner(SecurityIdentifier? owner) => owner == Administrators || owner == LocalSystem;
 
+    private const FileSystemRights AnyWrite = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.WriteAttributes
+        | FileSystemRights.WriteExtendedAttributes | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles
+        | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+
+    private static readonly SecurityIdentifier[] StandardAccounts =
+    [
+        Users,
+        new(WellKnownSidType.AuthenticatedUserSid, null),
+        new(WellKnownSidType.WorldSid, null),
+        new(WellKnownSidType.InteractiveSid, null),
+    ];
+
+    /// <summary>A trusted owner is not enough: an allow rule that lets standard accounts write would let them plant a journal.</summary>
+    public static bool LetsStandardUsersWrite(AuthorizationRuleCollection rules) =>
+        rules.OfType<FileSystemAccessRule>().Any(rule => rule.AccessControlType == AccessControlType.Allow
+            && (rule.FileSystemRights & AnyWrite) != 0
+            && rule.IdentityReference is SecurityIdentifier sid && StandardAccounts.Contains(sid));
+
     private static void EnsureTrusted(string path)
     {
         var directory = new DirectoryInfo(path);
@@ -47,6 +65,11 @@ public static class MachineTuningDirectory
             || !IsTrustedOwner(directory.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier))
         {
             throw new UnauthorizedAccessException($"'{path}' is not owned by Administrators or SYSTEM; the tuning journal is not used.");
+        }
+
+        if (LetsStandardUsersWrite(directory.GetAccessControl(AccessControlSections.Access).GetAccessRules(true, true, typeof(SecurityIdentifier))))
+        {
+            throw new UnauthorizedAccessException($"Standard users can write to '{path}'; the tuning journal is not used.");
         }
     }
 

@@ -280,6 +280,9 @@ public sealed class TuningApplier(
                     return new(settingId, TuningActionOutcome.Drifted);
                 }
 
+                // An enable that waits for a reboot still reads as the original. Skipping it would drop the entry and leave the
+                // feature to turn on after the reboot with nothing to undo it, so features are always written back (DISM is idempotent).
+                toWrite = [.. current.Where(pair => pair.Entry.Mechanism == FeatureMechanism || toWrite.Contains(pair))];
                 foreach (var (entry, _) in toWrite)
                 {
                     Write(entry, entry.Original);
