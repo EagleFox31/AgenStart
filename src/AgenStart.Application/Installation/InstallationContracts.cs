@@ -23,7 +23,10 @@ public enum InstallationItemActivity
     Completed,
     Failed,
     Skipped,
-    Cancelled
+    Cancelled,
+
+    /// <summary>The download was paused by the user; it restarts when the user resumes it.</summary>
+    Paused
 }
 
 public enum InstallationSessionState
@@ -79,7 +82,32 @@ public sealed record InstallationItemSnapshot(
     long? BytesDownloaded,
     long? BytesRequired,
     DateTimeOffset? StartedAtUtc,
-    DateTimeOffset? CompletedAtUtc);
+    DateTimeOffset? CompletedAtUtc,
+    int DownloadRetryCount = 0,
+    int DownloadRetryLimit = 0,
+    DateTimeOffset? NextDownloadRetryAtUtc = null)
+{
+    /// <summary>
+    /// Whether the user can pause this item's download: it is still queued and has not reached
+    /// the ready state, so no installer has started for it.
+    /// </summary>
+    public bool CanPauseDownload =>
+        State == InstallationQueueItemState.Queued &&
+        Activity is InstallationItemActivity.Waiting or
+            InstallationItemActivity.Resolving or
+            InstallationItemActivity.Downloading;
+
+    /// <summary>Whether the item's download is paused and can be resumed.</summary>
+    public bool CanResumeDownload =>
+        State == InstallationQueueItemState.Queued &&
+        Activity == InstallationItemActivity.Paused;
+
+    /// <summary>Whether an automatic download retry is waiting for its backoff delay.</summary>
+    public bool IsDownloadRetryScheduled =>
+        NextDownloadRetryAtUtc is not null &&
+        State == InstallationQueueItemState.Queued &&
+        Activity == InstallationItemActivity.Waiting;
+}
 
 public sealed record InstallationProgressEvent(
     Guid SessionId,

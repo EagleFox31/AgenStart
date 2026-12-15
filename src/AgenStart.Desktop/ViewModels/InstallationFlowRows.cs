@@ -55,6 +55,14 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     private string? _waitingFor;
     private DateTimeOffset? _phaseStartedAt;
     private UiText _elapsed = UiText.Empty;
+    private readonly DownloadRateEstimator _rate = new();
+    private readonly SpeedHistory _speedHistory = new();
+    private DateTimeOffset _now = DateTimeOffset.UtcNow;
+    private bool _canPauseDownload;
+    private bool _canResumeDownload;
+    private DateTimeOffset? _nextRetryAt;
+    private int _retryCount;
+    private int _retryLimit;
 
     public InstallationRowViewModel(string applicationId, string name, string initials, bool silent = false)
     {
@@ -87,9 +95,15 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         private set => SetField(ref _activity, value);
     }
 
-    public string Status => _waitingFor is null
-        ? _status.Resolve(Text)
-        : Text.Format("Installation.Item.ReadyWaitingFor", _waitingFor);
+    public string Status => _nextRetryAt is { } retryAt
+        ? Text.Format(
+            "Installation.Item.RetryScheduled",
+            (long)Math.Max(0, Math.Ceiling((retryAt - _now).TotalSeconds)),
+            _retryCount,
+            _retryLimit)
+        : _waitingFor is null
+            ? _status.Resolve(Text)
+            : Text.Format("Installation.Item.ReadyWaitingFor", _waitingFor);
 
     public string? Message
     {
@@ -132,20 +146,57 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
     public bool IsReady => Activity == InstallationItemActivity.Ready;
     public bool IsInstalling => Activity == InstallationItemActivity.Installing;
     public bool HasFailure => State == InstallationQueueItemState.Failed;
+    public bool IsPaused => Activity == InstallationItemActivity.Paused;
+    public bool IsSucceeded => State == InstallationQueueItemState.Succeeded;
+    public bool IsCancelled => State == InstallationQueueItemState.Cancelled;
 
-    public string DownloadDetail => Activity == InstallationItemActivity.Downloading
-        ? FormatDownloadDetail(BytesDownloaded, BytesRequired).Resolve(Text)
-        : string.Empty;
+    /// <summary>A failed download waits for its automatic retry; the status counts down to it.</summary>
+    public bool IsRetryScheduled => _nextRetryAt is not null;
+
+    public bool CanPauseDownload
+    {
+        get => _canPauseDownload;
+        private set => SetField(ref _canPauseDownload, value);
+    }
+
+    public bool CanResumeDownload
+    {
+        get => _canResumeDownload;
+        private set => SetField(ref _canResumeDownload, value);
+    }
+
+    /// <summary>Current download speed, or null while it is not measured yet.</summary>
+    public double? BytesPerSecond => IsDownloading ? _rate.BytesPerSecond(_now) : null;
+
+    public bool ShowDownloadDetail => IsDownloading || IsPaused;
+
+    /// <summary>Recent speeds, oldest first, for the row's speed graph; frozen while paused.</summary>
+    public IReadOnlyList<double> SpeedSamples => _speedHistory.Samples;
+
+    public bool ShowSpeedGraph => (IsDownloading || IsPaused) && SpeedSamples.Count >= 2;
+
+    public string DownloadDetail => Activity switch
+    {
+        InstallationItemActivity.Downloading => FormatDownloadDetail(
+            BytesDownloaded,
+            BytesRequired,
+            BytesPerSecond,
+            _rate.Remaining(_now, BytesRequired)).Resolve(Text),
+        InstallationItemActivity.Paused => Text["Installation.Item.PausedDetail"],
+        _ => string.Empty
+    };
 
     /// <summary>The row is in a phase that still moves; a ready row only shows its elapsed wait.</summary>
     public bool IsActive => InstallationQueueStatus.IsActive(State, Activity);
 
-    public bool ShowProgress => IsActive && Activity != InstallationItemActivity.Ready;
+    /// <summary>A paused download keeps its bar, frozen where it stopped.</summary>
+    public bool ShowProgress => (IsActive && Activity != InstallationItemActivity.Ready) || IsPaused;
 
-    public bool HasKnownSize => IsDownloading &&
+    public bool HasKnownSize => (IsDownloading || IsPaused) &&
         InstallationQueueStatus.DownloadPercent(BytesDownloaded, BytesRequired) is not null;
 
-    public bool IsProgressIndeterminate => !HasKnownSize;
+    /// <summary>A paused bar never animates: nothing moves until the user resumes.</summary>
+    public bool IsProgressIndeterminate => !HasKnownSize && !IsPaused;
 
     /// <summary>0 to 100 while the download size is known; the bar is indeterminate otherwise.</summary>
     public double ProgressPercent => HasKnownSize
@@ -171,10 +222,26 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
 
     public void Tick(DateTimeOffset now)
     {
+        _now = now;
         _elapsed = _phaseStartedAt is { } startedAt
             ? InstallationQueueStatus.FormatElapsed(now - startedAt)
             : UiText.Empty;
         OnPropertyChanged(nameof(Elapsed));
+        if (IsDownloading)
+        {
+            OnPropertyChanged(nameof(BytesPerSecond));
+            OnPropertyChanged(nameof(DownloadDetail));
+            if (BytesPerSecond is { } speed && _speedHistory.Push(speed))
+            {
+                OnPropertyChanged(nameof(SpeedSamples));
+                OnPropertyChanged(nameof(ShowSpeedGraph));
+            }
+        }
+
+        if (IsRetryScheduled)
+        {
+            OnPropertyChanged(nameof(Status));
+        }
     }
 
     public void Apply(InstallationItemSnapshot snapshot) => Apply(snapshot, DateTimeOffset.UtcNow);
@@ -190,6 +257,26 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         Activity = snapshot.Activity;
         BytesDownloaded = snapshot.BytesDownloaded;
         BytesRequired = snapshot.BytesRequired;
+        if (snapshot.Activity == InstallationItemActivity.Downloading && snapshot.BytesDownloaded is { } bytes)
+        {
+            _rate.Add(now, bytes);
+        }
+        else if (snapshot.Activity != InstallationItemActivity.Downloading)
+        {
+            _rate.Reset();
+        }
+
+        if (snapshot.Activity is not (InstallationItemActivity.Downloading or InstallationItemActivity.Paused) &&
+            _speedHistory.Clear())
+        {
+            OnPropertyChanged(nameof(SpeedSamples));
+        }
+
+        _nextRetryAt = snapshot.IsDownloadRetryScheduled ? snapshot.NextDownloadRetryAtUtc : null;
+        _retryCount = snapshot.DownloadRetryCount;
+        _retryLimit = snapshot.DownloadRetryLimit;
+        CanPauseDownload = snapshot.CanPauseDownload;
+        CanResumeDownload = snapshot.CanResumeDownload;
         _status = ResolveStatus(snapshot);
         OnPropertyChanged(nameof(Status));
         Message = snapshot.Message;
@@ -201,6 +288,12 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
         OnPropertyChanged(nameof(IsReady));
         OnPropertyChanged(nameof(IsInstalling));
         OnPropertyChanged(nameof(HasFailure));
+        OnPropertyChanged(nameof(IsPaused));
+        OnPropertyChanged(nameof(IsSucceeded));
+        OnPropertyChanged(nameof(IsCancelled));
+        OnPropertyChanged(nameof(IsRetryScheduled));
+        OnPropertyChanged(nameof(ShowSpeedGraph));
+        OnPropertyChanged(nameof(ShowDownloadDetail));
         OnPropertyChanged(nameof(DownloadDetail));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(ShowProgress));
@@ -245,23 +338,47 @@ public sealed class InstallationRowViewModel : LocalizedRow, IAppRowLogo
             InstallationItemActivity.Ready => "Installation.Item.Ready",
             InstallationItemActivity.Installing => "Installation.Item.Installing",
             InstallationItemActivity.Verifying => "Installation.Item.Verifying",
+            InstallationItemActivity.Paused => "Installation.Item.Paused",
             _ => "Installation.Item.Waiting"
         });
     }
 
-    private static UiText FormatDownloadDetail(long? downloaded, long? required)
+    /// <summary>Bytes so far and total, then the speed and the time left once they are measured.</summary>
+    public static UiText FormatDownloadDetail(
+        long? downloaded,
+        long? required,
+        double? bytesPerSecond = null,
+        TimeSpan? remaining = null)
     {
         if (downloaded is null)
         {
             return UiText.Key("Installation.Item.DownloadingTrusted");
         }
 
+        var rate = bytesPerSecond is { } speed ? UiUnits.Bytes((long)Math.Round(speed)) : null;
         if (required is > 0)
         {
-            return UiText.Key("Installation.Item.DownloadProgress", UiUnits.Bytes(downloaded.Value), UiUnits.Bytes(required.Value));
+            return rate is null
+                ? UiText.Key("Installation.Item.DownloadProgress", UiUnits.Bytes(downloaded.Value), UiUnits.Bytes(required.Value))
+                : remaining is { } left
+                    ? UiText.Key(
+                        "Installation.Item.DownloadProgressRate",
+                        UiUnits.Bytes(downloaded.Value),
+                        UiUnits.Bytes(required.Value),
+                        rate,
+                        InstallationQueueStatus.FormatElapsed(left))
+                    : UiText.Key(
+                        "Installation.Item.DownloadedRate",
+                        UiText.Key("Installation.Item.DownloadProgress", UiUnits.Bytes(downloaded.Value), UiUnits.Bytes(required.Value)),
+                        rate);
         }
 
-        return UiText.Key("Installation.Item.Downloaded", UiUnits.Bytes(downloaded.Value));
+        return rate is null
+            ? UiText.Key("Installation.Item.Downloaded", UiUnits.Bytes(downloaded.Value))
+            : UiText.Key(
+                "Installation.Item.DownloadedRate",
+                UiText.Key("Installation.Item.Downloaded", UiUnits.Bytes(downloaded.Value)),
+                rate);
     }
 
     private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

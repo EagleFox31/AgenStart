@@ -85,6 +85,26 @@ public sealed class WinGetResultNormalizerTests
         Assert.Equal("winget.unmapped-error", result.DiagnosticCode);
     }
 
+    [Theory]
+    [InlineData(0u)]
+    [InlineData(0x8A150011u)]
+    [InlineData(0x8A150008u)]
+    [InlineData(0x12345u)]
+    public void NormalizeHResult_MatchesTheExitCodePath(uint hresult)
+    {
+        Assert.Equal(
+            WinGetResultNormalizer.Normalize(ProcessResult(HResult(hresult))),
+            WinGetResultNormalizer.NormalizeHResult(HResult(hresult)));
+    }
+
+    [Fact]
+    public void IsKnown_OnlyForMappedWinGetCodes()
+    {
+        Assert.True(WinGetResultNormalizer.IsKnown(HResult(0x8A150011u)));
+        Assert.False(WinGetResultNormalizer.IsKnown(HResult(0x12345u)));
+        Assert.Equal("winget.unmapped-error", WinGetResultNormalizer.NormalizeHResult(HResult(0x12345u)).DiagnosticCode);
+    }
+
     private static WinGetProcessResult ProcessResult(int exitCode) =>
         new(true, exitCode, string.Empty, string.Empty);
 

@@ -91,6 +91,40 @@ public sealed class InstallationSession : IDisposable
         }
     }
 
+    /// <summary>
+    /// Pauses the download of a queued item that has not reached the ready state. A download in
+    /// flight is stopped; it starts again from the provider when the item is resumed. Returns
+    /// false when the item cannot be paused (unknown, already paused, ready, installing or done).
+    /// </summary>
+    public bool PauseDownload(string applicationId)
+    {
+        ThrowIfDisposed();
+        var item = FindItem(applicationId);
+        return item is not null && Pause(item);
+    }
+
+    /// <summary>Resumes a paused download. Returns false when the item is not paused.</summary>
+    public bool ResumeDownload(string applicationId)
+    {
+        ThrowIfDisposed();
+        var item = FindItem(applicationId);
+        return item is not null && Resume(item);
+    }
+
+    /// <summary>Pauses every download that can be paused and returns how many were paused.</summary>
+    public int PauseAllDownloads()
+    {
+        ThrowIfDisposed();
+        return _items.Count(Pause);
+    }
+
+    /// <summary>Resumes every paused download and returns how many were resumed.</summary>
+    public int ResumeAllDownloads()
+    {
+        ThrowIfDisposed();
+        return _items.Count(Resume);
+    }
+
     public InstallationReport CreateReport()
     {
         ThrowIfDisposed();
@@ -169,6 +203,9 @@ public sealed class InstallationSession : IDisposable
         item.CanRetry = false;
         item.RequiresReboot = false;
         item.CompletedAtUtc = null;
+        item.DownloadRetryCount = 0;
+        item.DownloadRetryLimit = 0;
+        item.NextDownloadRetryAtUtc = null;
         Publish(item, "item.retry-queued", $"{applicationId} was queued for retry.");
     }
 
@@ -182,6 +219,7 @@ public sealed class InstallationSession : IDisposable
             item.DiagnosticCode = code;
             item.Message = message;
             item.CompletedAtUtc = _timeProvider.GetUtcNow();
+            ReleasePause(item);
             Publish(item, code, message);
         }
     }
@@ -208,6 +246,7 @@ public sealed class InstallationSession : IDisposable
         item.Activity = InstallationItemActivity.Downloading;
         item.BytesDownloaded = 0;
         item.BytesRequired = null;
+        item.NextDownloadRetryAtUtc = null;
         Publish(item, "item.downloading", $"Downloading {item.Selection.ApplicationId} from its trusted provider.");
     }
 
@@ -215,6 +254,12 @@ public sealed class InstallationSession : IDisposable
         InstallationQueueItem item,
         PackagePreparationProgress progress)
     {
+        if (IsDownloadPauseRequested(item))
+        {
+            // A late progress line from a download that is being stopped for a pause.
+            return;
+        }
+
         item.Activity = InstallationItemActivity.Downloading;
         if (progress.BytesDownloaded is not null)
         {
@@ -237,6 +282,8 @@ public sealed class InstallationSession : IDisposable
         long? bytesDownloaded = null,
         string? message = null)
     {
+        ReleasePause(item);
+        item.NextDownloadRetryAtUtc = null;
         item.Activity = InstallationItemActivity.Ready;
         if (bytesDownloaded is not null)
         {
@@ -282,6 +329,7 @@ public sealed class InstallationSession : IDisposable
             ? $"{item.Selection.ApplicationId} was verified as installed; a reboot is required to complete the provider operation."
             : $"{item.Selection.ApplicationId} was verified as installed.");
         item.CompletedAtUtc = _timeProvider.GetUtcNow();
+        ReleasePause(item);
         Publish(item, "item.succeeded", item.Message);
     }
 
@@ -298,7 +346,9 @@ public sealed class InstallationSession : IDisposable
         item.DiagnosticCode = code;
         item.Message = message;
         item.CanRetry = canRetry;
+        item.NextDownloadRetryAtUtc = null;
         item.CompletedAtUtc = _timeProvider.GetUtcNow();
+        ReleasePause(item);
         Publish(item, code, message);
     }
 
@@ -314,8 +364,99 @@ public sealed class InstallationSession : IDisposable
         item.DiagnosticCode = code;
         item.Message = message;
         item.CanRetry = false;
+        item.NextDownloadRetryAtUtc = null;
         item.CompletedAtUtc = _timeProvider.GetUtcNow();
+        ReleasePause(item);
         Publish(item, code, message);
+    }
+
+    /// <summary>Records that a failed download will start again after <paramref name="delay"/>.</summary>
+    internal void MarkDownloadRetryScheduled(
+        InstallationQueueItem item,
+        int retry,
+        int retryLimit,
+        TimeSpan delay,
+        string? reason)
+    {
+        item.Activity = InstallationItemActivity.Waiting;
+        item.DownloadRetryCount = retry;
+        item.DownloadRetryLimit = retryLimit;
+        item.NextDownloadRetryAtUtc = _timeProvider.GetUtcNow() + delay;
+        Publish(
+            item,
+            "item.download-retry-scheduled",
+            $"The download of {item.Selection.ApplicationId} failed ({reason ?? "transient failure"}); " +
+            $"retry {retry} of {retryLimit} starts in {Math.Ceiling(delay.TotalSeconds)} s.");
+    }
+
+    internal bool IsDownloadPauseRequested(InstallationQueueItem item)
+    {
+        lock (item.SyncRoot)
+        {
+            return item.PauseRequested;
+        }
+    }
+
+    /// <summary>
+    /// Starts one download attempt and returns its cancellation source, which a pause cancels;
+    /// returns null when a pause was requested first and no attempt should start.
+    /// </summary>
+    internal CancellationTokenSource? BeginDownloadAttempt(
+        InstallationQueueItem item,
+        CancellationToken cancellationToken)
+    {
+        var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lock (item.SyncRoot)
+        {
+            if (item.PauseRequested)
+            {
+                attempt.Dispose();
+                return null;
+            }
+
+            item.ActiveDownload = attempt;
+        }
+
+        MarkDownloading(item);
+        return attempt;
+    }
+
+    internal void EndDownloadAttempt(InstallationQueueItem item, CancellationTokenSource attempt)
+    {
+        lock (item.SyncRoot)
+        {
+            if (ReferenceEquals(item.ActiveDownload, attempt))
+            {
+                item.ActiveDownload = null;
+            }
+        }
+
+        attempt.Dispose();
+    }
+
+    /// <summary>Shows the item as paused and waits until the user resumes it or the run is cancelled.</summary>
+    internal async Task WaitForDownloadResumeAsync(
+        InstallationQueueItem item,
+        CancellationToken cancellationToken)
+    {
+        Task signal;
+        lock (item.SyncRoot)
+        {
+            if (!item.PauseRequested || item.ResumeSignal is null)
+            {
+                return;
+            }
+
+            signal = item.ResumeSignal.Task;
+        }
+
+        if (item.Activity != InstallationItemActivity.Paused)
+        {
+            item.Activity = InstallationItemActivity.Paused;
+            Publish(item, "item.download-paused", $"The download of {item.Selection.ApplicationId} is paused.");
+        }
+
+        await signal.WaitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     internal void Publish(
@@ -331,6 +472,94 @@ public sealed class InstallationSession : IDisposable
                 code,
                 message,
                 _timeProvider.GetUtcNow()));
+
+    private InstallationQueueItem? FindItem(string applicationId)
+    {
+        if (string.IsNullOrWhiteSpace(applicationId))
+        {
+            return null;
+        }
+
+        var trimmed = applicationId.Trim();
+        return _items.SingleOrDefault(candidate =>
+            string.Equals(candidate.Selection.ApplicationId, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool Pause(InstallationQueueItem item)
+    {
+        CancellationTokenSource? activeDownload;
+        lock (item.SyncRoot)
+        {
+            if (item.PauseRequested ||
+                item.State != InstallationQueueItemState.Queued ||
+                item.Activity is not (InstallationItemActivity.Waiting or
+                    InstallationItemActivity.Resolving or
+                    InstallationItemActivity.Downloading))
+            {
+                return false;
+            }
+
+            item.PauseRequested = true;
+            item.ResumeSignal = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            activeDownload = item.ActiveDownload;
+        }
+
+        item.Activity = InstallationItemActivity.Paused;
+        item.NextDownloadRetryAtUtc = null;
+        Publish(item, "item.download-paused", $"The download of {item.Selection.ApplicationId} is paused.");
+
+        // Stop the attempt in flight outside the lock: cancellation runs the provider's callbacks.
+        try
+        {
+            activeDownload?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The attempt ended between the lock and the cancellation; nothing is left to stop.
+        }
+
+        return true;
+    }
+
+    private bool Resume(InstallationQueueItem item)
+    {
+        TaskCompletionSource? signal;
+        lock (item.SyncRoot)
+        {
+            if (!item.PauseRequested)
+            {
+                return false;
+            }
+
+            item.PauseRequested = false;
+            signal = item.ResumeSignal;
+            item.ResumeSignal = null;
+        }
+
+        if (item.State == InstallationQueueItemState.Queued &&
+            item.Activity == InstallationItemActivity.Paused)
+        {
+            item.Activity = InstallationItemActivity.Waiting;
+            Publish(item, "item.download-resumed", $"The download of {item.Selection.ApplicationId} was resumed.");
+        }
+
+        signal?.TrySetResult();
+        return true;
+    }
+
+    /// <summary>Drops a pending pause once the item leaves the download phase, so no wait is left behind.</summary>
+    private static void ReleasePause(InstallationQueueItem item)
+    {
+        TaskCompletionSource? signal;
+        lock (item.SyncRoot)
+        {
+            item.PauseRequested = false;
+            signal = item.ResumeSignal;
+            item.ResumeSignal = null;
+        }
+
+        signal?.TrySetResult();
+    }
 
     private void ThrowIfDisposed()
     {
@@ -371,6 +600,15 @@ public sealed class InstallationSession : IDisposable
         public long? BytesRequired { get; set; }
         public DateTimeOffset? StartedAtUtc { get; set; }
         public DateTimeOffset? CompletedAtUtc { get; set; }
+        public int DownloadRetryCount { get; set; }
+        public int DownloadRetryLimit { get; set; }
+        public DateTimeOffset? NextDownloadRetryAtUtc { get; set; }
+
+        /// <summary>Guards the pause fields, which the UI thread and download workers both touch.</summary>
+        public object SyncRoot { get; } = new();
+        public bool PauseRequested { get; set; }
+        public TaskCompletionSource? ResumeSignal { get; set; }
+        public CancellationTokenSource? ActiveDownload { get; set; }
 
         public InstallationItemSnapshot Snapshot() =>
             new(
@@ -389,6 +627,9 @@ public sealed class InstallationSession : IDisposable
                 BytesDownloaded,
                 BytesRequired,
                 StartedAtUtc,
-                CompletedAtUtc);
+                CompletedAtUtc,
+                DownloadRetryCount,
+                DownloadRetryLimit,
+                NextDownloadRetryAtUtc);
     }
 }

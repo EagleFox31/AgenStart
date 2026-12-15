@@ -21,7 +21,7 @@ public static class InstallationQueueStatus
     /// <summary>
     /// The header for the current queue state, or <see langword="null"/> when nothing is active and
     /// the caller should keep its current header. Installing outranks verifying, which outranks
-    /// downloading (first in queue order), which outranks resolving.
+    /// downloading (first in queue order), which outranks resolving, which outranks a paused download.
     /// </summary>
     public static UiText? Headline(IReadOnlyList<InstallationQueueEntry> entries)
     {
@@ -47,6 +47,11 @@ public static class InstallationQueueStatus
         if (FirstActive(entries, InstallationItemActivity.Resolving) is { } resolving)
         {
             return UiText.Key("Installation.Current.Resolving", resolving.Name);
+        }
+
+        if (FirstActive(entries, InstallationItemActivity.Paused) is { } paused)
+        {
+            return UiText.Key("Installation.Current.Paused", paused.Name);
         }
 
         return null;

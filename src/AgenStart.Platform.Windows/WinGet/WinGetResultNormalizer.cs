@@ -74,15 +74,27 @@ public static class WinGetResultNormalizer
             return new NormalizedWinGetResult(PackageOperationStatus.ProviderUnavailable, "winget.process-start-failed");
         }
 
-        if (processResult.ExitCode == Success)
+        return NormalizeHResult(processResult.ExitCode.Value);
+    }
+
+    /// <summary>
+    /// Maps a WinGet result code, whether a CLI exit code or a COM extended error, onto the shared
+    /// status and diagnostic code, so both transports report the same failures the same way.
+    /// </summary>
+    public static NormalizedWinGetResult NormalizeHResult(int hresult)
+    {
+        if (hresult == Success)
         {
             return new NormalizedWinGetResult(PackageOperationStatus.Succeeded, "winget.success");
         }
 
-        return KnownResults.TryGetValue(processResult.ExitCode.Value, out var result)
+        return KnownResults.TryGetValue(hresult, out var result)
             ? result
             : new NormalizedWinGetResult(PackageOperationStatus.Failed, "winget.unmapped-error");
     }
+
+    /// <summary>True when <paramref name="hresult"/> is one of the WinGet codes this normalizer knows.</summary>
+    public static bool IsKnown(int hresult) => KnownResults.ContainsKey(hresult);
 
     public static PackageResolutionStatus ToResolutionStatus(PackageOperationStatus status) => status switch
     {
