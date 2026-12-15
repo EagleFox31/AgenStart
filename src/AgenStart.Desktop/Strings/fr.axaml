@@ -422,10 +422,14 @@
   <x:String x:Key="Tuning.Setting.BackgroundRecording.Title">Enregistrement des jeux en arrière-plan</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Explanation">Permet d'installer des applications de toute source et d'utiliser les fonctions de développement.</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Title">Mode développeur</x:String>
+  <x:String x:Key="Tuning.Setting.DiagTrack.Explanation">Arrête le service « Expériences des utilisateurs connectés et télémétrie », qui envoie des données d'usage à Microsoft en continu. Windows Update et Defender ne sont pas concernés. Prend effet après un redémarrage.</x:String>
+  <x:String x:Key="Tuning.Setting.DiagTrack.Title">Service de télémétrie (DiagTrack)</x:String>
   <x:String x:Key="Tuning.Setting.FileExtensions.Explanation">Affiche la fin des noms de fichiers, comme .pdf ou .exe, dans l'Explorateur.</x:String>
   <x:String x:Key="Tuning.Setting.FileExtensions.Title">Afficher les extensions de fichiers</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Explanation">Donne la priorité aux jeux sur les tâches en arrière-plan.</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Title">Mode Jeu</x:String>
+  <x:String x:Key="Tuning.Setting.Geolocation.Explanation">Désactive le service qui fournit la position aux applications. La météo locale, « Localiser mon appareil » et le fuseau horaire automatique ne fonctionneront plus. Prend effet après un redémarrage.</x:String>
+  <x:String x:Key="Tuning.Setting.Geolocation.Title">Service de géolocalisation (lfsvc)</x:String>
   <x:String x:Key="Tuning.Setting.HibernationFile.Explanation">Réduit le fichier d'hibernation à ce dont le démarrage rapide a besoin, ce qui libère plusieurs gigaoctets sur le disque système. L'option Mettre en veille prolongée disparaît du menu d'alimentation. Proposé seulement sur un ordinateur sans batterie.</x:String>
   <x:String x:Key="Tuning.Setting.HibernationFile.Title">Fichier d'hibernation réduit</x:String>
   <x:String x:Key="Tuning.Setting.HiddenFiles.Explanation">Affiche les fichiers et dossiers que Windows masque par défaut.</x:String>
@@ -436,6 +440,8 @@
   <x:String x:Key="Tuning.Setting.LocationReview.Title">Accès à la localisation</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Explanation">Permet aux programmes d'utiliser des chemins de plus de 260 caractères.</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Title">Autoriser les chemins longs</x:String>
+  <x:String x:Key="Tuning.Setting.MapsBroker.Explanation">Passe le gestionnaire de cartes téléchargées en démarrage manuel : il ne se lance plus à chaque démarrage, seulement quand l'application Cartes en a besoin. Prend effet après un redémarrage.</x:String>
+  <x:String x:Key="Tuning.Setting.MapsBroker.Title">Cartes hors connexion (MapsBroker)</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Explanation">Désactive les animations de la barre des tâches, le cadre de sélection translucide, l'ombre des noms d'icônes et Aperçu (Peek). Effet après déconnexion.</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Title">Effets allégés de la barre des tâches et du bureau</x:String>
   <x:String x:Key="Tuning.Setting.SysMain.Explanation">Empêche SysMain (Superfetch) de précharger les applications au démarrage. Sur un disque dur, ce préchargement dispute le disque à tout le reste. Prend effet après un redémarrage.</x:String>

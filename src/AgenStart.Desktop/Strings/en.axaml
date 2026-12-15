@@ -422,10 +422,14 @@
   <x:String x:Key="Tuning.Setting.BackgroundRecording.Title">Game background recording</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Explanation">Lets you install apps from any source and use developer features.</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Title">Developer mode</x:String>
+  <x:String x:Key="Tuning.Setting.DiagTrack.Explanation">Stops the Connected User Experiences and Telemetry service, which keeps sending usage data to Microsoft. Windows Update and Defender are not affected. Takes effect after a restart.</x:String>
+  <x:String x:Key="Tuning.Setting.DiagTrack.Title">Telemetry service (DiagTrack)</x:String>
   <x:String x:Key="Tuning.Setting.FileExtensions.Explanation">Shows the end of file names, such as .pdf or .exe, in File Explorer.</x:String>
   <x:String x:Key="Tuning.Setting.FileExtensions.Title">Show file extensions</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Explanation">Gives games priority over background tasks.</x:String>
   <x:String x:Key="Tuning.Setting.GameMode.Title">Game Mode</x:String>
+  <x:String x:Key="Tuning.Setting.Geolocation.Explanation">Disables the service that gives your location to apps. Local weather, Find my device and automatic time zone will stop working. Takes effect after a restart.</x:String>
+  <x:String x:Key="Tuning.Setting.Geolocation.Title">Geolocation service (lfsvc)</x:String>
   <x:String x:Key="Tuning.Setting.HibernationFile.Explanation">Shrinks the hibernation file to what fast startup needs, which frees several gigabytes on the system drive. The Hibernate option disappears from the power menu. Only offered on a computer without a battery.</x:String>
   <x:String x:Key="Tuning.Setting.HibernationFile.Title">Smaller hibernation file</x:String>
   <x:String x:Key="Tuning.Setting.HiddenFiles.Explanation">Shows the files and folders Windows hides by default.</x:String>
@@ -436,6 +440,8 @@
   <x:String x:Key="Tuning.Setting.LocationReview.Title">Location access</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Explanation">Lets programs use paths longer than 260 characters.</x:String>
   <x:String x:Key="Tuning.Setting.LongPaths.Title">Allow long file paths</x:String>
+  <x:String x:Key="Tuning.Setting.MapsBroker.Explanation">Sets the downloaded maps manager to manual start: it no longer runs at every startup, only when the Maps app needs it. Takes effect after a restart.</x:String>
+  <x:String x:Key="Tuning.Setting.MapsBroker.Title">Offline maps (MapsBroker)</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Explanation">Turns off taskbar animations, the translucent selection box, desktop icon label shadows and Peek. Takes effect after you sign out.</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Title">Lighter taskbar and desktop effects</x:String>
   <x:String x:Key="Tuning.Setting.SysMain.Explanation">Stops SysMain (Superfetch) from preloading apps at startup. On a hard disk this preloading competes with everything else for the disk. Takes effect after a restart.</x:String>

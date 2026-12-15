@@ -609,3 +609,13 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - `GuideViewModel` (sujets déclarés en un seul endroit), `MainWindowViewModel.GuideAnchorRequested`, ancres `x:Name` dans `SettingsView`, clés `Guide.*` FR/EN.
 - Preuves : Desktop 209 tests verts (8 nouveaux dans `GuideTests`, dont la présence de chaque ancre dans SettingsView).
 - Non vérifié : rendu du panneau dans l'app réelle (pas de capture headless de MainWindow, qui branche les vrais services).
+
+## 2026-12-15 10:40 — Optimisation : trois services d'arrière-plan
+
+- Branche `feat/tuning-more-services` (depuis main d1e360d). Ajouts au catalogue `docs/product/windows-tuning.json` :
+  `privacy.diagtrack-service` (DiagTrack → disabled, optionnel tous profils), `background.maps-broker`
+  (MapsBroker → manual, palier modeste), `privacy.geolocation-service` (lfsvc → disabled, risque moyen, optionnel).
+- Les ids `services.*` sont réservés aux réglages « disque dur » (test ServiceTuningTests) : ne pas les y ranger.
+- Un réglage sans recommandation ni palier n'est jamais affiché (TuningEvaluator) : le test ajouté le couvre.
+- Preuve : Tuning 177/177, Desktop 209/209. Non vérifié sur machine réelle (aucun service modifié ici).
+- Candidats écartés exprès : wisvc (Insider), DoSvc, InstallService, services *_xxxx par utilisateur.
