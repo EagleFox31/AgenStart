@@ -690,3 +690,9 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Décisions : opt-in par défaut off, liste fermée de champs (pas de modèle, pas d IP), assemblage `AgenStart.Telemetry` sans dépendance Windows, UUID aléatoire, Pages Functions + D1 gratuit, brut 30 j, publication k >= 20.
 - Aucun code écrit. Prochaine étape : les 4 étapes de livraison (section 9 du design), à ouvrir en issues si validé.
 - Verrous : aucun.
+
+## 2026-12-15 20:54 — Télémétrie : issues d implémentation ouvertes
+
+- Issues ouvertes depuis la section 9 du design #15 : #183 (assemblage Telemetry, DTO, tests de fuite), #184 (consentement, réglages, file locale, dépend de #183), #185 (backend Pages Functions + D1), #186 (API publique et section landing, dépend de #185).
+- Aucun code écrit. Prochaine étape : traiter #183.
+- Verrous : aucun.
