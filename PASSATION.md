@@ -721,3 +721,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Tests : `cd telemetry-server && npm test` (15, D1 local via wrangler), dont la charge utile exacte du test C# « golden ». CI : `telemetry-server-tests.yml`.
 - **Reste à faire par le titulaire du compte Cloudflare** (non fait ici) : `wrangler d1 create agenstart-telemetry`, reporter l'id dans `telemetry-server/wrangler.toml`, `npm run migrate:remote`, `npm run deploy:cron`, lier `TELEMETRY_DB` au projet Pages `agenstart` (prod + preview), éventuellement une règle WAF de limitation sur `/v1/*`. Détail dans `telemetry-server/README.md`. Sans liaison, les endpoints répondent 503 et le client garde sa file locale.
 - Suite : #186 (Telemetry 4/4).
+
+## 2026-12-15 22:37 — #186 métriques publiques livrées
+
+- PR #194 fusionnée, issue #186 fermée : `GET /v1/metrics` (`functions/v1/metrics.js` → `telemetry-server/src/metrics.js`), agrégats seuls, cache 1 h, CORS ouvert, 503 sans D1.
+- Suppression : k >= 20 sinon `other`, pas de croisement, pas de répartition matériel sous 100 installations. Nouvel agrégat `activated` (enregistrement + `setup_started`) dans le cron.
+- Page d'accueil : bloc de chiffres caché si l'endpoint est absent, en erreur ou vide. Nouvelle page `site/privacy.html`, liée dans la section confiance, le pied de page et le sitemap.
+- Rien de déployé : l'endpoint répond dès que la liaison D1 de #185 est configurée sur le projet Pages.
+- Série télémétrie 1/4 → 4/4 terminée.
