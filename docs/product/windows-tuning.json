@@ -202,6 +202,68 @@
       ]
     },
     {
+      "id": "privacy.diagtrack-service",
+      "titleKey": "Tuning.Setting.DiagTrack.Title",
+      "explanationKey": "Tuning.Setting.DiagTrack.Explanation",
+      "risk": "low",
+      "restartRequired": "reboot",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "business", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "learning", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "development", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "service-start-type",
+          "service": "DiagTrack",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
+        }
+      ]
+    },
+    {
+      "id": "background.maps-broker",
+      "titleKey": "Tuning.Setting.MapsBroker.Title",
+      "explanationKey": "Tuning.Setting.MapsBroker.Explanation",
+      "risk": "low",
+      "restartRequired": "reboot",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "service-start-type",
+          "service": "MapsBroker",
+          "desired": "manual",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
+        }
+      ]
+    },
+    {
+      "id": "privacy.geolocation-service",
+      "titleKey": "Tuning.Setting.Geolocation.Title",
+      "explanationKey": "Tuning.Setting.Geolocation.Explanation",
+      "risk": "medium",
+      "restartRequired": "reboot",
+      "recommendations": [
+        { "profile": "personal", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "business", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "learning", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" },
+        { "profile": "development", "level": "optional", "reasonKey": "Tuning.Reason.Privacy" }
+      ],
+      "applicability": { "platforms": ["windows"] },
+      "targets": [
+        {
+          "method": "service-start-type",
+          "service": "lfsvc",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
+        }
+      ]
+    },
+    {
       "id": "privacy.telemetry-tasks",
       "titleKey": "Tuning.Setting.TelemetryTasks.Title",
       "explanationKey": "Tuning.Setting.TelemetryTasks.Explanation",

@@ -76,6 +76,24 @@ public sealed class ServiceTuningTests : IDisposable
         Assert.DoesNotContain(ssd.Rows, row => row.Setting.Id.StartsWith("services.", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("privacy.diagtrack-service", "DiagTrack", 2u, "automatic")]
+    [InlineData("background.maps-broker", "MapsBroker", 2u, "automatic")]
+    [InlineData("privacy.geolocation-service", "lfsvc", 3u, "manual")]
+    public void Background_service_settings_show_on_any_disk_and_restore_the_original_start_type(string id, string service, uint start, string original)
+    {
+        _reader.Registry[ServiceTuning.KeyPath(service) + @"\Start"] = RegistryRead.Dword(start);
+        var setting = Setting(id);
+
+        var ssd = TuningEvaluator.Evaluate(Shipped, UserProfile.Business, ModestSsd, 26100, _reader);
+        Assert.Equal(TuningStatus.Differs, Assert.Single(ssd.Rows, row => row.Setting.Id == id).Status);
+
+        Assert.Equal(TuningActionOutcome.Applied, _machine.Apply(setting).Outcome);
+        Assert.NotEqual((RegistryReadStatus.Present, original), ServiceTuning.Read(_reader, service));
+        Assert.Equal(TuningActionOutcome.Restored, _machine.Restore(setting).Outcome);
+        Assert.Equal((RegistryReadStatus.Present, original), ServiceTuning.Read(_reader, service));
+    }
+
     [Fact]
     public void Apply_journals_the_original_start_type_and_restore_puts_it_back()
     {
