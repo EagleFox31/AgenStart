@@ -40,6 +40,12 @@ run as the standard user.
    - It is built by `WinGetCommandBuilder.BuildUninstall`.
    - The id and source come from the existing `winget export` correlation, never from free text.
    - The prohibited options of ADR-0002 §6 still apply.
+   - Packaged apps (P6a, #170): `winget uninstall --id MSIX\<PackageFullName> --exact --silent
+     --disable-interactivity --accept-source-agreements`, with no `--source` and no `--scope`. winget
+     lists them in its local "installed" source only. The full name comes from the current user's
+     AppModel repository (HKCU, read-only) and must match the package full-name pattern; the builder
+     refuses any other id for this source. winget, the Store, its purchase app and Windows Security
+     are never listed.
 2. **Windows Installer.** `msiexec.exe /x {ProductCode} /qn /norestart`.
    - `msiexec.exe` is resolved from `%WINDIR%\System32`.
    - The product code must parse as a GUID and `MsiQueryProductStateW` must report it as installed.

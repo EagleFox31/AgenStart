@@ -16,6 +16,9 @@ public static partial class OfficialStrategySelector
     /// <summary>The only winget source correlated so far; a package id is never taken from free text.</summary>
     public const string WinGetSource = "winget";
 
+    /// <summary>winget's local source, used only for packaged apps (<c>MSIX\&lt;full name&gt;</c> ids).</summary>
+    public const string InstalledSource = "installed";
+
     private static readonly string[] InnoFlags = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
 
     private static readonly HashSet<string> BlockedHosts = new(StringComparer.OrdinalIgnoreCase)
@@ -35,6 +38,18 @@ public static partial class OfficialStrategySelector
         ArgumentNullException.ThrowIfNull(diagnostics);
 
         var machine = program.Scope == ProgramScope.Machine;
+        if (program.WinGetPackageId is { } packaged
+            && packaged.StartsWith(AppxInstalledProgramInventory.MsixIdPrefix, StringComparison.Ordinal))
+        {
+            // Same argument list as WinGetCommandBuilder.BuildUninstall for the installed source.
+            string[] arguments =
+            [
+                "uninstall", "--id", packaged, "--exact", "--disable-interactivity", "--silent", "--accept-source-agreements"
+            ];
+            return new OfficialUninstallStep(
+                OfficialStrategy.WinGet, "winget", arguments, UninstallCommandLine.Format("winget", arguments), IsSilent: true, RequiresElevation: false);
+        }
+
         if (!string.IsNullOrWhiteSpace(program.WinGetPackageId))
         {
             // Same argument list as WinGetCommandBuilder.BuildUninstall (pinned by a cross-project test).

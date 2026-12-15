@@ -39,7 +39,7 @@ Ce qui distingue AgenStart d'IObit Uninstaller :
 | `winget uninstall` (CLI) | Déjà utilisé par `WinGetProvider`, `WinGetCommandBuilder`, `WinGetProcessRunner`, `WinGetResultNormalizer`. | **Adapt** : ajouter `BuildUninstall`, pas de chemin parallèle. |
 | `Microsoft.WinGet.Client` / COM `Microsoft.Management.Deployment` | Exige un TFM Windows, ComInterop, l'activation COM et a des limites en contexte élevé ; ce serait un second chemin à côté de la CLI. | **Learn** (correspondance des options) ; rejeté pour la v1. |
 | Windows Installer (`msiexec /x`, `MsiQueryProductStateW`) | API de l'OS. | **Adopt** : P/Invoke minimal + CLI msiexec, sans WixToolset.Dtf (trop lourd pour deux fonctions). |
-| Appx `PackageManager` | Exige `net10.0-windows10.0.19041`, alors que tous les projets sont en `net10.0`. | **Reporté en P6** : via winget ou par un ADR sur le TFM. |
+| Appx `PackageManager` | Exige `net10.0-windows10.0.19041`, alors que tous les projets sont en `net10.0`. | **Adapt (P6a)** : inventaire lu dans le dépôt AppModel de HKCU, retrait par `winget uninstall --id MSIX\<nom complet>` ; aucun changement de TFM. |
 | Corbeille | `IFileOperation` + `FOFX_RECYCLEONDELETE` / `FOF_WANTNUKEWARNING`. `Microsoft.VisualBasic.FileSystem` peut supprimer définitivement en silence au-delà du quota. | **Adopt** l'OS, avec vérification préalable du quota. |
 | Processus verrouillant des fichiers | Windows Restart Manager (`RmGetList`). | **Adopt**. |
 | Faux système de fichiers pour les tests | TestableIO.System.IO.Abstractions : surface large ; ne modélise ni les points d'analyse ni la corbeille. | **Build** de ports étroits avec des fakes en mémoire. |
@@ -469,7 +469,9 @@ Chaque phase doit passer :
 
 ### P6 (optionnel)
 
-- MSIX / Appx : via winget, ou ADR sur le TFM.
+- MSIX / Appx (**livré, P6a**) : inventaire HKCU en lecture seule, retrait par winget (`MSIX\…`),
+  sans `--source` ni `--scope` ; frameworks, paquets de ressources, applications système, winget,
+  Store et Sécurité Windows exclus.
 - Orphelins de `Program Files`.
 - Launchers Steam et Epic.
 
@@ -525,7 +527,8 @@ Acceptés le 2026-11-18 :
 
 À rédiger seulement si le cas se présente :
 
-5. *(si P6 passe par `PackageManager`)* passage au TFM `net10.0-windows10.0.19041`.
+5. ~~*(si P6 passe par `PackageManager`)* passage au TFM `net10.0-windows10.0.19041`.~~ Sans objet :
+   P6a passe par winget.
 6. *(si du code BCU est porté)* NOTICE Apache-2.0.
 
 ## 9. Revue RAIDER

@@ -160,8 +160,8 @@ public sealed class ReadPortContractTests
     {
         // P3 deliberately adds three acting ports (official uninstall, process closing, journal) and
         // one read port (Restart Manager detection); P4 adds the Recycle Bin removal port; P5 adds the registry export-then-delete port;
-        // P5b adds the scheduled task / firewall rule read port and its export-then-delete port. Any other
-        // port is a design change.
+        // P5b adds the scheduled task / firewall rule read port and its export-then-delete port; P6a adds the
+        // packaged-app read port. Any other port is a design change.
         var interfaces = typeof(IInstalledProgramInventory).Assembly.GetExportedTypes()
             .Where(type => type.IsInterface)
             .Select(type => type.Name)
@@ -169,7 +169,7 @@ public sealed class ReadPortContractTests
 
         Assert.Equal(
             [
-                "IFileSystemProbe", "IInstalledProgramInventory", "IKnownFolderResolver", "ILeftoverRemover", "IOfficialUninstaller",
+                "IAppxPackageSource", "IFileSystemProbe", "IInstalledProgramInventory", "IKnownFolderResolver", "ILeftoverRemover", "IOfficialUninstaller",
                 "IProcessInspector", "IRegistryLeftoverRemover", "IRegistryProbe", "IRunningProcessCloser", "IRunningProcessDetector", "IShortcutResolver", "ISystemArtifactProbe",
                 "ISystemLeftoverRemover", "IUninstallJournal",
                 "IUninstallPlanSource", "IUninstallRegistrySource"

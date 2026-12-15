@@ -70,9 +70,12 @@ public sealed class WindowsOfficialUninstaller : IOfficialUninstaller
         }
 
         var scope = program.Scope == ProgramScope.Machine ? PackageScope.Machine : PackageScope.User;
+        var source = program.WinGetPackageId!.StartsWith(AppxInstalledProgramInventory.MsixIdPrefix, StringComparison.Ordinal)
+            ? OfficialStrategySelector.InstalledSource
+            : OfficialStrategySelector.WinGetSource;
         var request = new PackageUninstallRequest(
             program.WinGetPackageId!,
-            new ProviderPackageReference(PackageProviderIds.WinGet, program.WinGetPackageId!, OfficialStrategySelector.WinGetSource, scope));
+            new ProviderPackageReference(PackageProviderIds.WinGet, program.WinGetPackageId!, source, scope));
 
         // Not cancellable once started: the provider would end winget and the uninstaller under it.
         var result = await _winget.UninstallAsync(request, CancellationToken.None).ConfigureAwait(false);

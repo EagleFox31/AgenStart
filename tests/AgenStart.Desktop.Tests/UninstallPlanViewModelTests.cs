@@ -277,6 +277,7 @@ public sealed partial class UninstallViewModelTests
     [
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsInstalledProgramInventory),
         typeof(AgenStart.Platform.Windows.Uninstall.UninstallRegistryReader),
+        typeof(AgenStart.Platform.Windows.Uninstall.WindowsAppxPackageSource),
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsKnownFolderResolver),
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsFileSystemProbe),
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsRegistryProbe),
