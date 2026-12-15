@@ -626,3 +626,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Comportement : après une désinstallation officielle réussie, les restes cochés (fichiers, dossiers, raccourcis côté utilisateur) partent à la Corbeille après confirmation ; consentements séparés pour les données personnelles et les gros volumes ; un élément que la Corbeille ne peut pas recevoir reste en place (veto `PreDeleteItem`, LL-018).
 - Garde-fous : `IFileOperation` autorisé uniquement dans `RecycleBinRemover.cs`, `SHFileOperation` interdit ; tests purs, jamais la vraie Corbeille.
 - Reste pour #119 (laissée ouverte) : P5, restes côté machine (registre, tâches, pare-feu) via l'exe élevé.
+
+## 2026-12-15 11:14 — #119 P5a : restes de portée machine via le helper élevé
+
+- Livré : #163 (cœur : `LeftoverScope.IsMachineScope`, session en mode Machine, export avant suppression des clés HKLM) et #164 (helper `--uninstall-elevated`, `LeftoverCleanupRouter`, `ElevatedLeftoverLauncher`, `RegistryLeftoverRemover`, messages fr/en).
+- Fonctionnement : éléments utilisateur → Corbeille dans le processus ; éléments machine → une seule invite UAC, le helper replanifie et ne garde que les empreintes identiques ; journal et sauvegardes `.reg` sous `%ProgramData%\AgenStart\uninstall\`. UAC refusé = rien touché, message dédié.
+- Tests : fakes uniquement (aucun UAC, `reg.exe`, suppression registre ni Corbeille réels). Application 121, Platform.Windows 278, Desktop 221, tous verts.
+- Non vérifié : vraie invite UAC, `reg import` de restauration et clés WOW6432Node, à faire sur la machine jetable (critère d'acceptation P5 encore ouvert).
+- Reste : P5b (tâches planifiées, pare-feu) → #165. #119 reste ouverte.
