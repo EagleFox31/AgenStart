@@ -273,9 +273,12 @@ public sealed class WindowsTuningStateReader : ITuningStateReader
             return RegistryRead.Absent;
         }
 
-        return key.GetValueKind(valueName) == RegistryValueKind.DWord && value is int dword
-            ? RegistryRead.Dword(unchecked((uint)dword))
-            : RegistryRead.OtherType;
+        return key.GetValueKind(valueName) switch
+        {
+            RegistryValueKind.DWord when value is int dword => RegistryRead.Dword(unchecked((uint)dword)),
+            RegistryValueKind.Binary when value is byte[] bytes => RegistryRead.Binary(bytes),
+            _ => RegistryRead.OtherType
+        };
     }
 
     private const int NetSetupDomainName = 3;

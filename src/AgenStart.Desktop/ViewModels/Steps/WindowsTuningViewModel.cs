@@ -52,7 +52,31 @@ public sealed record WindowsTuningRowViewModel(
 }
 
 /// <summary>One program Windows starts at sign-in, with where it is declared and whether it is on.</summary>
-public sealed record WindowsStartupRowViewModel(string Name, string Command, string LocationText, string StateText, bool IsEnabled);
+public sealed record WindowsStartupRowViewModel(string Name, string Command, string LocationText, string StateText, bool IsEnabled)
+{
+    public ICommand? ApplyCommand { get; init; }
+
+    public ICommand? RestoreCommand { get; init; }
+
+    public ICommand? RestoreAnywayCommand { get; init; }
+
+    public string OutcomeText { get; init; } = string.Empty;
+
+    public string SettingId { get; init; } = string.Empty;
+
+    /// <summary>All-users entries go through the elevated batch; never ticked in advance.</summary>
+    public bool CanSelect { get; init; }
+
+    public bool IsSelected { get; set; }
+
+    public bool CanApply => ApplyCommand is not null;
+
+    public bool CanRestore => RestoreCommand is not null;
+
+    public bool IsDrifted => RestoreAnywayCommand is not null;
+
+    public bool HasOutcome => OutcomeText.Length > 0;
+}
 
 /// <summary>
 /// Inventory of Windows settings compared with what fits the chosen profile and this PC. Without an
@@ -100,7 +124,11 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _applier = applier;
         _elevated = elevated;
         _applyMachineCommand = new RelayCommand(
-            () => _ = RunElevatedAsync(ElevatedTuning.Apply, Rows.Where(row => row.CanSelect && row.IsSelected).Select(row => row.SettingId).ToArray(), withoutRestorePoint: false),
+            () => _ = RunElevatedAsync(
+                ElevatedTuning.Apply,
+                [.. Rows.Where(row => row.CanSelect && row.IsSelected).Select(row => row.SettingId),
+                 .. Startup.Where(row => row.CanSelect && row.IsSelected).Select(row => row.SettingId)],
+                withoutRestorePoint: false),
             () => !IsLoading);
         _continueWithoutRestorePointCommand = new RelayCommand(
             () => _ = RunElevatedAsync(ElevatedTuning.Apply, _awaitingConsent ?? [], withoutRestorePoint: true),
@@ -111,7 +139,7 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
 
     public ICommand ContinueWithoutRestorePointCommand => _continueWithoutRestorePointCommand;
 
-    public bool HasMachineRows => Rows.Any(row => row.CanSelect);
+    public bool HasMachineRows => Rows.Any(row => row.CanSelect) || Startup.Any(row => row.CanSelect);
 
     /// <summary>Windows created no restore point: the batch waits until the user agrees to go on without one (§7.4).</summary>
     public bool NeedsRestorePointConsent => _awaitingConsent is not null;
@@ -353,15 +381,39 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
             });
         }
 
+        var tickedStartup = Startup.Where(row => row.CanSelect).ToDictionary(row => row.SettingId, row => row.IsSelected, StringComparer.Ordinal);
         Startup.Clear();
         foreach (var entry in _inventory?.Startup ?? [])
         {
+            // RunOnce entries and anything under the safety floor (a security agent's own entry) stay read-only.
+            var setting = IsOrganisationManaged ? null : StartupTuning.Setting(entry);
+            var id = setting?.Id ?? string.Empty;
+            var user = setting is not null && TuningApplier.IsWritable(setting);
+            var machine = setting is not null && TuningApplier.IsMachineWritable(setting);
+            var restorable = user ? _applier is not null && _applied.Contains(id) : machine && _elevated is not null && _machineApplied.Contains(id);
+            TuningActionOutcome? outcome = _outcomes.TryGetValue(id, out var last) ? last : null;
+            var canSelect = _elevated is not null && machine && entry.Enabled;
             Startup.Add(new WindowsStartupRowViewModel(
                 entry.Name,
                 entry.Command,
                 Text["Tuning.Startup.Location." + entry.Location],
                 Text[entry.Enabled ? TextKeys.TuningStartupEnabled : TextKeys.TuningStartupDisabled],
-                entry.Enabled));
+                entry.Enabled)
+            {
+                ApplyCommand = user && _applier is not null && entry.Enabled
+                    ? new RelayCommand(() => _ = RunAsync(id, applier => applier.Apply(setting!)), () => !IsLoading)
+                    : null,
+                RestoreCommand = restorable ? StartupRestore(id, user, overwriteDrift: false) : null,
+                RestoreAnywayCommand = restorable && outcome == TuningActionOutcome.Drifted ? StartupRestore(id, user, overwriteDrift: true) : null,
+                OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty,
+                SettingId = id,
+                CanSelect = canSelect,
+                IsSelected = canSelect && tickedStartup.GetValueOrDefault(id),
+            });
         }
     }
+
+    private RelayCommand StartupRestore(string id, bool user, bool overwriteDrift) => user
+        ? new RelayCommand(() => _ = RunAsync(id, applier => applier.Restore(id, overwriteDrift)), () => !IsLoading)
+        : new RelayCommand(() => _ = RunElevatedAsync(ElevatedTuning.Restore, [id], withoutRestorePoint: false, overwriteDrift: overwriteDrift), () => !IsLoading);
 }

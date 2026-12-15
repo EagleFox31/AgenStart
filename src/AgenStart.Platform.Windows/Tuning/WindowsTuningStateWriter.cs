@@ -30,6 +30,17 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
         key.SetValue(valueName, unchecked((int)value), RegistryValueKind.DWord);
     }
 
+    public void WriteRegistryBinary(TuningHive hive, string path, string valueName, byte[] value)
+    {
+        if (!EnsureScope(hive))
+        {
+            return;
+        }
+
+        using var key = Root(hive).CreateSubKey(path, writable: true);
+        key.SetValue(valueName, value, RegistryValueKind.Binary);
+    }
+
     public void DeleteRegistryValue(TuningHive hive, string path, string valueName)
     {
         if (!EnsureScope(hive))

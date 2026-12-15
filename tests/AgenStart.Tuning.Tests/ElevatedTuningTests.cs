@@ -13,6 +13,12 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
         state.Registry[$"{path}\\{valueName}"] = RegistryRead.Dword(value);
     }
 
+    public void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value)
+    {
+        Touch(hive);
+        state.Registry[$"{path}\\{valueName}"] = RegistryRead.Binary(value);
+    }
+
     public void DeleteRegistryValue(RegistryHive hive, string path, string valueName)
     {
         Touch(hive);

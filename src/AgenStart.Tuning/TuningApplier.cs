@@ -19,6 +19,8 @@ public interface ITuningStateWriter
     /// <summary>Machine scope only: user-scope writers never touch optional features.</summary>
     void SetOptionalFeature(string feature, bool enabled) =>
         throw new NotSupportedException("Optional features need the elevated helper.");
+
+    void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value);
 }
 
 /// <summary>User scope writes HKCU and session parameters; machine scope (the elevated helper) writes HKLM and optional features.</summary>
@@ -139,6 +141,11 @@ public sealed class TuningApplier(
     private const string ParameterMechanism = "system-parameter";
     // The feature name travels in the entry's Action field, so the journal format stays at version 1.
     private const string FeatureMechanism = "optional-feature";
+    private const string StartupMechanism = "startup-approval";
+
+    // The flags Task Manager writes; the eight bytes after the first four hold the time it was turned off, zero here.
+    private const string StartupDisabled = "030000000000000000000000";
+    private const string StartupEnabled = "020000000000000000000000";
 
     private readonly object _gate = new();
 
@@ -149,7 +156,8 @@ public sealed class TuningApplier(
             && (target is { Mechanism: TuningMechanism.RegistryValue, Hive: RegistryHive.CurrentUser, Path: not null, ValueName: not null }
                 && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
                 || target.Mechanism == TuningMechanism.SystemParameter && TuningSystemParameters.IsKnown(target.Action)
-                && bool.TryParse(target.Desired, out _)));
+                && bool.TryParse(target.Desired, out _)
+                || StartupTuning.IsApprovalTarget(target, RegistryHive.CurrentUser)));
 
     /// <summary>What the elevated helper may write: HKLM DWORDs and optional features, never anything per user.</summary>
     public static bool IsMachineWritable(TuningSetting setting) =>
@@ -158,7 +166,8 @@ public sealed class TuningApplier(
             && (target is { Mechanism: TuningMechanism.RegistryValue, Hive: RegistryHive.LocalMachine, Path: not null, ValueName: not null }
                 && uint.TryParse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture, out _)
                 || target is { Mechanism: TuningMechanism.OptionalFeature, Feature: not null }
-                && target.Desired is "enabled" or "disabled"));
+                && target.Desired is "enabled" or "disabled"
+                || StartupTuning.IsApprovalTarget(target, RegistryHive.LocalMachine)));
 
     public IReadOnlySet<string> AppliedSettingIds()
     {
@@ -190,7 +199,7 @@ public sealed class TuningApplier(
                 return new(setting.Id, TuningActionOutcome.Unreadable);
             }
 
-            var pending = current.Where(pair => !string.Equals(pair.Value.Text, Normalise(pair.Target), StringComparison.Ordinal)).ToArray();
+            var pending = current.Where(pair => !Matches(pair.Target, pair.Value.Text)).ToArray();
             if (pending.Length == 0)
             {
                 return new(setting.Id, TuningActionOutcome.AlreadySet);
@@ -216,13 +225,13 @@ public sealed class TuningApplier(
                     Write(target, Normalise(target));
                 }
 
-                return new(setting.Id, pending.All(pair => string.Equals(Read(pair.Target).Text, Normalise(pair.Target), StringComparison.Ordinal))
+                return new(setting.Id, pending.All(pair => Matches(pair.Target, Read(pair.Target).Text))
                     ? TuningActionOutcome.Applied
                     : TuningActionOutcome.Failed);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException
                 or JsonException or System.Security.SecurityException or InvalidOperationException or NotSupportedException
-                or System.ComponentModel.Win32Exception)
+                or System.ComponentModel.Win32Exception or FormatException)
             {
                 return new(setting.Id, TuningActionOutcome.Failed);
             }
@@ -299,13 +308,20 @@ public sealed class TuningApplier(
     {
         TuningMechanism.SystemParameter => bool.Parse(target.Desired) ? "true" : "false",
         TuningMechanism.OptionalFeature => target.Desired,
+        TuningMechanism.StartupApproval => target.Desired == "disabled" ? StartupDisabled : StartupEnabled,
         _ => uint.Parse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
     };
+
+    // A startup flag counts as set by its state bit, whatever timestamp Windows keeps beside it.
+    private static bool Matches(TuningTarget target, string? text) => target.Mechanism == TuningMechanism.StartupApproval
+        ? StartupApproval.IsEnabled(text is null ? null : Convert.FromHexString(text)) == (target.Desired == "enabled")
+        : string.Equals(text, Normalise(target), StringComparison.Ordinal);
 
     private static TuningJournalEntry Entry(string settingId, TuningTarget target, string? original) => target.Mechanism switch
     {
         TuningMechanism.SystemParameter => new(settingId, ParameterMechanism, null, null, null, target.Action, original, Normalise(target)),
         TuningMechanism.OptionalFeature => new(settingId, FeatureMechanism, null, null, null, target.Feature, original, Normalise(target)),
+        TuningMechanism.StartupApproval => new(settingId, StartupMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target)),
         _ => new(settingId, RegistryMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target))
     };
 
@@ -328,6 +344,7 @@ public sealed class TuningApplier(
     {
         TuningMechanism.SystemParameter => ReadParameter(target.Action!),
         TuningMechanism.OptionalFeature => ReadFeature(target.Feature!),
+        TuningMechanism.StartupApproval => ReadBinary(target.Hive!.Value, target.Path!, target.ValueName!),
         _ => ReadRegistry(target.Hive!.Value, target.Path!, target.ValueName!)
     };
 
@@ -336,6 +353,7 @@ public sealed class TuningApplier(
         ParameterMechanism => ReadParameter(entry.Action!),
         FeatureMechanism when scope == TuningScope.Machine => ReadFeature(entry.Action!),
         RegistryMechanism => ReadRegistry(EntryHive(entry), entry.Path!, entry.ValueName!),
+        StartupMechanism => ReadBinary(EntryHive(entry), entry.Path!, entry.ValueName!),
         _ => throw new InvalidDataException($"Unknown journal entry '{entry.Mechanism}'.")
     };
 
@@ -363,9 +381,21 @@ public sealed class TuningApplier(
         };
     }
 
+    private (string? Text, bool Unreadable) ReadBinary(RegistryHive hive, string path, string valueName) =>
+        reader.ReadRegistryValue(hive, path, valueName) switch
+        {
+            { Status: RegistryReadStatus.Absent } => (null, false),
+            { Status: RegistryReadStatus.Present, Bytes: { } bytes } => (Convert.ToHexString(bytes), false),
+            _ => (null, true)
+        };
+
     private void Write(TuningTarget target, string value)
     {
-        if (target.Mechanism == TuningMechanism.SystemParameter)
+        if (target.Mechanism == TuningMechanism.StartupApproval)
+        {
+            writer.WriteRegistryBinary(target.Hive!.Value, target.Path!, target.ValueName!, Convert.FromHexString(value));
+        }
+        else if (target.Mechanism == TuningMechanism.SystemParameter)
         {
             writer.WriteSystemParameter(target.Action!, value == "true");
         }
@@ -392,6 +422,10 @@ public sealed class TuningApplier(
         else if (value is null)
         {
             writer.DeleteRegistryValue(EntryHive(entry), entry.Path!, entry.ValueName!);
+        }
+        else if (entry.Mechanism == StartupMechanism)
+        {
+            writer.WriteRegistryBinary(EntryHive(entry), entry.Path!, entry.ValueName!, Convert.FromHexString(value));
         }
         else
         {

@@ -53,7 +53,7 @@ public static class ElevatedTuning
         var withoutRestorePoint = rest.Contains(WithoutRestorePoint, StringComparer.Ordinal);
         var overwriteDrift = rest.Contains(OverwriteDrift, StringComparer.Ordinal);
         var ids = rest.Where(argument => argument is not (WithoutRestorePoint or OverwriteDrift)).ToArray();
-        var settings = ids.Select(id => catalogue.Settings.FirstOrDefault(setting => setting.Id == id)).ToArray();
+        var settings = ids.Select(id => catalogue.Settings.FirstOrDefault(setting => setting.Id == id) ?? StartupTuning.FromId(id)).ToArray();
         if (ids.Length == 0 || ids.Distinct(StringComparer.Ordinal).Count() != ids.Length
             || settings.Any(setting => setting is null || !TuningApplier.IsMachineWritable(setting))
             || overwriteDrift && action != Restore)
