@@ -384,11 +384,12 @@
   <x:String x:Key="Tuning.ThisPc">Ce PC</x:String>
   <x:String x:Key="Tuning.Status.NotAvailable">Non proposé par cette édition de Windows</x:String>
   <x:String x:Key="Tuning.Startup">Programmes lancés au démarrage</x:String>
-  <x:String x:Key="Tuning.Startup.Summary">{0} sur {1} se lancent à l'ouverture de session. Cette liste est en lecture seule ; désactivez une entrée dans le Gestionnaire des tâches.</x:String>
+  <x:String x:Key="Tuning.Startup.Summary">{0} sur {1} se lancent à l'ouverture de session. En désactiver un ne fait qu'éteindre son indicateur de démarrage, comme le Gestionnaire des tâches ; le programme reste installé.</x:String>
   <x:String x:Key="Tuning.Startup.Empty">Aucun programme ne se lance au démarrage.</x:String>
   <x:String x:Key="Tuning.Startup.Unreadable">Les programmes de démarrage n'ont pas pu être lus.</x:String>
   <x:String x:Key="Tuning.Startup.Enabled">Se lance</x:String>
   <x:String x:Key="Tuning.Startup.Disabled">Désactivé</x:String>
+  <x:String x:Key="Tuning.Startup.TurnOff">Ne plus lancer au démarrage</x:String>
   <x:String x:Key="Tuning.Startup.Location.UserRun">Votre compte (Run)</x:String>
   <x:String x:Key="Tuning.Startup.Location.UserRunOnce">Votre compte, prochaine ouverture seulement (RunOnce)</x:String>
   <x:String x:Key="Tuning.Startup.Location.MachineRun">Tous les utilisateurs (Run)</x:String>

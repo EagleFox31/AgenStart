@@ -195,6 +195,48 @@ public sealed class WindowsTuningViewModelTests
     }
 
     [Fact]
+    public async Task Startup_rows_turn_off_per_user_entries_and_never_pre_tick_all_users_ones()
+    {
+        var journalDirectory = Path.Combine(Path.GetTempPath(), "agenstart-tuning-vm-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var user = new StartupEntry("OneDrive", "onedrive.exe /background", StartupLocation.UserRun, Enabled: true);
+            var machine = new StartupEntry("SecurityHealth", "SecurityHealthSystray.exe", StartupLocation.MachineRun, Enabled: true);
+            var reader = new FakeReader { StartupEntries = [user, machine] };
+            var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.Done]);
+            var applier = new TuningApplier(reader, new FakeWriter(reader), new FileTuningJournalStore(journalDirectory));
+            var page = new WindowsTuningViewModel(Shipped, reader, () => null, () => UserProfile.Development,
+                new ImmediateDispatcher(), new KeyLocalizer(), applier, elevated);
+            await page.RefreshAsync();
+
+            var machineRow = Assert.Single(page.Startup, row => row.Name == "SecurityHealth");
+            Assert.True(machineRow.CanSelect);
+            Assert.False(machineRow.IsSelected);
+            Assert.False(machineRow.CanApply);
+
+            var userRow = Assert.Single(page.Startup, row => row.Name == "OneDrive");
+            Assert.False(userRow.CanSelect);
+            userRow.ApplyCommand!.Execute(null);
+            await WaitIdle(page);
+            var flag = Assert.IsType<byte[]>(reader.Registry[StartupTuning.ApprovedKey + @"Run\OneDrive"].Bytes);
+            Assert.False(StartupApproval.IsEnabled(flag));
+            Assert.True(Assert.Single(page.Startup, row => row.Name == "OneDrive").CanRestore);
+
+            Assert.Single(page.Startup, row => row.Name == "SecurityHealth").IsSelected = true;
+            page.ApplyMachineCommand.Execute(null);
+            await WaitIdle(page);
+            Assert.Contains(StartupTuning.Setting(machine)!.Id, Assert.Single(elevated.Calls).Ids);
+        }
+        finally
+        {
+            if (Directory.Exists(journalDirectory))
+            {
+                Directory.Delete(journalDirectory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Machine_settings_go_through_one_elevated_batch_and_wait_for_consent_without_a_restore_point()
     {
         var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.NoRestorePoint, (int)ElevatedTuningExit.Done]);
@@ -305,6 +347,9 @@ public sealed class WindowsTuningViewModelTests
     {
         public void WriteRegistryDword(RegistryHive hive, string path, string valueName, uint value) =>
             reader.Registry[$"{path}\\{valueName}"] = RegistryRead.Dword(value);
+
+        public void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value) =>
+            reader.Registry[$"{path}\\{valueName}"] = RegistryRead.Binary(value);
 
         public void DeleteRegistryValue(RegistryHive hive, string path, string valueName) =>
             reader.Registry.Remove($"{path}\\{valueName}");

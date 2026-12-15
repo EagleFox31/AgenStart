@@ -384,11 +384,12 @@
   <x:String x:Key="Tuning.ThisPc">This PC</x:String>
   <x:String x:Key="Tuning.Status.NotAvailable">Not offered by this edition of Windows</x:String>
   <x:String x:Key="Tuning.Startup">Programs that start with Windows</x:String>
-  <x:String x:Key="Tuning.Startup.Summary">{0} of {1} start at sign-in. This list is read only; turn entries off in Task Manager.</x:String>
+  <x:String x:Key="Tuning.Startup.Summary">{0} of {1} start at sign-in. Turning one off only clears its startup flag, as Task Manager does; the program stays installed.</x:String>
   <x:String x:Key="Tuning.Startup.Empty">No program starts with Windows.</x:String>
   <x:String x:Key="Tuning.Startup.Unreadable">The startup programs could not be read.</x:String>
   <x:String x:Key="Tuning.Startup.Enabled">Starts</x:String>
   <x:String x:Key="Tuning.Startup.Disabled">Turned off</x:String>
+  <x:String x:Key="Tuning.Startup.TurnOff">Turn off at startup</x:String>
   <x:String x:Key="Tuning.Startup.Location.UserRun">Your account (Run)</x:String>
   <x:String x:Key="Tuning.Startup.Location.UserRunOnce">Your account, next sign-in only (RunOnce)</x:String>
   <x:String x:Key="Tuning.Startup.Location.MachineRun">All users (Run)</x:String>

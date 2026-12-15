@@ -28,7 +28,7 @@ public enum RegistryReadStatus
 /// A registry value as read. <see cref="DWord"/> is set only when the value exists and is a REG_DWORD;
 /// a value of another type is <see cref="RegistryReadStatus.Present"/> with no DWORD, and compares as unknown.
 /// </summary>
-public sealed record RegistryRead(RegistryReadStatus Status, uint? DWord = null)
+public sealed record RegistryRead(RegistryReadStatus Status, uint? DWord = null, byte[]? Bytes = null)
 {
     public static RegistryRead Absent { get; } = new(RegistryReadStatus.Absent);
 
@@ -37,6 +37,9 @@ public sealed record RegistryRead(RegistryReadStatus Status, uint? DWord = null)
     public static RegistryRead Dword(uint value) => new(RegistryReadStatus.Present, value);
 
     public static RegistryRead OtherType { get; } = new(RegistryReadStatus.Present);
+
+    /// <summary>A REG_BINARY value, such as a StartupApproved flag.</summary>
+    public static RegistryRead Binary(byte[] value) => new(RegistryReadStatus.Present, null, value);
 }
 
 public enum OptionalFeatureState

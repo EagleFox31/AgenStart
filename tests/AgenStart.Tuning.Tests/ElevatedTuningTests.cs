@@ -7,10 +7,18 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
 {
     public int Writes { get; private set; }
 
+    public Exception? FeatureFault { get; set; }
+
     public void WriteRegistryDword(RegistryHive hive, string path, string valueName, uint value)
     {
         Touch(hive);
         state.Registry[$"{path}\\{valueName}"] = RegistryRead.Dword(value);
+    }
+
+    public void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value)
+    {
+        Touch(hive);
+        state.Registry[$"{path}\\{valueName}"] = RegistryRead.Binary(value);
     }
 
     public void DeleteRegistryValue(RegistryHive hive, string path, string valueName)
@@ -24,6 +32,11 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
     public void SetOptionalFeature(string feature, bool enabled)
     {
         Touch(RegistryHive.LocalMachine);
+        if (FeatureFault is not null)
+        {
+            throw FeatureFault;
+        }
+
         state.Features[feature] = enabled ? OptionalFeatureState.Enabled : OptionalFeatureState.Disabled;
     }
 
@@ -94,6 +107,15 @@ public sealed class ElevatedTuningTests : IDisposable
         Assert.False(_reader.Registry.ContainsKey(LongPaths));
         Assert.Equal(OptionalFeatureState.Disabled, _reader.Features["VirtualMachinePlatform"]);
         Assert.Empty(_journal.Load().Entries);
+    }
+
+    [Fact]
+    public void A_failing_setting_does_not_stop_the_rest_of_the_batch()
+    {
+        _writer.FeatureFault = new TimeoutException("DISM did not finish");
+
+        Assert.Equal(ElevatedTuningExit.SomeFailed, Run(new FakeRestorePoint(), ElevatedTuning.Arguments(ElevatedTuning.Apply, ["features.wsl", "filesystem.long-paths"]).ToArray()));
+        Assert.Equal(RegistryRead.Dword(1), _reader.Registry[LongPaths]);
     }
 
     [Theory]
