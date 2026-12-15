@@ -358,7 +358,7 @@
   <x:String x:Key="Tuning.Risk.Medium">Medium risk</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Explanation">Lets apps show ads based on your activity.</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Title">Advertising ID</x:String>
-  <x:String x:Key="Tuning.Setting.BackgroundRecording.Explanation">Stops Game Bar from recording games in the background. You can still record by hand with Win+Alt+R.</x:String>
+  <x:String x:Key="Tuning.Setting.BackgroundRecording.Explanation">Stops Game Bar from recording games in the background.</x:String>
   <x:String x:Key="Tuning.Setting.BackgroundRecording.Title">Game background recording</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Explanation">Lets you install apps from any source and use developer features.</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Title">Developer mode</x:String>

@@ -358,7 +358,7 @@
   <x:String x:Key="Tuning.Risk.Medium">Risque moyen</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Explanation">Permet aux applications d'afficher des publicités selon votre activité.</x:String>
   <x:String x:Key="Tuning.Setting.AdvertisingId.Title">Identifiant de publicité</x:String>
-  <x:String x:Key="Tuning.Setting.BackgroundRecording.Explanation">Empêche la Game Bar d'enregistrer vos parties en arrière-plan. L'enregistrement manuel (Win+Alt+R) reste possible.</x:String>
+  <x:String x:Key="Tuning.Setting.BackgroundRecording.Explanation">Empêche la Game Bar d'enregistrer vos parties en arrière-plan.</x:String>
   <x:String x:Key="Tuning.Setting.BackgroundRecording.Title">Enregistrement des jeux en arrière-plan</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Explanation">Permet d'installer des applications de toute source et d'utiliser les fonctions de développement.</x:String>
   <x:String x:Key="Tuning.Setting.DeveloperMode.Title">Mode développeur</x:String>
