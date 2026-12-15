@@ -3,6 +3,8 @@ using Avalonia;
 using AgenStart.Catalogue;
 using AgenStart.Desktop.Icons;
 using AgenStart.Desktop.LocalData;
+using AgenStart.Platform.Windows.Tuning;
+using AgenStart.Tuning;
 
 namespace AgenStart.Desktop;
 
@@ -11,6 +13,11 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == ElevatedTuning.Verb)
+        {
+            return RunElevatedTuning(args);
+        }
+
         if (args.Any(argument => string.Equals(argument, "--icon-smoke", StringComparison.OrdinalIgnoreCase)))
         {
             return RunIconSmoke();
@@ -24,6 +31,30 @@ internal static class Program
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .LogToTrace();
+
+    /// <summary>The UAC-launched copy of AgenStart: no window, applies or restores machine settings, then exits.</summary>
+    private static int RunElevatedTuning(string[] args)
+    {
+        if (!OperatingSystem.IsWindows() || !Environment.IsPrivilegedProcess)
+        {
+            return (int)ElevatedTuningExit.Refused;
+        }
+
+        try
+        {
+            var applier = new TuningApplier(
+                new WindowsTuningStateReader(),
+                new WindowsTuningStateWriter(TuningScope.Machine),
+                new FileTuningJournalStore(MachineTuningDirectory.Prepare()),
+                TuningScope.Machine);
+            return (int)ElevatedTuning.Run(args, PackagedWindowsTuning.Load(), applier, new WindowsRestorePoint());
+        }
+        catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or InvalidDataException or JsonException)
+        {
+            // An untrusted journal folder or an unreadable catalogue: nothing was written.
+            return (int)ElevatedTuningExit.Refused;
+        }
+    }
 
     private static int RunIconSmoke()
     {

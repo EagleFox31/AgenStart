@@ -194,6 +194,98 @@ public sealed class WindowsTuningViewModelTests
         }
     }
 
+    [Fact]
+    public async Task Machine_settings_go_through_one_elevated_batch_and_wait_for_consent_without_a_restore_point()
+    {
+        var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.NoRestorePoint, (int)ElevatedTuningExit.Done]);
+        var page = new WindowsTuningViewModel(Shipped, new FakeReader(), () => null, () => UserProfile.Development,
+            new ImmediateDispatcher(), new KeyLocalizer(), elevated: elevated);
+        await page.RefreshAsync();
+
+        Assert.True(page.HasMachineRows);
+        Assert.True(Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths").IsSelected);
+        var wsl = Assert.Single(page.Rows, row => row.SettingId == "features.wsl");
+        Assert.True(wsl.CanSelect);
+        Assert.False(wsl.IsSelected);
+        Assert.DoesNotContain(page.Rows, row => row.CanSelect && row.SettingId == "explorer.show-file-extensions");
+
+        page.ApplyMachineCommand.Execute(null);
+        await WaitIdle(page);
+        Assert.True(page.NeedsRestorePointConsent);
+        Assert.Equal("en:Tuning.Machine.NoRestorePoint", page.MachineOutcomeText);
+
+        page.ContinueWithoutRestorePointCommand.Execute(null);
+        await WaitIdle(page);
+        Assert.False(page.NeedsRestorePointConsent);
+        Assert.Equal("en:Tuning.Machine.Done", page.MachineOutcomeText);
+        Assert.Equal(
+            [("apply", "filesystem.long-paths", false), ("apply", "filesystem.long-paths", true)],
+            elevated.Calls.Select(call => (call.Action, string.Join(",", call.Ids), call.WithoutRestorePoint)));
+        Assert.True(Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths").CanRestore);
+    }
+
+    [Fact]
+    public async Task A_declined_uac_prompt_changes_nothing_and_says_so()
+    {
+        var elevated = new FakeElevated(exits: [null]);
+        var page = new WindowsTuningViewModel(Shipped, new FakeReader(), () => null, () => UserProfile.Development,
+            new ImmediateDispatcher(), new KeyLocalizer(), elevated: elevated);
+        await page.RefreshAsync();
+
+        page.ApplyMachineCommand.Execute(null);
+        await WaitIdle(page);
+
+        Assert.Equal("en:Tuning.Machine.Cancelled", page.MachineOutcomeText);
+        Assert.False(page.NeedsRestorePointConsent);
+        Assert.False(Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths").CanRestore);
+    }
+
+    [Fact]
+    public async Task A_drifted_machine_setting_offers_restore_anyway_through_the_helper()
+    {
+        var elevated = new FakeElevated(exits: [(int)ElevatedTuningExit.Done, (int)ElevatedTuningExit.Drifted, (int)ElevatedTuningExit.Done]);
+        var page = new WindowsTuningViewModel(Shipped, new FakeReader(), () => null, () => UserProfile.Development,
+            new ImmediateDispatcher(), new KeyLocalizer(), elevated: elevated);
+        await page.RefreshAsync();
+        page.ApplyMachineCommand.Execute(null);
+        await WaitIdle(page);
+
+        Row(page).RestoreCommand!.Execute(null);
+        await WaitIdle(page);
+        Assert.True(Row(page).IsDrifted);
+
+        Row(page).RestoreAnywayCommand!.Execute(null);
+        await WaitIdle(page);
+        Assert.False(Row(page).IsDrifted);
+        Assert.Equal(
+            [("restore", false), ("restore", true)],
+            elevated.Calls.Skip(1).Select(call => (call.Action, call.OverwriteDrift)));
+
+        static WindowsTuningRowViewModel Row(WindowsTuningViewModel page) => Assert.Single(page.Rows, row => row.SettingId == "filesystem.long-paths");
+    }
+
+    private sealed class FakeElevated(IEnumerable<int?> exits) : IElevatedTuning
+    {
+        private readonly Queue<int?> _exits = new(exits);
+        private readonly HashSet<string> _applied = new(StringComparer.Ordinal);
+
+        public List<(string Action, IReadOnlyList<string> Ids, bool WithoutRestorePoint, bool OverwriteDrift)> Calls { get; } = [];
+
+        public int? Run(string action, IReadOnlyList<string> settingIds, bool withoutRestorePoint, bool overwriteDrift = false)
+        {
+            Calls.Add((action, settingIds, withoutRestorePoint, overwriteDrift));
+            var exit = _exits.Dequeue();
+            if (exit == (int)ElevatedTuningExit.Done && action == ElevatedTuning.Apply)
+            {
+                _applied.UnionWith(settingIds);
+            }
+
+            return exit;
+        }
+
+        public IReadOnlySet<string> AppliedSettingIds() => _applied;
+    }
+
     private const string FileExtensions = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt";
 
     private static async Task WaitIdle(WindowsTuningViewModel page)

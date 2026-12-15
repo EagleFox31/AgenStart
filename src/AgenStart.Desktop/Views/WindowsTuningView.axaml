@@ -49,7 +49,10 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="steps:WindowsTuningRowViewModel">
               <StackPanel Spacing="4" Margin="4,8">
-                <TextBlock Classes="rowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                <Grid ColumnDefinitions="Auto,*">
+                  <CheckBox IsChecked="{Binding IsSelected}" IsVisible="{Binding CanSelect}" ToolTip.Tip="{DynamicResource Tuning.Machine.Include}" Margin="0,0,8,0" VerticalAlignment="Top" />
+                  <TextBlock Grid.Column="1" Classes="rowTitle" Text="{Binding Title}" TextWrapping="Wrap" />
+                </Grid>
                 <TextBlock Classes="rowHint" Text="{Binding Explanation}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowCaption" Text="{Binding Reason}" TextWrapping="Wrap" />
                 <TextBlock Classes="rowCaption" Text="{Binding UnknownReason}" IsVisible="{Binding HasUnknownReason}" TextWrapping="Wrap" />
@@ -70,6 +73,12 @@
           </ItemsControl.ItemTemplate>
         </ItemsControl>
       </Border>
+      <StackPanel Spacing="6" IsVisible="{Binding HasMachineRows}">
+        <TextBlock Classes="rowHint" Text="{DynamicResource Tuning.Machine.Hint}" TextWrapping="Wrap" />
+        <Button Classes="secondary" Content="{DynamicResource Tuning.Machine.Apply}" Command="{Binding ApplyMachineCommand}" HorizontalAlignment="Left" />
+      </StackPanel>
+      <TextBlock Classes="rowCaption" Text="{Binding MachineOutcomeText}" IsVisible="{Binding HasMachineOutcome}" TextWrapping="Wrap" />
+      <Button Classes="secondary" Content="{DynamicResource Tuning.Machine.ContinueWithoutRestorePoint}" Command="{Binding ContinueWithoutRestorePointCommand}" IsVisible="{Binding NeedsRestorePointConsent}" HorizontalAlignment="Left" />
     </StackPanel>
 
     <StackPanel Spacing="10">

@@ -1,0 +1,64 @@
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
+
+namespace AgenStart.Platform.Windows.Tuning;
+
+/// <summary>
+/// Where the elevated helper keeps its journal: %ProgramData%\AgenStart\tuning. Any user can create folders under
+/// ProgramData, so a folder that already exists is trusted only when Administrators or SYSTEM own it and it is not a
+/// link; otherwise a standard user could plant a journal that the helper would replay with admin rights.
+/// </summary>
+[SupportedOSPlatform("windows")]
+public static class MachineTuningDirectory
+{
+    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private static readonly SecurityIdentifier LocalSystem = new(WellKnownSidType.LocalSystemSid, null);
+    private static readonly SecurityIdentifier Users = new(WellKnownSidType.BuiltinUsersSid, null);
+
+    public static string Prepare() =>
+        Prepare(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData));
+
+    /// <summary>The journal folder, for reading only: the non-elevated app never creates it.</summary>
+    public static string DefaultPath() =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "AgenStart", "tuning");
+
+    public static string Prepare(string root)
+    {
+        var product = Path.Combine(root, "AgenStart");
+        var tuning = Path.Combine(product, "tuning");
+        EnsureTrusted(product);
+        EnsureTrusted(tuning);
+        return tuning;
+    }
+
+    public static bool IsTrustedOwner(SecurityIdentifier? owner) => owner == Administrators || owner == LocalSystem;
+
+    private static void EnsureTrusted(string path)
+    {
+        var directory = new DirectoryInfo(path);
+        if (!directory.Exists)
+        {
+            directory.Create(ProtectedSecurity());
+            directory.Refresh();
+        }
+
+        if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint)
+            || !IsTrustedOwner(directory.GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier))
+        {
+            throw new UnauthorizedAccessException($"'{path}' is not owned by Administrators or SYSTEM; the tuning journal is not used.");
+        }
+    }
+
+    private static DirectorySecurity ProtectedSecurity()
+    {
+        const InheritanceFlags Inherit = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+        security.SetOwner(Administrators);
+        security.AddAccessRule(new FileSystemAccessRule(Administrators, FileSystemRights.FullControl, Inherit, PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(LocalSystem, FileSystemRights.FullControl, Inherit, PropagationFlags.None, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, Inherit, PropagationFlags.None, AccessControlType.Allow));
+        return security;
+    }
+}

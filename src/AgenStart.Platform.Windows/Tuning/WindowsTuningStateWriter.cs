@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using AgenStart.Tuning;
@@ -8,40 +9,43 @@ using TuningHive = AgenStart.Tuning.RegistryHive;
 namespace AgenStart.Platform.Windows.Tuning;
 
 /// <summary>
-/// Writes user-scope settings only (design slice P2): HKCU DWORD values and the SystemParametersInfo
-/// flags the reader knows. HKLM is refused here, not just upstream: it needs the elevated helper (P3).
+/// Writes one scope only. User scope (P2): HKCU DWORD values and the SystemParametersInfo flags the reader
+/// knows. Machine scope (P3, elevated helper only): HKLM DWORD values and optional features through DISM.
+/// A hive outside the scope is refused here, not just upstream.
 /// </summary>
-public sealed class WindowsTuningStateWriter : ITuningStateWriter
+public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.User) : ITuningStateWriter
 {
     private const uint UpdateIniFileAndSendChange = 0x01 | 0x02;
+    private const int RebootRequired = 3010;
+    private static readonly TimeSpan DismTimeout = TimeSpan.FromMinutes(30);
 
     public void WriteRegistryDword(TuningHive hive, string path, string valueName, uint value)
     {
-        if (!EnsureUserScope(hive))
+        if (!EnsureScope(hive))
         {
             return;
         }
 
-        using var key = Registry.CurrentUser.CreateSubKey(path, writable: true);
+        using var key = Root(hive).CreateSubKey(path, writable: true);
         key.SetValue(valueName, unchecked((int)value), RegistryValueKind.DWord);
     }
 
     public void DeleteRegistryValue(TuningHive hive, string path, string valueName)
     {
-        if (!EnsureUserScope(hive))
+        if (!EnsureScope(hive))
         {
             return;
         }
 
-        using var key = Registry.CurrentUser.OpenSubKey(path, writable: true);
+        using var key = Root(hive).OpenSubKey(path, writable: true);
         key?.DeleteValue(valueName, throwOnMissingValue: false);
     }
 
     public void WriteSystemParameter(string action, bool value)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!EnsureScope(TuningHive.CurrentUser))
         {
-            throw new PlatformNotSupportedException();
+            return;
         }
 
         // Each SPI_SET code of these UI effects is its SPI_GET code plus one, and takes the flag in pvParam.
@@ -56,21 +60,74 @@ public sealed class WindowsTuningStateWriter : ITuningStateWriter
         }
     }
 
+    public void SetOptionalFeature(string feature, bool enabled)
+    {
+        if (!EnsureScope(TuningHive.LocalMachine))
+        {
+            return;
+        }
+
+        var dism = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "dism.exe");
+        var start = new ProcessStartInfo(dism) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in DismArguments(feature, enabled))
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("DISM did not start.");
+        if (!process.WaitForExit(DismTimeout))
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"DISM did not finish {feature} within {DismTimeout.TotalMinutes} minutes.");
+        }
+
+        if (process.ExitCode is not (0 or RebootRequired))
+        {
+            throw new InvalidOperationException($"DISM failed on {feature} with exit code {process.ExitCode}.");
+        }
+    }
+
+    /// <summary>The argument list is built from a validated name only: the catalogue is trusted, but checked again here.</summary>
+    public static IReadOnlyList<string> DismArguments(string feature, bool enabled)
+    {
+        if (!IsSafeFeatureName(feature))
+        {
+            throw new ArgumentException($"'{feature}' is not a valid optional feature name.", nameof(feature));
+        }
+
+        return enabled
+            ? ["/Online", "/Enable-Feature", "/FeatureName:" + feature, "/All", "/NoRestart", "/Quiet"]
+            : ["/Online", "/Disable-Feature", "/FeatureName:" + feature, "/NoRestart", "/Quiet"];
+    }
+
+    public static bool IsSafeFeatureName(string? feature) =>
+        !string.IsNullOrEmpty(feature) && feature.Length <= 128
+        && feature.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_' or '.');
+
+    [SupportedOSPlatform("windows")]
+    private static RegistryKey Root(TuningHive hive) =>
+        hive == TuningHive.LocalMachine ? Registry.LocalMachine : Registry.CurrentUser;
+
     [SupportedOSPlatformGuard("windows")]
-    private static bool EnsureUserScope(TuningHive hive)
+    private bool EnsureScope(TuningHive hive)
     {
         if (!OperatingSystem.IsWindows())
         {
             throw new PlatformNotSupportedException();
         }
 
-        if (hive != TuningHive.CurrentUser)
+        if (!Accepts(scope, hive))
         {
-            throw new NotSupportedException("Machine-wide values need the elevated helper.");
+            throw new NotSupportedException(scope == TuningScope.User
+                ? "Machine-wide changes need the elevated helper."
+                : "The elevated helper never writes user settings.");
         }
 
         return true;
     }
+
+    public static bool Accepts(TuningScope scope, TuningHive hive) =>
+        scope == TuningScope.Machine ? hive == TuningHive.LocalMachine : hive == TuningHive.CurrentUser;
 
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
