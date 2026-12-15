@@ -5,6 +5,28 @@
        Colours, fonts, radii, shadows and density come from the active palette in
        Styles/Palettes/, swapped at runtime by ThemeService: always use DynamicResource. -->
 
+  <!-- Fluent's Expander keys mapped onto the palette, so "Détails techniques" matches the cards in every theme. -->
+  <Styles.Resources>
+    <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="{DynamicResource AgenFillColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPointerOver" Color="{DynamicResource AgenFillHoverColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBackgroundPressed" Color="{DynamicResource AgenFillHoverColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="{DynamicResource AgenCardBorderColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPointerOver" Color="{DynamicResource AgenCardBorderColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderBorderBrushPressed" Color="{DynamicResource AgenCardBorderColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderForeground" Color="{DynamicResource AgenTextColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderForegroundPointerOver" Color="{DynamicResource AgenTextColor}" />
+    <SolidColorBrush x:Key="ExpanderHeaderForegroundPressed" Color="{DynamicResource AgenTextColor}" />
+    <SolidColorBrush x:Key="ExpanderChevronForeground" Color="{DynamicResource AgenMutedColor}" />
+    <SolidColorBrush x:Key="ExpanderChevronForegroundPointerOver" Color="{DynamicResource AgenTextColor}" />
+    <SolidColorBrush x:Key="ExpanderChevronForegroundPressed" Color="{DynamicResource AgenTextColor}" />
+    <SolidColorBrush x:Key="ExpanderContentBackground" Color="{DynamicResource AgenCardColor}" />
+    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="{DynamicResource AgenCardBorderColor}" />
+  </Styles.Resources>
+
+  <Style Selector="Expander">
+    <Setter Property="CornerRadius" Value="{DynamicResource AgenButtonRadius}" />
+  </Style>
+
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource AgenSurfaceBrush}" />
     <Setter Property="FontFamily" Value="{DynamicResource AgenFontFamily}" />

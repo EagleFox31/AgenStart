@@ -554,3 +554,10 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Libellés « paquets » → « applications » : `Review.AllowWinGetToAcceptRequired` et `Settings.PackageAgreements`.
 - Non fait : `ExportThisSetup`, déjà livré (#130).
 - Preuves : 1013 tests verts, dont 2 nouveaux. `dotnet format` propre.
+
+## 2026-12-15 09:40 — Vérification visuelle des écrans UX (#144 à #149)
+
+- Rendu hors écran (Avalonia.Headless + Skia, projet jetable hors dépôt) des écrans Installation, Rapport, Historique, Recommandations et Désinstallation, en clair et en sombre.
+- Corrigé : l'Expander « Détails techniques » utilisait le style Fluent par défaut (en-tête noir en sombre) ; ses clés Fluent sont maintenant reliées à la palette dans `Styles/AgenStartTheme.axaml`.
+- Corrigé : logos Firefox et GOG monochromes (noirs, invisibles en sombre) ; couleur de marque ajoutée au `path`.
+- Restent (mineurs, non traités) : ligne en échec du rapport sans cause ni couleur ; compteur de désinstallation qui compte les résultats filtrés ; « 0 s » avant le premier chronométrage.
