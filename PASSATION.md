@@ -394,3 +394,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Checks: Tuning 81/81 and Desktop 159/159 pass, format is clean, the Release build has 0 errors. The publish and `--icon-smoke` were not run again.
 - Startup programs (`startup.review`, user and machine): not done. No `StartupApproved` writer exists for either scope, and the page needs one row per program. This is a separate PR. Trigger: #131 is reviewed.
 - Parallel installation: `main` already prepares downloads in parallel with a limit (#60), and installs are sequential on purpose. No branch or PR is open on this.
+
+## 2026-12-15 08:31 — Windows tuning: startup programs (startup.review)
+
+- Commit 99ba642 on `feat/windows-tuning-startup` (stacked on `feat/windows-tuning-elevated`, #131), pushed; draft PR opened against #131's branch.
+- Each startup entry is its own setting `startup.review.<base64url(location|name)>`, rebuilt from the id alone (`StartupTuning.FromId`), so the elevated helper needs no catalogue entry and restore works after the program left its Run key. RunOnce entries get no row action.
+- Writes the `StartupApproved` flag (`03 00…` off) like Task Manager, HKCU in place, HKLM through the elevated batch. New journal mechanism `startup-approval` keeps the original bytes; restore writes them back or deletes the value if it was absent. Any odd first byte counts as already off.
+- All-users rows are never pre-ticked (no security/driver detection needed); organisation-managed entries get no action.
+- Checks: Tuning 96/96, Desktop 160/160, Platform.Windows 164/164 pass, format is clean, builds have 0 errors. Not run on a real machine (no registry write was made); the app UI was not opened.
