@@ -216,6 +216,7 @@ public sealed partial class UninstallViewModelTests
         Assert.DoesNotContain(typeof(AgenStart.Platform.Windows.Uninstall.WindowsOfficialUninstaller), reachable);
         Assert.DoesNotContain(typeof(AgenStart.Platform.Windows.Uninstall.WindowsProcessCloser), reachable);
         Assert.DoesNotContain(typeof(AgenStart.Platform.Windows.Uninstall.UninstallProcessRunner), reachable);
+        Assert.DoesNotContain(typeof(AgenStart.Platform.Windows.Uninstall.SystemLeftoverRemover), reachable);
     }
 
     [Fact]
@@ -280,7 +281,8 @@ public sealed partial class UninstallViewModelTests
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsFileSystemProbe),
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsRegistryProbe),
         typeof(AgenStart.Platform.Windows.Uninstall.WindowsShortcutResolver),
-        typeof(AgenStart.Platform.Windows.Uninstall.WindowsProcessInspector)
+        typeof(AgenStart.Platform.Windows.Uninstall.WindowsProcessInspector),
+        typeof(AgenStart.Platform.Windows.Uninstall.WindowsSystemArtifactProbe)
     ];
 
     /// <summary>Types of every object (and delegate target method) reachable through fields.</summary>

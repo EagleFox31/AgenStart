@@ -151,6 +151,17 @@ internal sealed class FakeProcessInspector : IProcessInspector
     public IReadOnlyList<RunningProcess> ListProcesses() => _processes;
 }
 
+internal sealed class FakeSystemArtifactProbe : ISystemArtifactProbe
+{
+    public List<ScheduledTaskEntry> Tasks { get; } = [];
+
+    public List<FirewallRuleEntry> Rules { get; } = [];
+
+    public IReadOnlyList<ScheduledTaskEntry> ListScheduledTasks() => Tasks;
+
+    public IReadOnlyList<FirewallRuleEntry> ListFirewallRules() => Rules;
+}
+
 /// <summary>One fake machine: folders, files, registry, shortcuts and processes, all read-only from the planner's side.</summary>
 internal sealed class FakeMachine
 {
@@ -164,7 +175,9 @@ internal sealed class FakeMachine
 
     public FakeProcessInspector Processes { get; } = new();
 
-    public UninstallReadPorts Ports => new(Folders, Files, Registry, Shortcuts, Processes);
+    public FakeSystemArtifactProbe Artifacts { get; } = new();
+
+    public UninstallReadPorts Ports => new(Folders, Files, Registry, Shortcuts, Processes, Artifacts);
 
     public UninstallPlan Plan(InstalledProgram program, IEnumerable<InstalledProgram>? others = null, UninstallRuleSet? rules = null, string? dataDirectory = null)
     {

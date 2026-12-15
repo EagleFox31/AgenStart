@@ -97,7 +97,8 @@ internal static class Program
                     new UninstallSessionOptions { NewSessionId = () => request.SessionId },
                     LeftoverScopeMode.Machine,
                     new RegistryLeftoverRemover(),
-                    Path.Combine(area, "backups"))).GetAwaiter().GetResult();
+                    Path.Combine(area, "backups"),
+                    new SystemLeftoverRemover())).GetAwaiter().GetResult();
             return (int)exit;
         }
         catch (Exception exception) when (exception is UnauthorizedAccessException or IOException or InvalidDataException or JsonException)

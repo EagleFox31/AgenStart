@@ -13,6 +13,7 @@ public static class WindowsUninstallReadPorts
             files,
             new WindowsRegistryProbe(),
             new WindowsShortcutResolver(files),
-            new WindowsProcessInspector());
+            new WindowsProcessInspector(),
+            OperatingSystem.IsWindows() ? new WindowsSystemArtifactProbe() : null);
     }
 }

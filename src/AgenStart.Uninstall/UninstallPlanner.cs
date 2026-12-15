@@ -10,7 +10,8 @@ public sealed record UninstallReadPorts(
     IFileSystemProbe Files,
     IRegistryProbe Registry,
     IShortcutResolver Shortcuts,
-    IProcessInspector Processes);
+    IProcessInspector Processes,
+    ISystemArtifactProbe? Artifacts = null);
 
 /// <summary>
 /// Builds the uninstall plan of one program: the official step (described only) and the leftover
@@ -22,6 +23,10 @@ public sealed class UninstallPlanner
     public const string RulesUnavailable = "rules.unavailable";
     public const string NameTooGeneric = "rules.name-too-generic";
     public const string SizePartial = "size.partial";
+
+    public const string ScheduledTaskRuleId = "builtin.scheduled-task";
+
+    public const string FirewallRuleId = "builtin.firewall-rule";
 
     /// <summary>The size walk stops after this many entries and marks the size as partial.</summary>
     public const int MaximumWalkEntries = 20_000;
@@ -84,6 +89,8 @@ public sealed class UninstallPlanner
                 seen[key] = items.Count;
                 items.Add(item);
             }
+
+            items.AddRange(SystemArtifacts(context, items, skipped));
         }
 
         // A folder that holds protected user data is protected too: removing it would remove them.
@@ -280,6 +287,76 @@ public sealed class UninstallPlanner
         }
 
         return found.OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    /// <summary>
+    /// Scheduled tasks and firewall rules (design P5b) come from no rule: one is proposed only when every program it
+    /// runs lies in the install location or in a folder already planned for removal, never under Windows or in another
+    /// program's folder. Windows tasks (<c>\Microsoft\</c>) and rules of a Windows group are never proposed.
+    /// </summary>
+    private List<PlanItem> SystemArtifacts(PlanContext context, IReadOnlyList<PlanItem> planned, List<SkippedCandidate> skipped)
+    {
+        var found = new List<PlanItem>();
+        var anchors = planned.Where(item => item.Kind == LeftoverKind.Directory && item.DataClass != DataClass.UserData).Select(item => item.Target)
+            .Concat(context.InstallLocation is { } install && context.Policy.EvaluatePath(install) == SafetyVerdict.Allowed ? [install] : [])
+            .ToArray();
+        if (_ports.Artifacts is not { } probe || anchors.Length == 0)
+        {
+            return found;
+        }
+
+        var windows = WindowsPath.Normalize(_ports.Folders.Resolve(KnownFolder.Windows));
+        var others = context.Others.Select(other => WindowsPath.Normalize(other.InstallLocation)).OfType<string>().Where(path => !WindowsPath.IsRoot(path)).ToArray();
+        string? Verdict(IReadOnlyList<string?> programs)
+        {
+            var paths = programs.Select(WindowsPath.Normalize).ToArray();
+            if (paths.Length == 0 || paths.Any(path => path is null || (windows is not null && WindowsPath.IsSameOrUnder(path, windows))
+                || !anchors.Any(anchor => WindowsPath.IsSameOrUnder(path, anchor))))
+            {
+                return null;
+            }
+
+            return paths.Any(path => others.Any(other => WindowsPath.IsSameOrUnder(path!, other))) ? SkipReasons.Shared : string.Empty;
+        }
+
+        void Add(string ruleId, LeftoverKind kind, string target, string stamp, string? verdict, bool acceptable)
+        {
+            if (verdict is null)
+            {
+                return;
+            }
+
+            if (!acceptable || verdict.Length > 0)
+            {
+                skipped.Add(new SkippedCandidate(ruleId, kind, target, acceptable ? verdict : SkipReasons.Forbidden));
+                return;
+            }
+
+            var kindToken = UninstallTokens.Kind(kind);
+            var confidence = ConfidenceScorer.Score(new ConfidenceSignals(
+                8, false, false, false, false,
+                context.PublisherKeys.Count > 0 && context.Others.Any(other => context.PublisherKeys.Contains(ProgramNameKeys.Publisher(other.Publisher))),
+                false, context.Program.Source == ProgramSource.Msix));
+            found.Add(new PlanItem(
+                "item:" + Hash($"{kindToken}|{target.ToUpperInvariant()}"),
+                ruleId, kind, target, null, null, false,
+                Hash($"{kindToken}|{target.ToUpperInvariant()}|{stamp}"),
+                confidence, DataClass.AppData, ConfidenceScorer.IsPreselected(confidence, DataClass.AppData), RequiresElevation: true));
+        }
+
+        foreach (var task in probe.ListScheduledTasks())
+        {
+            Add(ScheduledTaskRuleId, LeftoverKind.ScheduledTask, task.Path, task.Stamp,
+                task.HasNonExecAction ? null : Verdict(task.ExecPaths), SystemArtifactNames.IsAcceptableTaskPath(task.Path));
+        }
+
+        foreach (var rule in probe.ListFirewallRules())
+        {
+            Add(FirewallRuleId, LeftoverKind.FirewallRule, rule.Id, rule.Stamp,
+                rule.ProgramPath is null ? null : Verdict([rule.ProgramPath]), SystemArtifactNames.IsAcceptableFirewallId(rule.Id) && !rule.SystemGroup);
+        }
+
+        return found;
     }
 
     private PlanItem? Evaluate(Candidate candidate, PlanContext context, IReadOnlyList<RunningProcess> processes, out SkippedCandidate? skipped)

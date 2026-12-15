@@ -50,10 +50,29 @@ As built (P5a): only `HKLM` keys are deleted, by the elevated helper, so their b
 `%ProgramData%\AgenStart\uninstall\backups\<sessionId>\` (64-bit view, `reg export /reg:64`).
 Restore with `reg import <file> /reg:64` from an elevated prompt.
 
-### 4. Scheduled tasks are exported before deletion (P5b, not built yet)
+### 4. Scheduled tasks and firewall rules are exported before deletion
 
 AgenStart exports the task XML to the same backup folder before removing the task. Firewall rules
-are recorded in the journal with all their properties, so they can be recreated.
+are saved with all their properties before removal, so they can be recreated.
+
+As built (P5b): both are deleted only by the elevated helper, after the same fingerprint check as
+`HKLM` keys, and both are refused when the export fails. Backups go to
+`%ProgramData%\AgenStart\uninstall\backups\<sessionId>\`:
+
+- **Task.** `<itemId>.xml`, the output of `schtasks /query /tn <path> /xml`; the task is then
+  removed with `schtasks /delete /tn <path> /f`. Restore from an elevated prompt with
+  `schtasks /create /tn "<path>" /xml "<file>"`.
+- **Firewall rule.** `<itemId>.firewall.reg`, the rule's value under
+  `HKLM\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules`
+  (the value name is the rule's instance id); the rule is then removed through WMI
+  `MSFT_NetFirewallRule.Delete()`. Restore from an elevated prompt with
+  `reg import "<file>" /reg:64`, then restart the firewall service (`mpssvc`) or reboot: the
+  firewall reads the store only at start.
+
+Only tasks whose every action is a program under the uninstalled program's folder, and only rules
+that name such a program and are not owned by Windows, are proposed. The task XML keeps the
+encoding `schtasks` prints, so a task whose name or actions hold non-ASCII text may restore with
+those characters altered. Restore was not run on a disposable machine yet.
 
 ### 5. Protected data classes
 
