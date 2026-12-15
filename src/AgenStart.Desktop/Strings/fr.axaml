@@ -358,6 +358,7 @@
   <x:String x:Key="Tuning.Outcome.NotWritable">Ce réglage demande les droits administrateur : pas encore disponible.</x:String>
   <x:String x:Key="Tuning.Outcome.Managed">Géré par votre organisation : AgenStart ne le modifie pas.</x:String>
   <x:String x:Key="Tuning.Outcome.Unreadable">La valeur actuelle n'a pas pu être lue, donc rien n'a été modifié.</x:String>
+  <x:String x:Key="Tuning.Policy.OrganisationNotice">Appliqué comme stratégie Windows : jusqu'à sa restauration, les Paramètres de Windows indiqueront que certains paramètres sont gérés par votre organisation.</x:String>
   <x:String x:Key="Tuning.Outcome.Failed">La modification n'a pas abouti. Rien d'autre n'a été touché.</x:String>
   <x:String x:Key="Tuning.Machine.Include">Inclure dans l’application administrateur</x:String>
   <x:String x:Key="Tuning.Machine.Hint">Les réglages cochés concernent tout le PC : Windows demandera une seule fois l’autorisation administrateur, et un point de restauration est créé avant toute modification.</x:String>
