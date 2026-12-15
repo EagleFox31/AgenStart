@@ -63,6 +63,8 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "registry-value", "hive": "HKLM", "path": "SOFTWARE\\Microsoft\\Windows Defender\\Features", "name": "TamperProtection", "type": "dword", "desired": 0, "source": { "kind": "settings-backing", "verifiedOn": ["26100"] } }""")]
     [InlineData("""{ "method": "policy-value", "hive": "HKLM", "path": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU", "name": "NoAutoUpdate", "type": "dword", "desired": 1, "source": { "kind": "policy-documented", "url": "https://learn.microsoft.com/x" } }""")]
     [InlineData("""{ "method": "registry-value", "hive": "HKLM", "path": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System", "name": "EnableLUA", "type": "dword", "desired": 0, "source": { "kind": "settings-backing", "verifiedOn": ["26100"] } }""")]
+    [InlineData("""{ "method": "service-start-type", "service": "WinDefend", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "service-start-type", "service": "wscsvc", "desired": "manual", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Safety_floor_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 
@@ -75,6 +77,9 @@ public sealed class TuningCatalogueLoaderTests
     [InlineData("""{ "method": "guide", "url": "ms-settings:privacy", "desired": 1 }""")]
     [InlineData("""{ "method": "guide", "url": "ms-settings:privacy", "mdm": { "area": "Experience", "policy": "Allow" } }""")]
     [InlineData("""{ "method": "policy-value", "hive": "HKCU", "path": "Software\\Policies\\Example", "name": "Flag", "type": "dword", "desired": 1, "mdm": { "area": "Exp\\..\\x", "policy": "Allow" }, "source": { "kind": "policy-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "service-start-type", "service": "SysMain", "desired": "boot", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "service-start-type", "service": "Sys Main", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
+    [InlineData("""{ "method": "service-start-type", "desired": "disabled", "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/x" } }""")]
     public void Malformed_targets_are_refused(string target) =>
         Assert.Throws<InvalidDataException>(() => new TuningCatalogueLoader().Load(Catalogue(target)));
 

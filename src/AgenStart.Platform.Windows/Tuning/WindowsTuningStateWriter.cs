@@ -19,6 +19,7 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
     private const uint UpdateIniFileAndSendChange = 0x01 | 0x02;
     private const int RebootRequired = 3010;
     private static readonly TimeSpan DismTimeout = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan ServiceControlTimeout = TimeSpan.FromMinutes(1);
 
     public void WriteRegistryDword(TuningHive hive, string path, string valueName, uint value)
     {
@@ -100,6 +101,53 @@ public sealed class WindowsTuningStateWriter(TuningScope scope = TuningScope.Use
         {
             throw new InvalidOperationException($"DISM failed on {feature} with exit code {process.ExitCode}.");
         }
+    }
+
+    public void SetServiceStartType(string service, string startType)
+    {
+        var arguments = ServiceControlArguments(service, startType);
+        if (!EnsureScope(TuningHive.LocalMachine))
+        {
+            return;
+        }
+
+        var sc = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "sc.exe");
+        var start = new ProcessStartInfo(sc) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(start) ?? throw new InvalidOperationException("sc.exe did not start.");
+        if (!process.WaitForExit(ServiceControlTimeout))
+        {
+            process.Kill(entireProcessTree: true);
+            throw new TimeoutException($"sc.exe did not configure {service} within {ServiceControlTimeout.TotalSeconds} seconds.");
+        }
+
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"sc.exe failed on {service} with exit code {process.ExitCode}.");
+        }
+    }
+
+    /// <summary>Validated name and start type only, like <see cref="DismArguments"/>.</summary>
+    public static IReadOnlyList<string> ServiceControlArguments(string service, string startType)
+    {
+        if (!ServiceTuning.IsSafeName(service))
+        {
+            throw new ArgumentException($"'{service}' is not a valid service name.", nameof(service));
+        }
+
+        var start = startType switch
+        {
+            "automatic" => "auto",
+            "delayed-automatic" => "delayed-auto",
+            "manual" => "demand",
+            "disabled" => "disabled",
+            _ => throw new ArgumentException($"'{startType}' is not a service start type.", nameof(startType))
+        };
+        return ["config", service, "start=", start];
     }
 
     /// <summary>The argument list is built from a validated name only: the catalogue is trusted, but checked again here.</summary>

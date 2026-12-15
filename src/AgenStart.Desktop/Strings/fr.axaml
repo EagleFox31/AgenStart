@@ -405,6 +405,10 @@
   <x:String x:Key="Tuning.Setting.LongPaths.Title">Autoriser les chemins longs</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Explanation">Désactive les animations de la barre des tâches, le cadre de sélection translucide, l'ombre des noms d'icônes et Aperçu (Peek). Effet après déconnexion.</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Title">Effets allégés de la barre des tâches et du bureau</x:String>
+  <x:String x:Key="Tuning.Setting.SysMain.Explanation">Empêche SysMain (Superfetch) de précharger les applications au démarrage. Sur un disque dur, ce préchargement dispute le disque à tout le reste. Prend effet après un redémarrage.</x:String>
+  <x:String x:Key="Tuning.Setting.SysMain.Title">Préchargement des applications (SysMain)</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsSearch.Explanation">Empêche Windows Search d'indexer les fichiers en arrière-plan. La recherche depuis Démarrer et l'Explorateur fonctionne toujours, mais plus lentement. Prend effet après un redémarrage.</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsSearch.Title">Indexation des fichiers (Windows Search)</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Explanation">Permet à Microsoft d'utiliser les données de diagnostic pour personnaliser conseils et offres.</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Title">Expériences personnalisées</x:String>
   <x:String x:Key="Tuning.Setting.Transparency.Explanation">Rend la barre des tâches, Démarrer et les fenêtres opaques, ce qui économise le travail graphique.</x:String>
@@ -443,6 +447,7 @@
   <x:String x:Key="Tuning.Unknown.RegistryUnreadable">Windows refuse la lecture de cette valeur du registre sans droits d'administrateur.</x:String>
   <x:String x:Key="Tuning.Unknown.ParameterUnreadable">Windows n'a pas répondu à la demande pour ce réglage d'affichage.</x:String>
   <x:String x:Key="Tuning.Unknown.FeatureUnreadable">Le service des fonctionnalités Windows (WMI) n'a pas répondu : il est peut-être arrêté ou bloqué.</x:String>
+  <x:String x:Key="Tuning.Unknown.ServiceUnreadable">Le type de démarrage de ce service Windows n'a pas pu être lu.</x:String>
   <x:String x:Key="Tuning.Unknown.PowerSchemeUnreadable">Windows n'a pas indiqué le mode d'alimentation actif.</x:String>
   <x:String x:Key="Tuning.Unknown.StartupUnreadable">Aucun emplacement de démarrage n'a pu être lu.</x:String>
   <x:String x:Key="Tuning.Tier.Modest">Votre PC est modeste : quelques réglages plus légers peuvent le rendre plus réactif.</x:String>

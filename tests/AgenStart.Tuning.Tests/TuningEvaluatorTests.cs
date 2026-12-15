@@ -190,7 +190,7 @@ public sealed class TuningEvaluatorTests
     public void Profile_filters_rows_and_modest_tier_adds_tier_only_settings()
     {
         var reader = new FakeTuningReader();
-        var tierOnly = Shipped.Settings.Where(s => s.Recommendations.Count == 0 && s.Tiers.Contains(MachineTier.Modest)).Select(s => s.Id).ToArray();
+        var tierOnly = Shipped.Settings.Where(s => s.Recommendations.Count == 0 && s.Tiers.Contains(MachineTier.Modest) && !s.Applicability.RequiresHardDisk).Select(s => s.Id).ToArray();
         Assert.NotEmpty(tierOnly);
 
         var standard = TuningEvaluator.Evaluate(Shipped, UserProfile.Business, Standard, 26100, reader);

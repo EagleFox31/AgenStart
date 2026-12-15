@@ -19,7 +19,8 @@ public sealed record MachineTierAssessment(
     MachineTier Tier,
     IReadOnlyList<MachineTierReason> Reasons,
     IReadOnlyList<HardwareAdvice> Advice,
-    long? TotalMemoryMiB);
+    long? TotalMemoryMiB,
+    bool SystemDriveIsHardDisk = false);
 
 /// <summary>
 /// The "modest machine" tier (design §4.1). Data that is unknown never makes a machine modest.
@@ -64,6 +65,6 @@ public static class MachineTierCalculator
             advice.Add(HardwareAdvice.AddMemory);
         }
 
-        return new MachineTierAssessment(reasons.Count > 0 ? MachineTier.Modest : MachineTier.Standard, reasons, advice, totalMiB);
+        return new MachineTierAssessment(reasons.Count > 0 ? MachineTier.Modest : MachineTier.Standard, reasons, advice, totalMiB, systemDiskIsHdd);
     }
 }

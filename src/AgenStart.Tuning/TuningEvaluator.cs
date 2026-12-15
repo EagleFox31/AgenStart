@@ -61,7 +61,8 @@ public static class TuningEvaluator
         var rows = new List<TuningRow>();
         foreach (var setting in catalogue.Settings)
         {
-            if (setting.Applicability.MinBuild is { } minBuild && windowsBuild is { } build && build < minBuild)
+            if (setting.Applicability.MinBuild is { } minBuild && windowsBuild is { } build && build < minBuild
+                || setting.Applicability.RequiresHardDisk && !tier.SystemDriveIsHardDisk)
             {
                 continue;
             }
@@ -174,6 +175,13 @@ public static class TuningEvaluator
                     OptionalFeatureState.Disabled => (Compare("disabled", target.Desired), null),
                     OptionalFeatureState.NotAvailable => (TuningStatus.NotAvailable, null),
                     _ => (TuningStatus.Unknown, "Tuning.Unknown.FeatureUnreadable")
+                };
+            case TuningMechanism.ServiceStartType:
+                return ServiceTuning.Read(reader, target.Service!) switch
+                {
+                    { Status: RegistryReadStatus.Present, StartType: { } startType } => (Compare(startType, target.Desired), null),
+                    { Status: RegistryReadStatus.Absent } => (TuningStatus.NotAvailable, null),
+                    _ => (TuningStatus.Unknown, "Tuning.Unknown.ServiceUnreadable")
                 };
             case TuningMechanism.PowerScheme:
                 return reader.ReadActivePowerScheme() is { } scheme

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "catalogueVersion": "2026.12.15-p1",
+  "catalogueVersion": "2026.12.15-p2",
   "machineTiers": {
     "modest": { "maxRamMiB": 4096, "hddMaxRamMiB": 8192, "maxLogicalProcessors": 2 }
   },
@@ -127,6 +127,42 @@
           "feature": "VirtualMachinePlatform",
           "desired": "enabled",
           "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows/wsl/install-manual" }
+        }
+      ]
+    },
+    {
+      "id": "services.sysmain",
+      "titleKey": "Tuning.Setting.SysMain.Title",
+      "explanationKey": "Tuning.Setting.SysMain.Explanation",
+      "risk": "medium",
+      "restartRequired": "reboot",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"], "requiresHardDisk": true },
+      "targets": [
+        {
+          "method": "service-start-type",
+          "service": "SysMain",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
+        }
+      ]
+    },
+    {
+      "id": "services.windows-search",
+      "titleKey": "Tuning.Setting.WindowsSearch.Title",
+      "explanationKey": "Tuning.Setting.WindowsSearch.Explanation",
+      "risk": "medium",
+      "restartRequired": "reboot",
+      "recommendations": [],
+      "tiers": ["modest"],
+      "applicability": { "platforms": ["windows"], "requiresHardDisk": true },
+      "targets": [
+        {
+          "method": "service-start-type",
+          "service": "WSearch",
+          "desired": "disabled",
+          "source": { "kind": "api-documented", "url": "https://learn.microsoft.com/windows-server/administration/windows-commands/sc-config" }
         }
       ]
     },

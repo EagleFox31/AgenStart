@@ -132,7 +132,10 @@ public sealed class TuningCatalogueLoader
             },
             recommendations,
             tiers,
-            new TuningApplicability(setting.Applicability?.MinBuild, setting.Applicability?.RequiresVirtualization ?? false),
+            new TuningApplicability(
+                setting.Applicability?.MinBuild,
+                setting.Applicability?.RequiresVirtualization ?? false,
+                setting.Applicability?.RequiresHardDisk ?? false),
             targets);
     }
 
@@ -151,6 +154,7 @@ public sealed class TuningCatalogueLoader
             "startup-approval" => TuningMechanism.StartupApproval,
             "optional-feature" => TuningMechanism.OptionalFeature,
             "power-scheme" => TuningMechanism.PowerScheme,
+            "service-start-type" => TuningMechanism.ServiceStartType,
             "guide" => TuningMechanism.Guide,
             _ => throw Invalid($"setting '{id}' has unknown mechanism '{target.Method}'")
         };
@@ -171,6 +175,13 @@ public sealed class TuningCatalogueLoader
                     ? state
                     : throw Invalid($"{where} desired must be 'enabled' or 'disabled'"),
                 Feature: Required(target.Feature, $"{where} feature")),
+            TuningMechanism.ServiceStartType => new TuningTarget(
+                mechanism,
+                MapSource(target.Source, where),
+                Canonical(target.Desired, JsonValueKind.String, where) is var startType && ServiceTuning.StartTypes.Contains(startType)
+                    ? startType
+                    : throw Invalid($"{where} desired must be one of {string.Join(", ", ServiceTuning.StartTypes)}"),
+                Service: ServiceTuning.IsSafeName(target.Service) ? target.Service : throw Invalid($"{where} service must be a plain service name")),
             TuningMechanism.PowerScheme => new TuningTarget(
                 mechanism,
                 MapSource(target.Source, where),
@@ -344,7 +355,7 @@ public sealed class TuningCatalogueLoader
 
     private sealed record RecommendationDto(string? Profile, string? Level, string? ReasonKey);
 
-    private sealed record ApplicabilityDto(List<string>? Platforms, int? MinBuild, bool? RequiresVirtualization);
+    private sealed record ApplicabilityDto(List<string>? Platforms, int? MinBuild, bool? RequiresVirtualization, bool? RequiresHardDisk);
 
     private sealed record TargetDto(
         string? Method,
@@ -354,6 +365,7 @@ public sealed class TuningCatalogueLoader
         string? Type,
         string? Action,
         string? Feature,
+        string? Service,
         string? Url,
         JsonElement? Desired,
         SourceDto? Source,
