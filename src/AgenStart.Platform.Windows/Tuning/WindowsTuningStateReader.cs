@@ -16,7 +16,7 @@ namespace AgenStart.Platform.Windows.Tuning;
 /// </summary>
 public sealed class WindowsTuningStateReader : ITuningStateReader
 {
-    private static readonly Dictionary<string, uint> SpiGetCodes = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, uint> SpiGetCodes = new(StringComparer.Ordinal)
     {
         ["SPI_SETCLIENTAREAANIMATION"] = 0x1042,
         ["SPI_SETDROPSHADOW"] = 0x1024,

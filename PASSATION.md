@@ -370,3 +370,11 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
   - sonde réelle sur ce PC : WSL désactivé, VMP activé, 11 entrées de démarrage, disque SSD.
 - **Limite connue :** les politiques MDM à portée utilisateur (`PolicyManager\current\<SID>`) ne sont pas lues ; seule la portée appareil l'est.
 - **Leçon :** LL-017, un report exige une dépendance nommée et une condition de déclenchement.
+
+## 2026-12-12 17:09 — Optimisation Windows P2 (application / restauration, expérimental)
+
+- PR brouillon #129 (`feat/windows-tuning-apply`, base `feat/windows-tuning-inventory` = #128). Commit P2 poussé.
+- Contenu : `TuningApplier` + journal versionné (`%AGENSTART_DATA_DIR%/tuning/journal.json`), writer Windows limité à HKCU DWORD + SPI connus, réglage « Expérimental » désactivé par défaut (lu au démarrage).
+- Vérifs : 7 suites vertes (exit 0 ; Desktop 156, Tuning 63), `dotnet format` propre, publish win-x64 + `--icon-smoke` exit 0 avec data dir temporaire. Aucun réglage réel modifié (writer factice en test).
+- Différé (LL-017) : P3 (HKLM, helper élevé, point de restauration, DISM) — dépend d'une VM jetable ; écritures plan d'alimentation / startup-approval — déclencheur : cible ajoutée au catalogue ; P4 mode machine modeste — dépend de P3.
+- Suite : phase 5 (export/import de profil) sur une branche depuis `origin/main`.

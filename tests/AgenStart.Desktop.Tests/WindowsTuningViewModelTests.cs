@@ -32,6 +32,7 @@ public sealed class WindowsTuningViewModelTests
             .Concat(Enum.GetNames<TuningRestart>().Select(name => "Tuning.Restart." + name))
             .Concat(Enum.GetNames<HardwareAdvice>().Select(name => "Tuning.Advice." + name))
             .Concat(Enum.GetNames<MachineTier>().Select(name => "Tuning.Tier." + name))
+            .Concat(Enum.GetNames<TuningActionOutcome>().Select(name => "Tuning.Outcome." + name))
             .Distinct();
 
         Assert.All(keys, key => Assert.Contains(key, english));
@@ -138,8 +139,86 @@ public sealed class WindowsTuningViewModelTests
         Assert.Contains(page.Rows, row => row.UnknownReason == "en:Tuning.Unknown.RegistryUnreadable" && row.HasUnknownReason);
     }
 
-    private static WindowsTuningViewModel Create(FakeReader reader, UserProfile profile) =>
-        new(Shipped, reader, () => null, () => profile, new ImmediateDispatcher(), new KeyLocalizer());
+    [Fact]
+    public async Task Without_the_experimental_applier_no_row_offers_a_change()
+    {
+        var reader = new FakeReader();
+        reader.Registry[FileExtensions] = RegistryRead.Dword(1);
+        var page = Create(reader, UserProfile.Development);
+
+        await page.RefreshAsync();
+
+        Assert.False(page.IsWritingEnabled);
+        Assert.All(page.Rows, row => Assert.False(row.CanApply || row.CanRestore || row.IsDrifted));
+    }
+
+    [Fact]
+    public async Task Apply_then_restore_goes_through_the_journal_and_back_to_the_original()
+    {
+        var journalDirectory = Path.Combine(Path.GetTempPath(), "agenstart-tuning-vm-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var reader = new FakeReader();
+            reader.Registry[FileExtensions] = RegistryRead.Dword(1);
+            var applier = new TuningApplier(reader, new FakeWriter(reader), new FileTuningJournalStore(journalDirectory));
+            var page = Create(reader, UserProfile.Development, applier);
+            await page.RefreshAsync();
+
+            var row = Assert.Single(page.Rows, row => row.Title == "en:Tuning.Setting.FileExtensions.Title");
+            Assert.True(row.CanApply);
+            Assert.False(row.CanRestore);
+            row.ApplyCommand!.Execute(null);
+            await WaitIdle(page);
+
+            row = Assert.Single(page.Rows, row => row.Title == "en:Tuning.Setting.FileExtensions.Title");
+            Assert.Equal(RegistryRead.Dword(0), reader.Registry[FileExtensions]);
+            Assert.True(row.IsAlreadySet);
+            Assert.False(row.CanApply);
+            Assert.True(row.CanRestore);
+            Assert.Equal("en:Tuning.Outcome.Applied", row.OutcomeText);
+
+            row.RestoreCommand!.Execute(null);
+            await WaitIdle(page);
+
+            row = Assert.Single(page.Rows, row => row.Title == "en:Tuning.Setting.FileExtensions.Title");
+            Assert.Equal(RegistryRead.Dword(1), reader.Registry[FileExtensions]);
+            Assert.False(row.CanRestore);
+            Assert.Equal("en:Tuning.Outcome.Restored", row.OutcomeText);
+        }
+        finally
+        {
+            if (Directory.Exists(journalDirectory))
+            {
+                Directory.Delete(journalDirectory, recursive: true);
+            }
+        }
+    }
+
+    private const string FileExtensions = @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\HideFileExt";
+
+    private static async Task WaitIdle(WindowsTuningViewModel page)
+    {
+        for (var i = 0; i < 200 && page.IsLoading; i++)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+
+        await page.RefreshAsync();
+    }
+
+    private static WindowsTuningViewModel Create(FakeReader reader, UserProfile profile, TuningApplier? applier = null) =>
+        new(Shipped, reader, () => null, () => profile, new ImmediateDispatcher(), new KeyLocalizer(), applier);
+
+    private sealed class FakeWriter(FakeReader reader) : ITuningStateWriter
+    {
+        public void WriteRegistryDword(RegistryHive hive, string path, string valueName, uint value) =>
+            reader.Registry[$"{path}\\{valueName}"] = RegistryRead.Dword(value);
+
+        public void DeleteRegistryValue(RegistryHive hive, string path, string valueName) =>
+            reader.Registry.Remove($"{path}\\{valueName}");
+
+        public void WriteSystemParameter(string action, bool value) => throw new NotSupportedException();
+    }
 
     private sealed class FakeReader : ITuningStateReader
     {

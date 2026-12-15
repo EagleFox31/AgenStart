@@ -23,14 +23,33 @@ public sealed record WindowsTuningRowViewModel(
     string UnknownReason)
 {
     public bool HasUnknownReason => UnknownReason.Length > 0;
+
+    /// <summary>Null unless the experimental writer is on and this setting can be applied here.</summary>
+    public ICommand? ApplyCommand { get; init; }
+
+    /// <summary>Null unless AgenStart changed this setting and holds its original value.</summary>
+    public ICommand? RestoreCommand { get; init; }
+
+    /// <summary>Set only after a restore found the value changed since: overwriting it is the user's call.</summary>
+    public ICommand? RestoreAnywayCommand { get; init; }
+
+    public string OutcomeText { get; init; } = string.Empty;
+
+    public bool CanApply => ApplyCommand is not null;
+
+    public bool CanRestore => RestoreCommand is not null;
+
+    public bool IsDrifted => RestoreAnywayCommand is not null;
+
+    public bool HasOutcome => OutcomeText.Length > 0;
 }
 
 /// <summary>One program Windows starts at sign-in, with where it is declared and whether it is on.</summary>
 public sealed record WindowsStartupRowViewModel(string Name, string Command, string LocationText, string StateText, bool IsEnabled);
 
 /// <summary>
-/// Read-only inventory of Windows settings compared with what fits the chosen profile and this PC.
-/// It only holds a reader: nothing here can change a setting (design slice P1).
+/// Inventory of Windows settings compared with what fits the chosen profile and this PC. Without an
+/// applier (the default) it only reads; the experimental applier adds apply and restore (slice P2).
 /// </summary>
 public sealed class WindowsTuningViewModel : StepViewModelBase
 {
@@ -40,6 +59,9 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
     private readonly Func<UserProfile> _profile;
     private readonly IUiDispatcher _dispatcher;
     private readonly RelayCommand _refreshCommand;
+    private readonly TuningApplier? _applier;
+    private readonly Dictionary<string, TuningActionOutcome> _outcomes = new(StringComparer.Ordinal);
+    private IReadOnlySet<string> _applied = new HashSet<string>();
     private TuningInventory? _inventory;
     private bool _failed;
     private bool _isLoading;
@@ -51,7 +73,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         Func<MachineSnapshot?> snapshot,
         Func<UserProfile> profile,
         IUiDispatcher dispatcher,
-        ILocalizer? text = null)
+        ILocalizer? text = null,
+        TuningApplier? applier = null)
         : base(text)
     {
         _loadCatalogue = loadCatalogue ?? throw new ArgumentNullException(nameof(loadCatalogue));
@@ -60,7 +83,10 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         _profile = profile ?? throw new ArgumentNullException(nameof(profile));
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _refreshCommand = new RelayCommand(() => _ = RefreshAsync(), () => !IsLoading);
+        _applier = applier;
     }
+
+    public bool IsWritingEnabled => _applier is not null;
 
     public ObservableCollection<WindowsTuningRowViewModel> Rows { get; } = [];
 
@@ -132,7 +158,9 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                 var build = int.TryParse(snapshot?.Platform.Build, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
                     ? parsed
                     : (int?)null;
-                return TuningEvaluator.Evaluate(catalogue, profile, tier, build, _reader);
+                var evaluated = TuningEvaluator.Evaluate(catalogue, profile, tier, build, _reader);
+                _applied = ReadApplied();
+                return evaluated;
             }).ConfigureAwait(false);
         }
         catch (Exception)
@@ -142,6 +170,36 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         }
 
         _dispatcher.Post(() => Apply(inventory));
+    }
+
+    private IReadOnlySet<string> ReadApplied()
+    {
+        try
+        {
+            return _applier?.AppliedSettingIds() ?? new HashSet<string>();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException)
+        {
+            // An unreadable journal offers no restore rather than a wrong one.
+            return new HashSet<string>();
+        }
+    }
+
+    private async Task RunAsync(string settingId, Func<TuningApplier, TuningActionResult> action)
+    {
+        if (_applier is null || IsLoading)
+        {
+            return;
+        }
+
+        IsLoading = true;
+        var result = await Task.Run(() => action(_applier)).ConfigureAwait(false);
+        _dispatcher.Post(() =>
+        {
+            _outcomes[settingId] = result.Outcome;
+            IsLoading = false;
+            _ = RefreshAsync();
+        });
     }
 
     private void Apply(TuningInventory? inventory)
@@ -164,6 +222,8 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
         Rows.Clear();
         foreach (var row in _inventory?.Rows ?? [])
         {
+            var setting = row.Setting;
+            TuningActionOutcome? outcome = _outcomes.TryGetValue(setting.Id, out var last) ? last : null;
             Rows.Add(new WindowsTuningRowViewModel(
                 Text[row.Setting.TitleKey],
                 Text[row.Setting.ExplanationKey],
@@ -175,7 +235,19 @@ public sealed class WindowsTuningViewModel : StepViewModelBase
                 row.Status == TuningStatus.AlreadySet,
                 row.Status == TuningStatus.ManagedByOrganization,
                 row.Setting.Restart != TuningRestart.None,
-                row.UnknownReasonKey is { } reason ? Text[reason] : string.Empty));
+                row.UnknownReasonKey is { } reason ? Text[reason] : string.Empty)
+            {
+                ApplyCommand = _applier is not null && !IsOrganisationManaged && row.Status == TuningStatus.Differs && TuningApplier.IsWritable(setting)
+                    ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Apply(setting)), () => !IsLoading)
+                    : null,
+                RestoreCommand = _applier is not null && _applied.Contains(setting.Id)
+                    ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id)), () => !IsLoading)
+                    : null,
+                RestoreAnywayCommand = _applier is not null && _applied.Contains(setting.Id) && outcome == TuningActionOutcome.Drifted
+                    ? new RelayCommand(() => _ = RunAsync(setting.Id, applier => applier.Restore(setting.Id, overwriteDrift: true)), () => !IsLoading)
+                    : null,
+                OutcomeText = outcome is { } done ? Text["Tuning.Outcome." + done] : string.Empty
+            });
         }
 
         Startup.Clear();
