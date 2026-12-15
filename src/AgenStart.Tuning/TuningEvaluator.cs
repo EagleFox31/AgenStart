@@ -50,7 +50,8 @@ public static class TuningEvaluator
         UserProfile profile,
         MachineTierAssessment tier,
         int? windowsBuild,
-        ITuningStateReader reader)
+        ITuningStateReader reader,
+        IReadOnlyCollection<TuningJournalEntry>? machineJournal = null)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         ArgumentNullException.ThrowIfNull(tier);
@@ -72,7 +73,7 @@ public static class TuningEvaluator
                 continue;
             }
 
-            var (status, unknownReason) = Assess(setting, reader, startup);
+            var (status, unknownReason) = Assess(setting, reader, startup, machineJournal);
             rows.Add(new TuningRow(
                 setting,
                 status,
@@ -85,20 +86,22 @@ public static class TuningEvaluator
         return new TuningInventory(tier, reader.IsDomainJoined(), rows, reader.IsMdmEnrolled(), startup);
     }
 
-    public static TuningStatus Status(TuningSetting setting, ITuningStateReader reader)
+    /// <param name="machineJournal">The machine journal: a policy it records with the value still in place is AgenStart's own, not the organization's.</param>
+    public static TuningStatus Status(TuningSetting setting, ITuningStateReader reader, IReadOnlyCollection<TuningJournalEntry>? machineJournal = null)
     {
         ArgumentNullException.ThrowIfNull(setting);
         ArgumentNullException.ThrowIfNull(reader);
         var startup = setting.Targets.Any(target => target.Mechanism == TuningMechanism.StartupApproval) ? reader.ReadStartupEntries() : null;
-        return Assess(setting, reader, startup).Status;
+        return Assess(setting, reader, startup, machineJournal).Status;
     }
 
     private static (TuningStatus Status, string? UnknownReason) Assess(
         TuningSetting setting,
         ITuningStateReader reader,
-        IReadOnlyList<StartupEntry>? startup)
+        IReadOnlyList<StartupEntry>? startup,
+        IReadOnlyCollection<TuningJournalEntry>? machineJournal)
     {
-        var states = setting.Targets.Select(target => Status(target, reader, startup)).ToArray();
+        var states = setting.Targets.Select(target => Status(setting.Id, target, reader, startup, machineJournal)).ToArray();
         if (states.All(state => state.Status == TuningStatus.Guide))
         {
             return (TuningStatus.Guide, null);
@@ -126,9 +129,11 @@ public static class TuningEvaluator
     private const string MdmPolicyRoot = @"SOFTWARE\Microsoft\PolicyManager\current\device\";
 
     private static (TuningStatus Status, string? UnknownReason) Status(
+        string settingId,
         TuningTarget target,
         ITuningStateReader reader,
-        IReadOnlyList<StartupEntry>? startup)
+        IReadOnlyList<StartupEntry>? startup,
+        IReadOnlyCollection<TuningJournalEntry>? machineJournal)
     {
         // A device-management (MDM) policy mirrors Group Policy: present means someone else governs the setting.
         if (target.MdmArea is not null
@@ -148,11 +153,14 @@ public static class TuningEvaluator
                     _ => (TuningStatus.Unknown, "Tuning.Unknown.RegistryUnreadable")
                 };
             case TuningMechanism.PolicyValue:
-                // In P1 AgenStart has written nothing, so any policy present was set by someone else (design §7.3).
-                return reader.ReadRegistryValue(target.Hive!.Value, target.Path!, target.ValueName!).Status switch
+                // A present policy is someone else's unless the machine journal shows AgenStart wrote this very value (design §7.3).
+                return reader.ReadRegistryValue(target.Hive!.Value, target.Path!, target.ValueName!) switch
                 {
-                    RegistryReadStatus.Present => (TuningStatus.ManagedByOrganization, null),
-                    RegistryReadStatus.Absent => (TuningStatus.Differs, null),
+                    { Status: RegistryReadStatus.Present, DWord: { } value } when machineJournal is not null
+                        && TuningApplier.Owns(machineJournal, settingId, target, value.ToString(CultureInfo.InvariantCulture))
+                        => (Compare(value.ToString(CultureInfo.InvariantCulture), target.Desired), null),
+                    { Status: RegistryReadStatus.Present } => (TuningStatus.ManagedByOrganization, null),
+                    { Status: RegistryReadStatus.Absent } => (TuningStatus.Differs, null),
                     _ => (TuningStatus.Unknown, "Tuning.Unknown.RegistryUnreadable")
                 };
             case TuningMechanism.SystemParameter:

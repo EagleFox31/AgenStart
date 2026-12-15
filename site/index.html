@@ -557,6 +557,17 @@
           <a class="button button-ghost light-ghost" href="https://github.com/EagleFox31/AgenStart">View on GitHub ↗</a>
         </div>
         <p class="release-note" data-release-note>Windows 10/11 x64 · release details fetched from GitHub</p>
+        <details class="smartscreen-help">
+          <summary>If Windows protected your PC</summary>
+          <p>AgenStart is not code-signed yet, so Microsoft Defender SmartScreen warns about it. The warning means Windows does not know the file yet, not that the file is harmful.</p>
+          <ol>
+            <li>Download AgenStart only from this page or from the GitHub releases page.</li>
+            <li>Optional: compare the file with the checksum published next to it in the release (the .sha256.txt file).</li>
+            <li>In the blue window, select More info, then Run anyway.</li>
+          </ol>
+          <p><code>Get-FileHash .\AgenStart-vX.Y.Z-win-x64.exe -Algorithm SHA256</code></p>
+          <p>On Windows 11, Smart App Control can block unsigned programs with no Run anyway option. AgenStart cannot get around it.</p>
+        </details>
       </div>
     </section>
   </main>

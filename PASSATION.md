@@ -494,6 +494,35 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Prévention : test déterministe `ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload` (échoue sans le correctif, dans les deux variantes) ; 40 passages de `DownloadManagerTests` sans échec.
 - Leçon : pour savoir pourquoi une opération s'est arrêtée, lire le jeton de cette opération, pas un drapeau que l'utilisateur peut changer entre-temps.
 
+## 2026-12-15 09:22 — Optimisation Windows : #135 et #137 livrées
+
+- #135 : PR #143 fusionnée. La vue registre 64 bits est forcée, le dossier machine est refusé s'il est inscriptible par les utilisateurs standard (DACL), et la restauration réécrit toujours les fonctionnalités optionnelles.
+- #137 : PR #146 fusionnée. L'assistant élevé écrit les valeurs `policy-value` HKLM. Une stratégie présente reste « gérée par l'organisation » sauf si le journal machine prouve qu'AgenStart a écrit cette valeur précise (`TuningApplier.Owns`). Le format du journal ne change pas (`registry-value`, Original null : la restauration supprime la valeur). Une ligne posée en stratégie affiche une mention en/fr.
+- Suites vertes : Tuning 108, Desktop 183, Platform.Windows 229.
+- Reporté : les entrées de catalogue (Search, Feeds, Activity, DODownloadMode, Edge). Elles dépendent d'URL Microsoft Learn vérifiées et se feront dans une PR dédiée, où l'on décidera aussi de la présélection (`IsPreselected`) des stratégies. Restent ouvertes : #140, #139, #138, #119, #15.
+
+## 2026-12-15 09:14 — UX lot 1 : note de recherche et guide SmartScreen
+
+- Branche `feat/ux-research-smartscreen` (depuis `origin/main` e85e904).
+- Note `docs/research/2026-12-15-ux-ui-cx-recommendations.md` : recommandations, sources, statut par lot, hors périmètre.
+- Guide « Windows a protégé votre PC » : README (section distribution) et site (bloc repliable dans la carte de fin, textes FR dans `app.js`). Les versions publient un `.exe.sha256.txt` (vérifié sur v0.4.1).
+- Preuves : `node --check site/app.js`, `build-assets.mjs` sans modification de `index.html`.
+- Pas de CLAUDE.md ni AGENTS.md dans le dépôt.
+- Suite : lots 2 (accessibilité), 3 (retour d'installation), 4 (clarté), une PR chacun.
+
+## 2026-12-15 09:17 — UX lot 2 : accessibilité
+
+- Branche `feat/ux-accessibility` (depuis `origin/main` e85e904).
+- `AutomationProperties.LiveSetting="Polite"` (propriété vérifiée dans Avalonia 12.1.2) sur :
+  - l'état et l'élément en cours de l'installation ;
+  - le titre et le message de fin d'analyse (Aperçu, Votre PC) ;
+  - l'avis d'erreur et le résultat de la désinstallation.
+- Cibles : les cases à cocher sans libellé passent de `MinWidth="0"` à `24` (Recommandations, Réglages). Les boutons font déjà 28 px ou plus.
+- Contraste : le gris « muted » Apple passe de #6E6E73 à #636368 (générateur et palette). Avant : 4,40:1 sur le fond SoftTeal et 3,85:1 sur Fill posé sur ce fond. Après : 5,19:1 et 4,54:1. Les palettes AgenStart, Google et Dark étaient déjà à 4,5:1 ou plus.
+- Couleur seule : rien à corriger. Les badges, les statuts « Échec » et les tuiles ont tous un texte ou une icône.
+- Bouclier : ajouté sur « Désinstaller » et sur sa confirmation quand `ShowElevationNote` est vrai. C'est le seul view-model qui connaît l'élévation.
+- Preuves : 1004 tests verts sur 7 projets. `dotnet format` Desktop propre.
+
 ## 2026-12-15 09:21 — UX lot 3 : retour d'installation
 
 - Branche `feat/ux-install-feedback` (depuis `origin/main` a02dfdf).
