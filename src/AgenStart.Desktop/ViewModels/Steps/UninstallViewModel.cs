@@ -545,6 +545,7 @@ public sealed class UninstallProgramRowViewModel : INotifyPropertyChanged
     {
         ProgramSource.WinGet => "Uninstall.Source.WinGet",
         ProgramSource.Msix => "Uninstall.Source.Msix",
+        ProgramSource.Orphan => "Uninstall.Source.Orphan",
         _ => "Uninstall.Source.Registry"
     }];
 

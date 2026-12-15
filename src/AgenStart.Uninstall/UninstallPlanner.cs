@@ -333,10 +333,10 @@ public sealed class UninstallPlanner
             }
 
             var kindToken = UninstallTokens.Kind(kind);
-            var confidence = ConfidenceScorer.Score(new ConfidenceSignals(
+            var confidence = Cap(ConfidenceScorer.Score(new ConfidenceSignals(
                 8, false, false, false, false,
                 context.PublisherKeys.Count > 0 && context.Others.Any(other => context.PublisherKeys.Contains(ProgramNameKeys.Publisher(other.Publisher))),
-                false, context.Program.Source == ProgramSource.Msix));
+                false, context.Program.Source == ProgramSource.Msix)), context);
             found.Add(new PlanItem(
                 "item:" + Hash($"{kindToken}|{target.ToUpperInvariant()}"),
                 ruleId, kind, target, null, null, false,
@@ -399,7 +399,7 @@ public sealed class UninstallPlanner
             context.PublisherKeys.Count > 0 && context.Others.Any(other => context.PublisherKeys.Contains(ProgramNameKeys.Publisher(other.Publisher))),
             !isRegistry && processes.Any(process => WindowsPath.Normalize(process.ImagePath) is { } image && WindowsPath.IsSameOrUnder(image, candidate.Target)),
             context.Program.Source == ProgramSource.Msix);
-        var confidence = ConfidenceScorer.Score(signals);
+        var confidence = Cap(ConfidenceScorer.Score(signals), context);
 
         var dataClass = candidate.DataClass;
         if (!isRegistry && (context.Policy.IsUserData(candidate.Target) || measure.HasCloudPlaceholders))
@@ -425,6 +425,9 @@ public sealed class UninstallPlanner
             ConfidenceScorer.IsPreselected(confidence, dataClass),
             requiresElevation);
     }
+
+    private static ConfidenceScore Cap(ConfidenceScore confidence, PlanContext context) =>
+        context.Program.Source == ProgramSource.Orphan ? ConfidenceScorer.CapForOrphan(confidence) : confidence;
 
     private bool IsShared(Candidate candidate, PlanContext context)
     {

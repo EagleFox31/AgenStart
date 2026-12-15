@@ -10,7 +10,10 @@ public enum ProgramSource
 {
     Registry = 1,
     WinGet = 2,
-    Msix = 3
+    Msix = 3,
+
+    /// <summary>A folder under Program Files that no installed program claims (P6b): no uninstaller.</summary>
+    Orphan = 4
 }
 
 public enum InstallerKind

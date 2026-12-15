@@ -631,6 +631,7 @@
   <x:String x:Key="Uninstall.Sort.Size">Taille</x:String>
   <x:String x:Key="Uninstall.SortBy">Trier par</x:String>
   <x:String x:Key="Uninstall.Source.Msix">MSIX</x:String>
+  <x:String x:Key="Uninstall.Source.Orphan">Dossier sans désinstalleur</x:String>
   <x:String x:Key="Uninstall.Source.Registry">Registre</x:String>
   <x:String x:Key="Uninstall.Source.WinGet">winget</x:String>
   <x:String x:Key="Uninstall.Subtitle">Programmes installés sur ce PC, tels que Windows les liste.</x:String>
