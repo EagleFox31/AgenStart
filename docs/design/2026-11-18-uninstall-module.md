@@ -164,7 +164,7 @@ Ce dossier est calqué sur `Installation/`.
 
 ### Stratégie officielle (par priorité)
 
-1. **winget**, si le programme est corrélé à un paquet (collecteur `winget export` existant).
+1. **winget**, si le programme est corrélé à un paquet : `winget list --source winget --details` donne, pour chaque paquet, la clé d'entrée qu'il possède (« Local Identifier » `ARP\<Machine|User>\<X64|X86>\<clé>`) ; une clé revendiquée par un seul paquet reçoit son identifiant (#173 ; seulement quand la désinstallation expérimentale est active, car cette lecture lance un processus), sinon la commande de l'éditeur reste en place.
 2. **MSI** : `msiexec /x {GUID} /qn /norestart`, avec élévation pour la portée machine.
 3. **`QuietUninstallString`**.
 4. **Drapeaux selon le type d'installeur** :
@@ -387,7 +387,7 @@ Chaque phase doit passer :
 - **Livrables :**
   - extraction de `UninstallRegistryReader` ;
   - `IInstalledProgramInventory` ;
-  - corrélation winget ;
+  - corrélation winget (livrée par #173) ;
   - onglet et liste.
 - **Critères d'acceptation :**
   - les tests `InstalledSoftwareInventoryTests` existants restent verts ;
