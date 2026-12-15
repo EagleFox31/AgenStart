@@ -24,6 +24,10 @@ public interface ITuningStateWriter
     void SetServiceStartType(string service, string startType) =>
         throw new NotSupportedException("Service start types need the elevated helper.");
 
+    /// <summary>Machine scope only: <paramref name="path"/> passed <see cref="ScheduledTaskTuning.IsSafePath"/>.</summary>
+    void SetScheduledTaskEnabled(string path, bool enabled) =>
+        throw new NotSupportedException("Scheduled tasks need the elevated helper.");
+
     void WriteRegistryBinary(RegistryHive hive, string path, string valueName, byte[] value);
 }
 
@@ -148,6 +152,8 @@ public sealed class TuningApplier(
     private const string StartupMechanism = "startup-approval";
     // Like features, the service name travels in Action.
     private const string ServiceMechanism = "service-start-type";
+    // And the task path too.
+    private const string TaskMechanism = "scheduled-task";
 
     // The flags Task Manager writes; the eight bytes after the first four hold the time it was turned off, zero here.
     private const string StartupDisabled = "030000000000000000000000";
@@ -175,6 +181,8 @@ public sealed class TuningApplier(
                 && target.Desired is "enabled" or "disabled"
                 || target.Mechanism == TuningMechanism.ServiceStartType && ServiceTuning.IsSafeName(target.Service)
                 && ServiceTuning.StartTypes.Contains(target.Desired)
+                || target.Mechanism == TuningMechanism.ScheduledTask && ScheduledTaskTuning.IsSafePath(target.Task)
+                && target.Desired is "enabled" or "disabled"
                 || StartupTuning.IsApprovalTarget(target, RegistryHive.LocalMachine)));
 
     public IReadOnlySet<string> AppliedSettingIds()
@@ -332,7 +340,7 @@ public sealed class TuningApplier(
     private static string Normalise(TuningTarget target) => target.Mechanism switch
     {
         TuningMechanism.SystemParameter => bool.Parse(target.Desired) ? "true" : "false",
-        TuningMechanism.OptionalFeature or TuningMechanism.ServiceStartType => target.Desired,
+        TuningMechanism.OptionalFeature or TuningMechanism.ServiceStartType or TuningMechanism.ScheduledTask => target.Desired,
         TuningMechanism.StartupApproval => target.Desired == "disabled" ? StartupDisabled : StartupEnabled,
         _ => uint.Parse(target.Desired, NumberStyles.None, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)
     };
@@ -347,6 +355,7 @@ public sealed class TuningApplier(
         TuningMechanism.SystemParameter => new(settingId, ParameterMechanism, null, null, null, target.Action, original, Normalise(target)),
         TuningMechanism.OptionalFeature => new(settingId, FeatureMechanism, null, null, null, target.Feature, original, Normalise(target)),
         TuningMechanism.ServiceStartType => new(settingId, ServiceMechanism, null, null, null, target.Service, original, Normalise(target)),
+        TuningMechanism.ScheduledTask => new(settingId, TaskMechanism, null, null, null, target.Task, original, Normalise(target)),
         TuningMechanism.StartupApproval => new(settingId, StartupMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target)),
         _ => new(settingId, RegistryMechanism, HiveName(target.Hive!.Value), target.Path, target.ValueName, null, original, Normalise(target))
     };
@@ -378,6 +387,7 @@ public sealed class TuningApplier(
         TuningMechanism.SystemParameter => ReadParameter(target.Action!),
         TuningMechanism.OptionalFeature => ReadFeature(target.Feature!),
         TuningMechanism.ServiceStartType => ReadService(target.Service!),
+        TuningMechanism.ScheduledTask => ReadTask(target.Task!),
         TuningMechanism.StartupApproval => ReadBinary(target.Hive!.Value, target.Path!, target.ValueName!),
         _ => ReadRegistry(target.Hive!.Value, target.Path!, target.ValueName!)
     };
@@ -387,6 +397,7 @@ public sealed class TuningApplier(
         ParameterMechanism => ReadParameter(entry.Action!),
         FeatureMechanism when scope == TuningScope.Machine => ReadFeature(entry.Action!),
         ServiceMechanism when scope == TuningScope.Machine => ReadService(entry.Action!),
+        TaskMechanism when scope == TuningScope.Machine => ReadTask(entry.Action!),
         RegistryMechanism => ReadRegistry(EntryHive(entry), entry.Path!, entry.ValueName!),
         StartupMechanism => ReadBinary(EntryHive(entry), entry.Path!, entry.ValueName!),
         _ => throw new InvalidDataException($"Unknown journal entry '{entry.Mechanism}'.")
@@ -409,6 +420,9 @@ public sealed class TuningApplier(
         ServiceTuning.Read(reader, service) is { Status: RegistryReadStatus.Present, StartType: { } startType }
             ? (startType, false)
             : (null, true);
+
+    private (string? Text, bool Unreadable) ReadTask(string path) =>
+        ScheduledTaskTuning.Read(reader, path) is { } state ? (state, false) : (null, true);
 
     private (string? Text, bool Unreadable) ReadRegistry(RegistryHive hive, string path, string valueName)
     {
@@ -448,6 +462,10 @@ public sealed class TuningApplier(
         {
             writer.SetServiceStartType(target.Service!, value);
         }
+        else if (target.Mechanism == TuningMechanism.ScheduledTask)
+        {
+            writer.SetScheduledTaskEnabled(target.Task!, value == "enabled");
+        }
         else
         {
             writer.WriteRegistryDword(target.Hive!.Value, target.Path!, target.ValueName!, uint.Parse(value, CultureInfo.InvariantCulture));
@@ -467,6 +485,10 @@ public sealed class TuningApplier(
         else if (entry.Mechanism == ServiceMechanism)
         {
             writer.SetServiceStartType(entry.Action!, value ?? throw new InvalidDataException("A service start type is never absent."));
+        }
+        else if (entry.Mechanism == TaskMechanism)
+        {
+            writer.SetScheduledTaskEnabled(entry.Action!, value == "enabled");
         }
         else if (value is null)
         {

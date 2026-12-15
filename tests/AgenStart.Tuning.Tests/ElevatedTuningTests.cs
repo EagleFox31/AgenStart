@@ -59,6 +59,15 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
         state.Registry[key + @"\DelayedAutostart"] = RegistryRead.Dword(startType == "delayed-automatic" ? 1u : 0u);
     }
 
+    public List<string> TaskCalls { get; } = [];
+
+    public void SetScheduledTaskEnabled(string path, bool enabled)
+    {
+        Touch(RegistryHive.LocalMachine);
+        TaskCalls.Add(path);
+        state.Tasks[path] = enabled ? ScheduledTaskState.Enabled : ScheduledTaskState.Disabled;
+    }
+
     private void Touch(RegistryHive hive)
     {
         Assert.Equal(RegistryHive.LocalMachine, hive);

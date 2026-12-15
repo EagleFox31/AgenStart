@@ -1,9 +1,9 @@
-# ADR-0009: Windows tuning — service start type mechanism
+# ADR-0009: Windows tuning — service start type and scheduled task mechanisms
 
 - Status: Proposed
 - Date: 2026-12-15
 - Decision owners: AgenStudio / AgenStart
-- Related: ADR-0008, `docs/design/2026-12-15-windows-tuning-candidates.md`, issue #138
+- Related: ADR-0008, `docs/design/2026-12-15-windows-tuning-candidates.md`, issues #138 and #139
 
 ## Context
 
@@ -48,3 +48,26 @@ busy. Setting these two services to `disabled` is a well-known and reversible re
   keeps running until then.
 - `sc config start= auto` may leave a `DelayedAutostart` flag behind. The read after the write
   detects this: the write is reported as failed rather than silently accepted.
+
+## Amendment (issue #139): scheduled task mechanism
+
+1. Add a `scheduled-task` mechanism. A target names one task by its full path (`task`, such as
+   `\Microsoft\Windows\Feedback\Siuf\DmClient`: segments of ASCII letters, digits, spaces and
+   `-_.`, no `..`, at most 260 characters) and a desired state, `enabled` or `disabled`.
+2. **Read**: CIM `MSFT_ScheduledTask` in `root\Microsoft\Windows\TaskScheduler`, by `TaskPath`
+   and `TaskName`, with no elevation. A task that is absent reads as `disabled`: it never runs,
+   so there is nothing to write and nothing is journaled.
+3. **Write**: only the elevated machine-scope writer, through
+   `%SystemRoot%\System32\schtasks.exe /Change /TN <path> /ENABLE|/DISABLE` (documented by
+   Microsoft). The path is passed as one argument and is checked again before the call.
+4. **Reversal**: the journal records each task that was enabled before the first write, and only
+   those. Restore turns exactly those tasks back on. A task has two states, so it cannot drift:
+   one already back on needs no write. A task removed after the change makes the restore fail
+   at `schtasks`, and its journal entry is kept.
+5. **Safety floor**: task paths go through the same fragments as registry paths
+   (`\Windows Defender`, `WindowsUpdate`, `\UpdateOrchestrator`, `\WaaSMedic`, `\SystemRestore`,
+   `BitLocker`, `\DeviceGuard`…), so no catalogue entry may target those task folders.
+6. One setting ships, `privacy.telemetry-tasks`, optional for every profile. It covers the
+   Customer Experience Improvement Program (`Consolidator`, `UsbCeip`), Application Experience
+   (`Microsoft Compatibility Appraiser`, `Microsoft Compatibility Appraiser Exp`,
+   `ProgramDataUpdater`) and `Feedback\Siuf` (`DmClient`, `DmClientOnScenarioDownload`).

@@ -12,7 +12,8 @@ public enum TuningMechanism
     OptionalFeature,
     PowerScheme,
     Guide,
-    ServiceStartType
+    ServiceStartType,
+    ScheduledTask
 }
 
 public enum TuningRisk
@@ -68,7 +69,8 @@ public sealed record TuningTarget(
     string? Url = null,
     string? MdmArea = null,
     string? MdmPolicy = null,
-    string? Service = null);
+    string? Service = null,
+    string? Task = null);
 
 public sealed record TuningRecommendation(UserProfile Profile, RecommendationLevel Level, string ReasonKey);
 

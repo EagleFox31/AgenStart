@@ -83,7 +83,7 @@
       "required": ["method"],
       "properties": {
         "method": {
-          "enum": ["registry-value", "policy-value", "system-parameter", "startup-approval", "optional-feature", "power-scheme", "guide", "service-start-type"]
+          "enum": ["registry-value", "policy-value", "system-parameter", "startup-approval", "optional-feature", "power-scheme", "guide", "service-start-type", "scheduled-task"]
         },
         "hive": { "enum": ["HKCU", "HKLM"] },
         "path": { "type": "string", "minLength": 1 },
@@ -92,6 +92,7 @@
         "action": { "type": "string", "pattern": "^SPI_SET[A-Z]+$" },
         "feature": { "type": "string", "minLength": 1 },
         "service": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,256}$" },
+        "task": { "type": "string", "pattern": "^(\\\\[A-Za-z0-9 ._-]+)+$", "maxLength": 260 },
         "url": { "type": "string", "pattern": "^(https://|ms-settings:)" },
         "desired": { "type": ["integer", "boolean", "string"] },
         "source": { "$ref": "#/$defs/source" },
