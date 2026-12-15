@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="How AgenStart usage statistics work: opt-in, what is sent, what is published, how long it is kept and how to delete it." />
+  <link rel="canonical" href="https://agenstart.trigenys.com/privacy.html" />
+  <title>AgenStart — Privacy and usage statistics</title>
+  <link rel="icon" type="image/x-icon" href="./assets/generated-brand/favicon.ico" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="privacy-page" id="main">
+    <p><a class="text-link" href="./">← AgenStart</a></p>
+    <h1>Privacy and usage statistics</h1>
+    <p>AgenStart works without sending anything. Usage statistics are off until you turn them on, and you can turn them off again at any time in the settings.</p>
+
+    <h2>What is sent, only after you opt in</h2>
+    <ul>
+      <li>A random installation id. It is not derived from your hardware and is replaced when you opt out or clear your data.</li>
+      <li>The AgenStart version, Windows 10 or 11, and the processor architecture.</li>
+      <li>Once: the PC maker from a fixed list, laptop or desktop, a memory range, SSD or HDD, integrated or dedicated graphics. Never the model name or serial number.</li>
+      <li>Which profile you picked, which catalogue apps installed or failed, and the kind of failure.</li>
+      <li>The date of each event, never the time.</li>
+    </ul>
+    <p>Nothing else: no file names, no logs, no browser history, no account, no MAC address. Before you agree, AgenStart shows you the exact data it would send.</p>
+
+    <h2>What is published</h2>
+    <p>The numbers on the home page are reported by installations that opted in, so they undercount real use. They come from daily totals only. A group smaller than 20 installations is merged into “other”, groups are never crossed with each other, and no PC breakdown is shown before 100 installations.</p>
+    <p>Download counts come from the public GitHub release counters. This site sets no analytics cookie.</p>
+
+    <h2>How long it is kept</h2>
+    <p>Events tied to the random id are deleted after 30 days. Only daily totals without any id are kept after that. Your IP address is used for rate limiting while the request is handled and is never stored.</p>
+
+    <h2>Your rights</h2>
+    <p>Under the GDPR, the random id together with the IP address seen during the request make these events pseudonymous personal data. Your consent, given by opting in, is the legal basis. Turning statistics off deletes the events already sent under your id; whatever happens, they are gone after 30 days.</p>
+    <p>Questions: <a href="https://github.com/EagleFox31/AgenStart/issues">open an issue on GitHub</a>.</p>
+  </main>
+</body>
+</html>
