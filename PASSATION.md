@@ -493,3 +493,12 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Correctif : `InstallationOrchestrator` teste `attempt.IsCancellationRequested` (seule la pause annule ce jeton, hors annulation de l'appelant).
 - Prévention : test déterministe `ResumeBeforeThePausedAttemptReturns_StillRestartsTheDownload` (échoue sans le correctif, dans les deux variantes) ; 40 passages de `DownloadManagerTests` sans échec.
 - Leçon : pour savoir pourquoi une opération s'est arrêtée, lire le jeton de cette opération, pas un drapeau que l'utilisateur peut changer entre-temps.
+
+## 2026-12-15 09:14 — UX lot 1 : note de recherche et guide SmartScreen
+
+- Branche `feat/ux-research-smartscreen` (depuis `origin/main` e85e904).
+- Note `docs/research/2026-12-15-ux-ui-cx-recommendations.md` : recommandations, sources, statut par lot, hors périmètre.
+- Guide « Windows a protégé votre PC » : README (section distribution) et site (bloc repliable dans la carte de fin, textes FR dans `app.js`). Les versions publient un `.exe.sha256.txt` (vérifié sur v0.4.1).
+- Preuves : `node --check site/app.js`, `build-assets.mjs` sans modification de `index.html`.
+- Pas de CLAUDE.md ni AGENTS.md dans le dépôt.
+- Suite : lots 2 (accessibilité), 3 (retour d'installation), 4 (clarté), une PR chacun.
