@@ -64,5 +64,6 @@ test("src/allowlist.js is in sync with docs/product/telemetry-allowlist.json", a
   const { readFileSync } = await import("node:fs");
   const { render } = await import("../scripts/sync-allowlist.mjs");
   const json = JSON.parse(readFileSync(new URL("../../docs/product/telemetry-allowlist.json", import.meta.url), "utf8"));
-  assert.equal(readFileSync(new URL("../src/allowlist.js", import.meta.url), "utf8"), render(json), "run npm run sync-allowlist");
+  const lf = (text) => text.replace(/\r\n/g, "\n"); // git may check out either line ending
+  assert.equal(lf(readFileSync(new URL("../src/allowlist.js", import.meta.url), "utf8")), lf(render(json)), "run npm run sync-allowlist");
 });
