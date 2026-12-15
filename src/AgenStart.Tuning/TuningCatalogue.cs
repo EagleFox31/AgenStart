@@ -11,7 +11,8 @@ public enum TuningMechanism
     StartupApproval,
     OptionalFeature,
     PowerScheme,
-    Guide
+    Guide,
+    ServiceStartType
 }
 
 public enum TuningRisk
@@ -66,11 +67,13 @@ public sealed record TuningTarget(
     string? Feature = null,
     string? Url = null,
     string? MdmArea = null,
-    string? MdmPolicy = null);
+    string? MdmPolicy = null,
+    string? Service = null);
 
 public sealed record TuningRecommendation(UserProfile Profile, RecommendationLevel Level, string ReasonKey);
 
-public sealed record TuningApplicability(int? MinBuild, bool RequiresVirtualization);
+/// <param name="RequiresHardDisk">Only when the system drive is a hard disk (#138: SysMain, Windows Search).</param>
+public sealed record TuningApplicability(int? MinBuild, bool RequiresVirtualization, bool RequiresHardDisk = false);
 
 public sealed record TuningSetting(
     string Id,

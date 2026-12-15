@@ -405,6 +405,10 @@
   <x:String x:Key="Tuning.Setting.LongPaths.Title">Allow long file paths</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Explanation">Turns off taskbar animations, the translucent selection box, desktop icon label shadows and Peek. Takes effect after you sign out.</x:String>
   <x:String x:Key="Tuning.Setting.ShellAnimations.Title">Lighter taskbar and desktop effects</x:String>
+  <x:String x:Key="Tuning.Setting.SysMain.Explanation">Stops SysMain (Superfetch) from preloading apps at startup. On a hard disk this preloading competes with everything else for the disk. Takes effect after a restart.</x:String>
+  <x:String x:Key="Tuning.Setting.SysMain.Title">App preloading (SysMain)</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsSearch.Explanation">Stops Windows Search from indexing files in the background. Searching from Start and File Explorer still works but is slower. Takes effect after a restart.</x:String>
+  <x:String x:Key="Tuning.Setting.WindowsSearch.Title">File indexing (Windows Search)</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Explanation">Lets Microsoft use diagnostic data to personalise tips and offers.</x:String>
   <x:String x:Key="Tuning.Setting.TailoredExperiences.Title">Tailored experiences</x:String>
   <x:String x:Key="Tuning.Setting.Transparency.Explanation">Makes the taskbar, Start and windows opaque, which saves graphics work.</x:String>
@@ -443,6 +447,7 @@
   <x:String x:Key="Tuning.Unknown.RegistryUnreadable">Windows refused to read this registry value without administrator rights.</x:String>
   <x:String x:Key="Tuning.Unknown.ParameterUnreadable">Windows did not answer the request for this display setting.</x:String>
   <x:String x:Key="Tuning.Unknown.FeatureUnreadable">The Windows features service (WMI) did not answer: it may be stopped or blocked.</x:String>
+  <x:String x:Key="Tuning.Unknown.ServiceUnreadable">The start type of this Windows service could not be read.</x:String>
   <x:String x:Key="Tuning.Unknown.PowerSchemeUnreadable">Windows did not report the active power plan.</x:String>
   <x:String x:Key="Tuning.Unknown.StartupUnreadable">No startup location could be read.</x:String>
   <x:String x:Key="Tuning.Tier.Modest">Your PC is modest: a few lighter settings can make it feel faster.</x:String>

@@ -14,6 +14,9 @@ public static class TuningSafetyFloor
         (@"\Microsoft Antimalware", "Defender"),
         (@"\Services\WinDefend", "Defender"),
         (@"\Services\Sense", "Defender"),
+        (@"\Services\WdNisSvc", "Defender"),
+        (@"\Services\SecurityHealthService", "Defender"),
+        (@"\Services\wscsvc", "Defender"),
         (@"WindowsUpdate", "Windows Update"),
         (@"\Services\wuauserv", "Windows Update"),
         (@"\Services\UsoSvc", "Windows Update"),
@@ -58,7 +61,10 @@ public static class TuningSafetyFloor
             case TuningMechanism.RegistryValue:
             case TuningMechanism.PolicyValue:
             case TuningMechanism.StartupApproval:
-                var full = $@"\{target.Path}\{target.ValueName}";
+            case TuningMechanism.ServiceStartType:
+                var full = target.Mechanism == TuningMechanism.ServiceStartType
+                    ? $@"\{ServiceTuning.KeyPath(target.Service ?? string.Empty)}\Start"
+                    : $@"\{target.Path}\{target.ValueName}";
                 return RegistryFragments
                     .Where(rule => full.Contains(rule.Fragment, StringComparison.OrdinalIgnoreCase))
                     .Select(rule => rule.Area)

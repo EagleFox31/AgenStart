@@ -26,6 +26,30 @@ public sealed class MachineTuningTests
     }
 
     [Fact]
+    [SupportedOSPlatform("windows")]
+    public void User_scope_writer_refuses_a_service_start_type_before_running_anything()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Windows only");
+        Assert.Throws<NotSupportedException>(() => new WindowsTuningStateWriter().SetServiceStartType("SysMain", "disabled"));
+    }
+
+    [Theory]
+    [InlineData("automatic", "auto")]
+    [InlineData("delayed-automatic", "delayed-auto")]
+    [InlineData("manual", "demand")]
+    [InlineData("disabled", "disabled")]
+    public void Service_control_arguments_map_each_start_type(string startType, string expected) =>
+        Assert.Equal(["config", "SysMain", "start=", expected], WindowsTuningStateWriter.ServiceControlArguments("SysMain", startType));
+
+    [Theory]
+    [InlineData("SysMain start= boot", "disabled")]
+    [InlineData("a\"b", "disabled")]
+    [InlineData("", "disabled")]
+    [InlineData("SysMain", "boot")]
+    public void An_unsafe_service_or_start_type_never_reaches_sc(string service, string startType) =>
+        Assert.Throws<ArgumentException>(() => WindowsTuningStateWriter.ServiceControlArguments(service, startType));
+
+    [Fact]
     public void Dism_arguments_enable_with_parents_and_never_restart()
     {
         Assert.Equal(["/Online", "/Enable-Feature", "/FeatureName:Microsoft-Windows-Subsystem-Linux", "/All", "/NoRestart", "/Quiet"],

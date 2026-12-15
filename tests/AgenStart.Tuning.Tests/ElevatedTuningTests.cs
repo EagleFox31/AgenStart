@@ -51,6 +51,14 @@ internal sealed class FakeMachineWriter(FakeTuningReader state) : ITuningStateWr
         state.Features[feature] = enabled ? OptionalFeatureState.Enabled : OptionalFeatureState.Disabled;
     }
 
+    public void SetServiceStartType(string service, string startType)
+    {
+        Touch(RegistryHive.LocalMachine);
+        var key = ServiceTuning.KeyPath(service);
+        state.Registry[key + @"\Start"] = RegistryRead.Dword(startType switch { "manual" => 3u, "disabled" => 4u, _ => 2u });
+        state.Registry[key + @"\DelayedAutostart"] = RegistryRead.Dword(startType == "delayed-automatic" ? 1u : 0u);
+    }
+
     private void Touch(RegistryHive hive)
     {
         Assert.Equal(RegistryHive.LocalMachine, hive);
