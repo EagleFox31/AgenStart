@@ -65,6 +65,15 @@
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="steps:UninstallProgramRowViewModel">
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14" Margin="2,4">
+                    <Grid.ContextMenu>
+                      <ContextMenu>
+                        <MenuItem Header="{DynamicResource Uninstall.Plan.Prepare}" Click="OnPreparePlanClick" />
+                        <Separator />
+                        <MenuItem Header="{DynamicResource Uninstall.Menu.OpenFolder}" Click="OnOpenFolderClick" IsEnabled="{Binding HasInstallFolder}" />
+                        <MenuItem Header="{DynamicResource Uninstall.Menu.CopyName}" Click="OnCopyNameClick" />
+                        <MenuItem Header="{DynamicResource Uninstall.Menu.SearchOnline}" Click="OnSearchOnlineClick" />
+                      </ContextMenu>
+                    </Grid.ContextMenu>
                     <StackPanel>
                       <TextBlock Classes="rowTitle" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Classes="rowHint" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />

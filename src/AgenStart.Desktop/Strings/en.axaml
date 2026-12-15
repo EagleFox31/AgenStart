@@ -342,6 +342,9 @@
   <x:String x:Key="Uninstall.Plan.Kind.Shortcut">Shortcut</x:String>
   <x:String x:Key="Uninstall.Plan.LargeSelection">This selection is large. Review it carefully before any future clean-up.</x:String>
   <x:String x:Key="Uninstall.Plan.Leftovers">Leftovers found</x:String>
+  <x:String x:Key="Uninstall.Menu.CopyName">Copy name</x:String>
+  <x:String x:Key="Uninstall.Menu.OpenFolder">Open install folder</x:String>
+  <x:String x:Key="Uninstall.Menu.SearchOnline">Search online</x:String>
   <x:String x:Key="Uninstall.Plan.LowConfidence.One">{0} uncertain item is only listed in the export.</x:String>
   <x:String x:Key="Uninstall.Plan.LowConfidence.Other">{0} uncertain items are only listed in the export.</x:String>
   <x:String x:Key="Uninstall.Plan.NeedsAdmin">Admin</x:String>

@@ -520,6 +520,8 @@ public sealed class UninstallProgramRowViewModel : INotifyPropertyChanged
 
     public string InstallLocation => Program.InstallLocation ?? _text["Common.Unknown"];
 
+    public bool HasInstallFolder => !string.IsNullOrWhiteSpace(Program.InstallLocation);
+
     /// <summary>Publisher and version on one line under the name in the list.</summary>
     public string Caption => string.Join(" · ", new[] { Program.Publisher, Program.Version }.Where(part => !string.IsNullOrWhiteSpace(part)));
 
