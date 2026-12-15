@@ -13,7 +13,7 @@
       <TextBlock Classes="sectionHeader" Text="{DynamicResource Settings.General}" />
       <Border Classes="group">
         <StackPanel>
-          <Border Classes="row">
+          <Border x:Name="AnalyzeOnStartupRow" Classes="row">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE9D9;" /></Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -23,7 +23,7 @@
               <CheckBox Grid.Column="2" IsChecked="{Binding AnalyzeOnStartup, Mode=TwoWay}" VerticalAlignment="Center" MinWidth="24" />
             </Grid>
           </Border>
-          <Border Classes="row">
+          <Border x:Name="ThemeRow" Classes="row">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE790;" /></Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -33,7 +33,7 @@
               <ComboBox Grid.Column="2" MinWidth="170" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding Theme, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource Settings.Theme}" />
             </Grid>
           </Border>
-          <Border Classes="row">
+          <Border x:Name="LanguageRow" Classes="row">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE775;" /></Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -119,7 +119,7 @@
               <CheckBox Grid.Column="2" IsChecked="False" IsEnabled="{Binding TelemetryAvailable}" VerticalAlignment="Center" MinWidth="24" />
             </Grid>
           </Border>
-          <Border Classes="row">
+          <Border x:Name="ClearDataRow" Classes="row">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
               <Border Classes="iconTile"><TextBlock Classes="glyph" Text="&#xE74D;" /></Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">

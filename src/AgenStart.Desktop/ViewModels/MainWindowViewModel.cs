@@ -140,6 +140,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         Review.PropertyChanged += Step_OnPropertyChanged;
         Installation.PropertyChanged += Step_OnPropertyChanged;
         Report.PropertyChanged += Step_OnPropertyChanged;
+        Guide = new GuideViewModel(_text, OpenGuideTopic);
         _text.LanguageChanged += Text_OnLanguageChanged;
         RefreshTabs();
     }
@@ -160,6 +161,12 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
     public IReadOnlyList<NavigationTabViewModel> UtilityTabs { get; }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Raised after a guide topic opened its screen, with the control to point at.</summary>
+    public event EventHandler<string>? GuideAnchorRequested;
+
+    /// <summary>"How do I…?" help reachable from the tab bar.</summary>
+    public GuideViewModel Guide { get; }
 
     public AppStep CurrentStep
     {
@@ -208,6 +215,20 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
     /// <summary>Flow navigation decided by the app (e.g. after a scan); not gated.</summary>
     public void ShowStep(AppStep step) => CurrentStep = step;
+
+    private void OpenGuideTopic(GuideTopic topic)
+    {
+        if (!CanOpen(topic.Target))
+        {
+            return;
+        }
+
+        CurrentStep = topic.Target;
+        if (topic.Anchor is { } anchor)
+        {
+            GuideAnchorRequested?.Invoke(this, anchor);
+        }
+    }
 
     public NavigationState Navigation => new(
         Overview.HasSnapshot,
@@ -346,6 +367,8 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
         {
             tab.RefreshText();
         }
+
+        Guide.RefreshText();
     }
 
     private void Installation_OnStarting(object? sender, EventArgs e) => Report.Reset();

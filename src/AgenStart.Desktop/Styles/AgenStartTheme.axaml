@@ -223,6 +223,11 @@
     <Setter Property="BorderThickness" Value="0" />
   </Style>
 
+  <!-- Set for a moment by the in-app guide on the row it points at. -->
+  <Style Selector="Border.row.guideHighlight">
+    <Setter Property="Background" Value="{DynamicResource AgenSoftTealBrush}" />
+  </Style>
+
   <Style Selector="ContentPresenter:nth-last-child(1) > Border.row">
     <Setter Property="BorderThickness" Value="0" />
   </Style>
