@@ -232,6 +232,8 @@ public sealed partial class UninstallViewModelTests
 
         var reachable = Reachable(Assert.Single(ports.OfType<IOfficialUninstallRunner>()));
         Assert.Contains(typeof(OfficialUninstallRunner), reachable);
+        // Only this composition asks winget which package owns each entry, so its plan can uninstall through winget.
+        Assert.Contains(typeof(WinGetCorrelatedInventory), ports.OfType<IInstalledProgramInventory>().SelectMany(Reachable));
         var session = runner.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
             .Select(field => field.GetValue(runner)).OfType<Func<AgenStart.Application.Uninstallation.UninstallSession>>().Single()();
         var execution = Reachable(session);

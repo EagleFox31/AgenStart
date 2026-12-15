@@ -93,9 +93,14 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged, IDisposable
 
         // Read-only by default: the uninstall page receives read ports and the user-started plan export,
         // nothing that can uninstall, delete, launch or write to the registry. The official uninstall
-        // runner is only passed in when the experimental setting is on (see MainWindow).
+        // runner is only passed in when the experimental setting is on (see MainWindow); only then does the
+        // inventory ask winget which package owns each entry (#173), since that read starts a process.
         Uninstall = new UninstallViewModel(
-            programInventory ?? new OrphanFolderInventory(new WindowsInstalledProgramInventory(), new WindowsFileSystemProbe(), new WindowsKnownFolderResolver()),
+            programInventory ?? new OrphanFolderInventory(
+                officialUninstall is null
+                    ? new WindowsInstalledProgramInventory()
+                    : new WinGetCorrelatedInventory(new WindowsInstalledProgramInventory(), new WinGetInstalledPackageSource()),
+                new WindowsFileSystemProbe(), new WindowsKnownFolderResolver()),
             ui,
             _text,
             uninstallPlanSource ?? new UninstallPlanService(

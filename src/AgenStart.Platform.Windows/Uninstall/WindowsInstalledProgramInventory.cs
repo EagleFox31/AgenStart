@@ -5,7 +5,7 @@ namespace AgenStart.Platform.Windows.Uninstall;
 /// <summary>
 /// Installed programs from the Windows uninstall registry and, by default, the current user's packaged
 /// apps (P6a), read off the calling thread. Read-only: no registry key is opened for writing and nothing
-/// is executed. winget package ids are not correlated for registry entries (see the uninstall design, P1).
+/// is executed. winget package ids are filled in by <see cref="WinGetCorrelatedInventory"/> when the official uninstall is enabled.
 /// </summary>
 public sealed class WindowsInstalledProgramInventory : IInstalledProgramInventory
 {

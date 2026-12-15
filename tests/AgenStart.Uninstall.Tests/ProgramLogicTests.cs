@@ -148,6 +148,7 @@ public sealed class ReadPortContractTests
     [InlineData(typeof(IProcessInspector), "ListProcesses")]
     [InlineData(typeof(IUninstallPlanSource), "CreatePlanAsync")]
     [InlineData(typeof(IRunningProcessDetector), "Detect")]
+    [InlineData(typeof(IWinGetInstalledPackageSource), "ReadAsync")]
     public void ReadPortsExposeOnlyTheirReadMethod(Type port, params string[] readMethods)
     {
         var methods = port.GetMethods(BindingFlags.Public | BindingFlags.Instance).Select(method => method.Name).Order(StringComparer.Ordinal);
@@ -161,7 +162,7 @@ public sealed class ReadPortContractTests
         // P3 deliberately adds three acting ports (official uninstall, process closing, journal) and
         // one read port (Restart Manager detection); P4 adds the Recycle Bin removal port; P5 adds the registry export-then-delete port;
         // P5b adds the scheduled task / firewall rule read port and its export-then-delete port; P6a adds the
-        // packaged-app read port. Any other port is a design change.
+        // packaged-app read port; #173 adds the winget package read port. Any other port is a design change.
         var interfaces = typeof(IInstalledProgramInventory).Assembly.GetExportedTypes()
             .Where(type => type.IsInterface)
             .Select(type => type.Name)
@@ -172,7 +173,7 @@ public sealed class ReadPortContractTests
                 "IAppxPackageSource", "IFileSystemProbe", "IInstalledProgramInventory", "IKnownFolderResolver", "ILeftoverRemover", "IOfficialUninstaller",
                 "IProcessInspector", "IRegistryLeftoverRemover", "IRegistryProbe", "IRunningProcessCloser", "IRunningProcessDetector", "IShortcutResolver", "ISystemArtifactProbe",
                 "ISystemLeftoverRemover", "IUninstallJournal",
-                "IUninstallPlanSource", "IUninstallRegistrySource"
+                "IUninstallPlanSource", "IUninstallRegistrySource", "IWinGetInstalledPackageSource"
             ],
             interfaces);
     }
