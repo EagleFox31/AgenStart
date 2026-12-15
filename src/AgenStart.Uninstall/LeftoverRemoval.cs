@@ -22,6 +22,18 @@ public interface ILeftoverRemover
     Task<RecycleResult> RecycleAsync(string path, CancellationToken cancellationToken = default);
 }
 
+/// <summary>
+/// Write port for machine-scope registry keys (design P5). A key is only deleted after it was exported
+/// to a .reg backup (ADR-0005 §3); a key that is already gone comes back as <see cref="RecycleStatus.NotFound"/>.
+/// </summary>
+public interface IRegistryLeftoverRemover
+{
+    /// <summary>True only when the key was written to <paramref name="backupFile"/>.</summary>
+    Task<bool> ExportAsync(string keyPath, string backupFile, CancellationToken cancellationToken = default);
+
+    Task<RecycleResult> DeleteTreeAsync(string keyPath, CancellationToken cancellationToken = default);
+}
+
 public static class LeftoverScope
 {
     /// <summary>Files, folders and shortcuts the current user can remove without elevation. Everything else is machine scope (P5).</summary>
@@ -29,5 +41,14 @@ public static class LeftoverScope
     {
         ArgumentNullException.ThrowIfNull(item);
         return item.Kind is LeftoverKind.Directory or LeftoverKind.File or LeftoverKind.Shortcut && !item.RequiresElevation;
+    }
+
+    /// <summary>Items only the elevated helper handles (P5a): machine-wide files, folders, shortcuts and HKLM keys.</summary>
+    public static bool IsMachineScope(PlanItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.RequiresElevation
+            && item.Kind is LeftoverKind.Directory or LeftoverKind.File or LeftoverKind.Shortcut or LeftoverKind.RegistryKey
+            && (item.Kind != LeftoverKind.RegistryKey || RegistryPath.Hive(item.Target) == RegistryPath.LocalMachine);
     }
 }

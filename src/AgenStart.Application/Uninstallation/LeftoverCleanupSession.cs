@@ -12,7 +12,14 @@ public sealed record LeftoverCleanupRequest(
     IReadOnlySet<string> SelectedItemIds,
     LeftoverCleanupConsent Consent);
 
-public sealed record LeftoverItemResult(string ItemId, string Target, UninstallOutcome Outcome, string Message);
+public sealed record LeftoverItemResult(string ItemId, string Target, UninstallOutcome Outcome, string Message, string? BackupPath = null);
+
+/// <summary>User: the person's own files, Recycle Bin, no elevation (P4). Machine: the elevated helper's items, HKLM keys exported first (P5).</summary>
+public enum LeftoverScopeMode
+{
+    User = 0,
+    Machine = 1
+}
 
 public sealed record LeftoverCleanupReport(
     string SessionId,
@@ -23,7 +30,7 @@ public sealed record LeftoverCleanupReport(
     string JournalPath);
 
 /// <summary>
-/// Moves the selected user-scope leftovers of an uninstalled program to the Recycle Bin (design P4).
+/// Moves the selected leftovers of an uninstalled program to the Recycle Bin (design P4), or, in machine mode, exports then deletes HKLM keys (P5).
 /// The reviewed plan is never trusted as is: the plan is prepared again, and only items whose
 /// fingerprint has not changed since the review are acted on. That also makes a second run, or a
 /// run after an interruption, act only on what is still there.
@@ -42,14 +49,28 @@ public sealed class LeftoverCleanupSession
     private readonly ILeftoverRemover _remover;
     private readonly IUninstallJournal _journal;
     private readonly UninstallSessionOptions _options;
+    private readonly LeftoverScopeMode _mode;
+    private readonly IRegistryLeftoverRemover? _registry;
+    private readonly string? _backupDirectory;
 
     public LeftoverCleanupSession(
         IUninstallVerifier verifier,
         IUninstallPlanSource planSource,
         ILeftoverRemover remover,
         IUninstallJournal journal,
-        UninstallSessionOptions? options = null)
+        UninstallSessionOptions? options = null,
+        LeftoverScopeMode mode = LeftoverScopeMode.User,
+        IRegistryLeftoverRemover? registry = null,
+        string? backupDirectory = null)
     {
+        if (mode == LeftoverScopeMode.Machine && (registry is null || string.IsNullOrWhiteSpace(backupDirectory)))
+        {
+            throw new ArgumentException("Machine mode needs a registry remover and a backup directory.", nameof(mode));
+        }
+
+        _mode = mode;
+        _registry = registry;
+        _backupDirectory = backupDirectory;
         _verifier = verifier ?? throw new ArgumentNullException(nameof(verifier));
         _planSource = planSource ?? throw new ArgumentNullException(nameof(planSource));
         _remover = remover ?? throw new ArgumentNullException(nameof(remover));
@@ -68,10 +89,10 @@ public sealed class LeftoverCleanupSession
         // Journal writes are not cancellable: a started session always ends with its result lines.
         Task Append(UninstallJournalRecord record) => _journal.AppendAsync(record, CancellationToken.None);
 
-        async Task Record(PlanItem item, UninstallOutcome outcome, string message)
+        async Task Record(PlanItem item, UninstallOutcome outcome, string message, string? backupPath = null)
         {
-            results.Add(new LeftoverItemResult(item.ItemId, item.Target, outcome, message));
-            await Append(new ResultRecord(sessionId, Now(), item.ItemId, outcome, null, null, message)).ConfigureAwait(false);
+            results.Add(new LeftoverItemResult(item.ItemId, item.Target, outcome, message, backupPath));
+            await Append(new ResultRecord(sessionId, Now(), item.ItemId, outcome, null, backupPath, message)).ConfigureAwait(false);
         }
 
         async Task<LeftoverCleanupReport> Finish(string code)
@@ -115,9 +136,11 @@ public sealed class LeftoverCleanupSession
         var candidates = new List<PlanItem>();
         foreach (var item in selected)
         {
-            if (!LeftoverScope.IsUserScope(item))
+            if (!Accepts(item))
             {
-                await Record(item, UninstallOutcome.RejectedByPolicy, "Machine-scope items are not handled here.").ConfigureAwait(false);
+                await Record(item, UninstallOutcome.RejectedByPolicy, _mode == LeftoverScopeMode.User
+                    ? "Machine-scope items are not handled here."
+                    : "Only machine-wide items are handled with administrator rights.").ConfigureAwait(false);
             }
             else if (item.DataClass == DataClass.UserData && !request.Consent.IncludeUserData)
             {
@@ -148,7 +171,8 @@ public sealed class LeftoverCleanupSession
             else if (!string.Equals(now.Fingerprint, item.Fingerprint, StringComparison.Ordinal)
                 || (now.DataClass == DataClass.UserData && item.DataClass != DataClass.UserData)
                 || now.SizeIsPartial
-                || !LeftoverScope.IsUserScope(now))
+                || now.Kind != item.Kind
+                || !Accepts(now))
             {
                 await Record(item, UninstallOutcome.SkippedChangedSinceReview, "The item changed since it was reviewed; prepare the plan again.").ConfigureAwait(false);
             }
@@ -171,7 +195,8 @@ public sealed class LeftoverCleanupSession
             return await Finish(LargeVolumeNotApproved).ConfigureAwait(false);
         }
 
-        var tooSmall = ready.GroupBy(item => Path.GetPathRoot(item.Target) ?? item.Target, StringComparer.OrdinalIgnoreCase)
+        // Registry keys are exported, not recycled: they take no Recycle Bin room.
+        var tooSmall = ready.Where(item => item.Kind != LeftoverKind.RegistryKey).GroupBy(item => Path.GetPathRoot(item.Target) ?? item.Target, StringComparer.OrdinalIgnoreCase)
             .Any(group => _remover.RecycleCapacityBytes(group.Key) is not { } room || room < group.Sum(item => item.SizeBytes ?? 0));
         if (tooSmall)
         {
@@ -195,6 +220,18 @@ public sealed class LeftoverCleanupSession
             if (cancellationToken.IsCancellationRequested)
             {
                 await Record(item, UninstallOutcome.Cancelled, "Cancelled before this item was moved.").ConfigureAwait(false);
+                continue;
+            }
+
+            if (item.Kind == LeftoverKind.RegistryKey)
+            {
+                var (keyOutcome, keyMessage, backup) = await RemoveKey(item).ConfigureAwait(false);
+                if (keyOutcome == UninstallOutcome.ExportedAndRemoved)
+                {
+                    recycled.Add(item.Target);
+                }
+
+                await Record(item, keyOutcome, keyMessage, backup).ConfigureAwait(false);
                 continue;
             }
 
@@ -230,13 +267,48 @@ public sealed class LeftoverCleanupSession
         }
 
         return await Finish(Done).ConfigureAwait(false);
+
+        async Task<(UninstallOutcome Outcome, string Message, string? Backup)> RemoveKey(PlanItem item)
+        {
+            var backup = Path.Combine(_backupDirectory!, sessionId, item.ItemId.Replace(':', '-') + ".reg");
+            await Append(new IntentRecord(
+                sessionId, Now(), item.ItemId, UninstallTokens.Kind(item.Kind), item.Target, item.Fingerprint,
+                UninstallJournalTokens.RegistryExportDeleteStrategy, "reg.exe", ["export", item.Target, backup, "/y", "/reg:64"])).ConfigureAwait(false);
+            try
+            {
+                // ADR-0005 §3: no backup, no deletion.
+                if (!await _registry!.ExportAsync(item.Target, backup, CancellationToken.None).ConfigureAwait(false))
+                {
+                    return (UninstallOutcome.Failed, "The key could not be exported, so it was kept.", null);
+                }
+
+                var deleted = await _registry.DeleteTreeAsync(item.Target, CancellationToken.None).ConfigureAwait(false);
+                return deleted.Status switch
+                {
+                    RecycleStatus.Recycled => (UninstallOutcome.ExportedAndRemoved, deleted.Message, backup),
+                    RecycleStatus.NotFound => (UninstallOutcome.NoOp, deleted.Message, backup),
+                    _ => (UninstallOutcome.Failed, deleted.Message, backup)
+                };
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.SecurityException)
+            {
+                return (UninstallOutcome.Failed, exception.Message, null);
+            }
+        }
     }
+
+    private bool Accepts(PlanItem item) => _mode == LeftoverScopeMode.User ? LeftoverScope.IsUserScope(item) : LeftoverScope.IsMachineScope(item);
 
     private static UninstallOutcome Overall(IReadOnlyList<LeftoverItemResult> results, string code)
     {
         if (results.Any(result => result.Outcome == UninstallOutcome.Recycled))
         {
             return UninstallOutcome.Recycled;
+        }
+
+        if (results.Any(result => result.Outcome == UninstallOutcome.ExportedAndRemoved))
+        {
+            return UninstallOutcome.ExportedAndRemoved;
         }
 
         if (results.All(result => result.Outcome == UninstallOutcome.NoOp))

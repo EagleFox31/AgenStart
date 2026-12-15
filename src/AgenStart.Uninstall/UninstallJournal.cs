@@ -68,6 +68,8 @@ public static class UninstallJournalTokens
 
     public const string RecycleBinStrategy = "recycle-bin";
 
+    public const string RegistryExportDeleteStrategy = "reg-export-delete";
+
     private static readonly (UninstallOutcome Outcome, string Token)[] Outcomes =
     [
         (UninstallOutcome.Removed, "removed"),

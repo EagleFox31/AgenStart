@@ -124,8 +124,13 @@ public sealed class PathSafetyPolicy
             return SafetyVerdict.AncestorOfForbidden;
         }
 
-        if (_userProfiles is not null
-            && WindowsPath.IsStrictlyUnder(target, _userProfiles)
+        if (_userProfiles is null)
+        {
+            // Fail closed: without the profiles root, another account's files cannot be told apart.
+            return SafetyVerdict.Invalid;
+        }
+
+        if (WindowsPath.IsStrictlyUnder(target, _userProfiles)
             && !(_currentProfile is not null && WindowsPath.IsStrictlyUnder(target, _currentProfile))
             && !(_publicProfile is not null && WindowsPath.IsStrictlyUnder(target, _publicProfile)))
         {
