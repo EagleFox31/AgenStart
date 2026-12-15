@@ -674,4 +674,4 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - PR #176 fusionnée (Closes #173) : `WinGetInstalledPackageSource` lit `winget list --source winget --details --output-locale en-US` (lecture seule, ~1,3 s) ; `WinGetCorrelatedInventory` remplit `WinGetPackageId` quand une seule clé ARP (portée, vue X64/X86, nom de clé) correspond, sinon la commande éditeur reste.
 - Composée seulement avec la désinstallation expérimentale : la page par défaut reste sans processus (garde-fou Desktop inchangé, vert).
 - Tests : Uninstall 416, Platform.Windows 288, Application 124, Desktop 221 ; CI verte.
-- Prochaine étape : aucune sur ce sujet. Non vérifié : désinstallation winget réelle via lapp (interdit ici).
+- Prochaine étape : aucune sur ce sujet. Non vérifié : désinstallation winget réelle via l'app (interdit ici).
