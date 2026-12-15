@@ -145,10 +145,12 @@ public sealed class UninstallReadAdapterTests
             .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
             .ToList();
 
-        // P3 execution surface: the only files allowed to write or to start or end a process, each one
-        // limited to the matches listed. Adding a file or an API here is a deliberate, reviewed change.
+        // Execution surface (P3 uninstall, P4 Recycle Bin): the only files allowed to write, recycle, or start
+        // or end a process, each one limited to the matches listed. Adding a file or an API here is a
+        // deliberate, reviewed change. SHFileOperation stays forbidden: it deletes for good what it cannot recycle.
         var executionSurface = new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
+            ["RecycleBinRemover.cs"] = ["IFileOperation"],
             ["UninstallJournal.cs"] = ["Directory.CreateDirectory", "FileMode.Append", "FileAccess.Write"],
             ["UninstallProcessRunner.cs"] = ["ProcessStartInfo", "ShellExecute", "Process.Start"],
             ["WindowsProcessCloser.cs"] = [".Kill("]

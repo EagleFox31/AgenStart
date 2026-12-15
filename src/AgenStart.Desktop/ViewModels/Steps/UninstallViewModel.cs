@@ -424,7 +424,7 @@ public sealed class UninstallViewModel : StepViewModelBase
 
         CurrentPlan = plan is null ? null : new UninstallPlanViewModel(plan, Text);
         OfficialUninstall = CurrentPlan is not null && _officialUninstall is not null && _selectedProgram is { } selected
-            ? new OfficialUninstallViewModel(CurrentPlan, selected.Program, _officialUninstall, _dispatcher, Text, running => IsUninstalling = running)
+            ? new OfficialUninstallViewModel(CurrentPlan, selected.Program, _officialUninstall, _dispatcher, Text, running => IsUninstalling = running, _all.Select(candidate => candidate.Program).ToArray())
             : null;
         SetPlanNotice(CurrentPlan switch
         {
