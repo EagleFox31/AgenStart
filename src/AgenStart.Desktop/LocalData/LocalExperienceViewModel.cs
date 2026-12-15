@@ -246,6 +246,7 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
         int cancelledCount,
         bool requiresReboot,
         IEnumerable<SetupHistoryApplication> applications,
+        IReadOnlyList<string>? profileIds = null,
         CancellationToken cancellationToken = default)
     {
         var safeApplications = applications
@@ -272,7 +273,8 @@ public sealed class LocalExperienceViewModel : INotifyPropertyChanged, IOnboardi
             skippedCount,
             cancelledCount,
             requiresReboot,
-            safeApplications);
+            safeApplications,
+            profileIds is { Count: > 0 } ? profileIds : null);
 
         await _store.UpsertHistoryAsync(entry, cancellationToken).ConfigureAwait(true);
         await ReloadHistoryAsync(cancellationToken).ConfigureAwait(true);

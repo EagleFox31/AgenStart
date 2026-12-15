@@ -31,7 +31,8 @@ public sealed record SetupHistoryEntry(
     int SkippedCount,
     int CancelledCount,
     bool RequiresReboot,
-    IReadOnlyList<SetupHistoryApplication> Applications);
+    IReadOnlyList<SetupHistoryApplication> Applications,
+    IReadOnlyList<string>? ProfileIds = null);
 
 public sealed class LocalExperienceStore
 {

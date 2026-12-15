@@ -379,6 +379,12 @@ Branche `refactor/desktop-bind-step-viewmodels` (depuis `main` à dda5ae1).
 - Différé (LL-017) : P3 (HKLM, helper élevé, point de restauration, DISM) — dépend d'une VM jetable ; écritures plan d'alimentation / startup-approval — déclencheur : cible ajoutée au catalogue ; P4 mode machine modeste — dépend de P3.
 - Suite : phase 5 (export/import de profil) sur une branche depuis `origin/main`.
 
+## 2026-12-12 17:15 — Phase 5 : export/import de profil (LL-003)
+
+- **Fait** (branche `feat/setup-profile-export`, PR brouillon #130 vers main) : `SetupProfileSelection` (Application) remplace `ToProfileId`/`TryParseProfileId` ; export v2 `profileIds` pour toute la sélection, import v1/v2 avec alias, multi-profils et Gaming ; historique enregistre `ProfileIds` (anciens : résolus par libellé). 16 tests de round-trip. LL-003 marqué corrigé, ADR-0003 étape 4 annotée.
+- **Vérifié** : 7 suites vertes (Application 69, Catalogue 26, Desktop 144, Platform.Windows 152, Recommendations 24, Uninstall 359), format propre, publish + `--icon-smoke` exit 0 (AGENSTART_DATA_DIR temporaire).
+- **Reste** : suppression de l'enum `UserProfile`/liste radio héritée (déclencheur : prochain changement de la sélection de profils). Tuning P3 (VM jetable) et P4 (dépend de P3) — voir PR #129.
+
 ## 2026-12-12 21:02 — Windows tuning P3 (elevated machine scope) and P4 (modest machine)
 
 - Branch `feat/windows-tuning-elevated` (stacked on `feat/windows-tuning-apply`), draft PR #131. Still behind `ExperimentalWindowsTuning`.
