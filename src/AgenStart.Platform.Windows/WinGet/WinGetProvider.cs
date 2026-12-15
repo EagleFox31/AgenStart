@@ -80,6 +80,11 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
         var executable = _locator.Resolve();
         if (!executable.Found || string.IsNullOrWhiteSpace(executable.Path))
         {
+            if (_options.Catalogue is not null && OperatingSystem.IsWindows())
+            {
+                return CatalogueAvailability();
+            }
+
             return new PackageProviderAvailability(
                 OperatingSystem.IsWindows()
                     ? PackageProviderAvailabilityStatus.NotInstalled
@@ -148,6 +153,11 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
         var executable = _locator.Resolve();
         if (!executable.Found || string.IsNullOrWhiteSpace(executable.Path))
         {
+            if (_options.Catalogue is not null)
+            {
+                return await ResolveFromCatalogueAsync(package, cancellationToken).ConfigureAwait(false);
+            }
+
             return new PackageResolutionResult(
                 PackageResolutionStatus.ProviderUnavailable,
                 package,
@@ -200,6 +210,12 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
                 request.Package,
                 DiagnosticCode: "winget.preparation-directory-unavailable",
                 Message: "AgenStart could not create its local package preparation directory.");
+        }
+
+        if (UsesCatalogue())
+        {
+            return await PrepareFromCatalogueAsync(request, preparationDirectory, progress, cancellationToken)
+                .ConfigureAwait(false);
         }
 
         WinGetCommand command;
@@ -621,12 +637,19 @@ public sealed partial class WinGetProvider : IPreparablePackageProvider, IPackag
         var executable = _locator.Resolve();
         if (!executable.Found || string.IsNullOrWhiteSpace(executable.Path))
         {
-            return new PackageOperationResult(
-                PackageOperationStatus.ProviderUnavailable,
-                request.ApplicationId,
-                request.Package,
-                DiagnosticCode: executable.DiagnosticCode,
-                Message: executable.Message);
+            return _options.Catalogue is null
+                ? new PackageOperationResult(
+                    PackageOperationStatus.ProviderUnavailable,
+                    request.ApplicationId,
+                    request.Package,
+                    DiagnosticCode: executable.DiagnosticCode,
+                    Message: executable.Message)
+                : new PackageOperationResult(
+                    PackageOperationStatus.ProviderUnavailable,
+                    request.ApplicationId,
+                    request.Package,
+                    DiagnosticCode: "winget-catalogue.no-silent-installer",
+                    Message: "Without the WinGet client, this package has no installer AgenStart can run silently.");
         }
 
         var processResult = await _runner.RunAsync(

@@ -29,5 +29,6 @@ public static class WinGetProviderFactory
         new WinGetProviderOptions(
             DownloadBackend: backend,
             ComClient: backend == WinGetDownloadBackend.Cli ? null : new WinGetComClient(),
-            OnDownloadFallback: code => Debug.WriteLine($"WinGet download falls back to the CLI: {code}")));
+            OnDownloadFallback: code => Debug.WriteLine($"WinGet download falls back to the CLI: {code}"),
+            Catalogue: new WinGetCatalogueSource(new HttpClient())));
 }

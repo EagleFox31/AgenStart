@@ -323,7 +323,7 @@ internal static class WinGetPreparedPackageInspector
         return null;
     }
 
-    private static IReadOnlyList<string> ResolveSilentArguments(
+    internal static IReadOnlyList<string> ResolveSilentArguments(
         string installerType,
         string? manifestSwitch)
     {
