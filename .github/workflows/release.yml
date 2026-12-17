@@ -25,7 +25,5 @@ jobs:
       configuration: Release
       self-contained: true
       standalone-executable: true
-      # Release Please lost track of v0.4.1 and proposed 0.1.0; remove once v0.5.0 is tagged.
-      release-as: 0.5.0
     secrets:
       release_token: ${{ secrets.AGENSTART_RELEASE_TOKEN }}
